@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\ChipSimulatorController;
 use App\Http\Controllers\ChipWebhookController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OrderController;
@@ -22,13 +23,16 @@ foreach (config('site.locales') as $locale => $options) {
 
             Route::get('/kad-digital', [CardController::class, 'index'])->name('kad-digital');
             Route::get('/kad-digital/{card}', [CardController::class, 'show'])->name('kad-digital.kad');
-            Route::get('/kad-digital/{card}/tempah', [CardController::class, 'order'])->name('kad-digital.tempah');
 
             // Pautan peribadi satu tempahan. Halaman ini membaca pangkalan data, tetapi masih tanpa sesi.
             Route::middleware('throttle:30,1')->group(function () {
                 Route::get('/tempahan/{token}', [OrderController::class, 'show'])->name('tempahan');
                 Route::post('/tempahan/{token}/bayar', [OrderController::class, 'pay'])->name('tempahan.bayar');
             });
+
+            // Wujud semasa ujian sahaja, apabila CHIP belum disambungkan.
+            Route::get('/bayaran-ujian/{id}', [ChipSimulatorController::class, 'show'])->name('bayaran-ujian');
+            Route::post('/bayaran-ujian/{id}', [ChipSimulatorController::class, 'store']);
 
             Route::get('/tiket', [TicketController::class, 'create'])->name('tiket');
             Route::post('/tiket', [TicketController::class, 'store'])->middleware('throttle:6,10');

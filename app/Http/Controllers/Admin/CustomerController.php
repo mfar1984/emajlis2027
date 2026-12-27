@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Payment;
+use App\Notifications\CustomerLink;
 use App\Support\Audit;
 use App\Support\Csv;
 use App\Support\People;
+use App\Support\Post;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,6 +91,23 @@ class CustomerController extends Controller
         }
 
         Inertia::flash('done', 'saved');
+
+        return back();
+    }
+
+    /**
+     * Pautan untuk menetapkan kata laluan, bagi pelanggan yang didaftarkan oleh staf atau yang terlupa kata laluan.
+     */
+    public function link(Customer $customer): RedirectResponse
+    {
+        if (! $customer->email) {
+            throw ValidationException::withMessages(['customer' => __('admin.customers.link_needs_email')]);
+        }
+
+        $hours = config('admin.invitation_days') * 24;
+        $url = $customer->issueLink($hours);
+        Audit::security('link_created', $customer->name);
+        Inertia::flash('link', ['url' => $url, 'name' => $customer->name, 'sent' => Post::send($customer, new CustomerLink($url, $hours)), 'isNew' => $customer->password === null]);
 
         return back();
     }

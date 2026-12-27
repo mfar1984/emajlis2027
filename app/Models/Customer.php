@@ -4,20 +4,23 @@ namespace App\Models;
 
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'phone', 'locale', 'note'])]
-class Customer extends Model implements HasLocalePreference
+#[Hidden(['password', 'remember_token', 'link_token'])]
+class Customer extends Authenticatable implements HasLocalePreference
 {
     use Notifiable;
 
     protected function casts(): array
     {
-        return ['blocked_at' => 'datetime', 'last_seen_at' => 'datetime'];
+        return ['password' => 'hashed', 'link_expires_at' => 'datetime', 'blocked_at' => 'datetime', 'last_seen_at' => 'datetime'];
     }
 
     protected function email(): Attribute
@@ -42,6 +45,22 @@ class Customer extends Model implements HasLocalePreference
             str_starts_with($digits, '0') => "6$digits",
             default => $digits,
         };
+    }
+
+    /**
+     * Pautan sekali guna untuk menetapkan kata laluan. Hanya cincangannya disimpan.
+     */
+    public function issueLink(int $hours): string
+    {
+        $token = Str::random(64);
+        $this->forceFill(['link_token' => hash('sha256', $token), 'link_expires_at' => now()->addHours($hours)])->save();
+
+        return lroute('kata-laluan', ['token' => $token], $this->preferredLocale());
+    }
+
+    public static function findByLink(string $token): ?self
+    {
+        return self::query()->where('link_token', hash('sha256', $token))->where('link_expires_at', '>', now())->first();
     }
 
     public function events(): HasMany

@@ -748,6 +748,8 @@ return [
         'locale' => 'Bahasa',
         'email_hint' => 'Untuk resit dan bayaran dalam talian.',
         'contact_needed' => 'Isi e-mel atau nombor telefon.',
+        'link' => 'Pautan log masuk',
+        'link_needs_email' => 'Isi e-mel dahulu. Pelanggan log masuk dengannya.',
         'email_taken' => 'Pelanggan dengan e-mel ini sudah ada. Cari namanya.',
     ],
 

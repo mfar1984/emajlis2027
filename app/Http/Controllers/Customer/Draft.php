@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Controllers\Customer;
+
+use App\Support\CardCatalog;
+use Illuminate\Http\Request;
+
+/**
+ * Kad yang sedang ditempah, disimpan dalam sesi sehingga pelanggan mendaftar dan memilih pakej.
+ */
+class Draft
+{
+    private const KEY = 'draft';
+
+    /**
+     * @param  array{card: string, type: string, name: string, date: ?string, time: ?string, venue: ?string}  $draft
+     */
+    public static function save(Request $request, array $draft): void
+    {
+        $request->session()->put(self::KEY, $draft);
+    }
+
+    /**
+     * Null jika tiada, atau jika kad itu sudah tidak dijual.
+     *
+     * @return array{card: string, type: string, name: string, date: ?string, time: ?string, venue: ?string}|null
+     */
+    public static function read(Request $request): ?array
+    {
+        $draft = $request->session()->get(self::KEY);
+
+        return $draft && app(CardCatalog::class)->find($draft['card']) ? $draft : null;
+    }
+
+    public static function forget(Request $request): void
+    {
+        $request->session()->forget(self::KEY);
+    }
+}

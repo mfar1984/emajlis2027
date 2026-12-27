@@ -1,0 +1,32 @@
+@inject('catalog', 'App\Support\CardCatalog')
+@php
+    $plans = collect(config('site.camera_plans'))->mapWithKeys(fn ($plan) => [$plan => config("site.plans.$plan.price")]);
+@endphp
+<x-layouts.marketing :title="__('order.title')" :index="false">
+    <section class="wrap pt-6 pb-24">
+        <x-customer.steps :at="3" />
+        <form method="post" action="{{ lroute('tempah.pakej') }}" class="order-grid" x-data="offer({{ $card['price'] }}, @js($plans))">
+            @csrf
+            <fieldset class="order-box">
+                <legend class="float-left mb-6 w-full"><h1 class="t-2">{{ __('order.package', ['camera' => __('camera.name')]) }}</h1><span class="mt-2 block text-muted">{{ __('tempah.camera.about') }}</span></legend>
+                <div class="clear-both grid gap-3">
+                    @if ($errors->isNotEmpty())<p class="font-semibold text-terra-deep" role="alert">{{ $errors->first() }}</p>@endif
+                    <label class="option"><input type="radio" name="plan" value="" x-model="plan" checked><span><b>{{ __('order.card.only') }}</b><span class="text-muted">{{ __('order.card.only.body') }}</span></span><span>RM{{ $card['price'] }}</span></label>
+                    @foreach ($plans as $plan => $price)
+                        <label class="option"><input type="radio" name="plan" value="{{ $plan }}" x-model="plan"><span><b>{{ __('camera.name') }}, {{ __("pricing.$plan.name") }}</b><span class="text-muted">{{ __("pricing.$plan.1") }}. {{ __("pricing.$plan.4", plan_terms($plan)) }}. {{ __('tempah.seating') }}</span><br><span class="gift">{{ __('offer.free', ['price' => $card['price']]) }}</span></span><span>RM{{ $price }}</span></label>
+                    @endforeach
+                    <p class="mt-1 text-muted">{{ __('order.corporate', ['price' => config('site.plans.corporate.price')]) }} <a href="{{ lroute('korporat') }}" class="link-terra">{{ __('pricing.corporate.cta') }}</a></p>
+                </div>
+            </fieldset>
+            <aside class="order-view" aria-label="{{ __('order.summary') }}">
+                <x-customer.mine :draft="$draft" />
+                <div class="p-6">
+                    <div class="mb-5 flex flex-wrap items-baseline justify-between gap-x-4"><h2 class="t-3">{{ $draft['name'] }}</h2><a href="{{ lroute('kad-digital.tempah', ['card' => $card['slug']]) }}" class="link-terra">{{ __('tempah.edit') }}</a></div>
+                    <x-marketing.sum :price="$card['price']" />
+                    <button class="btn btn-primary mt-5 w-full">{{ __('order.pay') }}</button>
+                    <p class="mt-3 t-small text-muted">{{ __('receipt.methods', ['methods' => implode(', ', config('site.payments'))]) }}</p>
+                </div>
+            </aside>
+        </form>
+    </section>
+</x-layouts.marketing>

@@ -44,15 +44,7 @@ class OrderController extends Controller
         $order = $this->find($token);
         abort_unless($this->chip->ready(), 503);
 
-        try {
-            $url = $this->sales->checkout($order);
-        } catch (Throwable $error) {
-            report($error);
-
-            return redirect()->to($order->url().'?ralat=1');
-        }
-
-        return $url ? redirect()->away($url) : redirect()->to($order->url());
+        return redirect()->away($this->sales->payUrl($order));
     }
 
     private function find(string $token): Order

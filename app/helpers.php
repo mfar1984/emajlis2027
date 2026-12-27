@@ -49,6 +49,9 @@ if (! function_exists('lcurrent')) {
             return lroute('home', [], $locale);
         }
 
-        return lroute(substr($route->getName(), strlen($prefix)), array_intersect_key($route->parameters(), array_flip($route->parameterNames())), $locale);
+        // Laluan borang (POST) tiada nama sendiri, jadi nama halaman pada alamat yang sama digunakan.
+        $name = $route->getName() === $prefix ? app('router')->getRoutes()->get('GET')[$route->uri()]->getName() : $route->getName();
+
+        return lroute(substr($name, strlen($prefix)), array_intersect_key($route->parameters(), array_flip($route->parameterNames())), $locale);
     }
 }

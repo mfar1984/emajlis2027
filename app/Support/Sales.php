@@ -112,6 +112,24 @@ class Sales
     }
 
     /**
+     * Halaman yang patut dibuka pelanggan untuk membayar. Jika CHIP tidak dapat dihubungi, halaman tempahan menerangkannya.
+     */
+    public function payUrl(Order $order): string
+    {
+        if (! $this->chip->ready()) {
+            return $order->url();
+        }
+
+        try {
+            return $this->checkout($order) ?? $order->url();
+        } catch (Throwable $error) {
+            report($error);
+
+            return $order->url().'?ralat=1';
+        }
+    }
+
+    /**
      * Bayaran yang diterima di luar CHIP.
      */
     public function recordPayment(Order $order, string $method, ?string $reference, Staff $staff): void

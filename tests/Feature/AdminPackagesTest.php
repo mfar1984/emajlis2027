@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Customer;
 use App\Models\Staff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -33,8 +34,14 @@ class AdminPackagesTest extends TestCase
 
         $this->assertSame('double', config('site.recommended_plan'));
         $this->get('/')->assertSee(['RM109', 'RM169', 'Majlis kedua hanya RM60', 'Galeri aktif 200 hari', 'Bila tempoh 100 hari bermula?', 'Sehingga 8 majlis']);
-        $this->get('/en/kad-digital/songket/tempah')->assertSee(['RM109', 'RM169', 'Gallery open for 200 days']);
+        $this->actingAs($this->customer(), 'customer')->post('/en/kad-digital/songket/tempah', ['type' => 'resepsi', 'name' => 'Aina & Zaki']);
+        $this->get('/en/tempah/pakej')->assertSee(['RM109', 'RM169', 'Gallery open for 200 days']);
         $this->assertSame(['price', 'was', 'days', 'recommended'], array_column(AuditLog::query()->where('event', 'package_updated')->first()->changes, 'field'));
+    }
+
+    private function customer(): Customer
+    {
+        return Customer::query()->create(['name' => 'Aina', 'email' => 'aina@example.com', 'locale' => 'en']);
     }
 
     public function test_impossible_prices_are_refused(): void

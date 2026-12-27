@@ -368,6 +368,11 @@ export const shop = () => ({
         this.theme = known('themes', query.get('tema') ?? '');
         this.event = known('events', query.get('majlis') ?? '');
         this.find = query.get('cari') ?? '';
+        // Pakej yang dipilih di laman utama. Butang pada senarai harga membuka katalog dengan ?pakej=.
+        if (query.get('pakej')) {
+            basket.plan = query.get('pakej');
+            this.camera = true;
+        }
         this.tiles = [...this.$refs.grid.children];
         this.faces = new Map(this.tiles.map((tile) => [tile, { '': this.read(tile), ...JSON.parse(tile.dataset.faces) }]));
         this.$watch('camera', (on) => { basket.plan = on ? 'basic' : ''; });
@@ -435,18 +440,25 @@ export const offer = (price, plans) => ({
     },
 });
 
-/** Ringkasan tempahan. Nama dan tarikh terus muncul di muka kad; tiada data dihantar. */
-export const order = (cards, first) => ({
-    cards, at: basket.event in cards ? basket.event : first, names: '', day: '',
+/**
+ * Kad yang sama seperti kad(), tetapi diisi oleh pelanggan. Nama, tarikh dan tempat terus muncul semasa ditaip.
+ * Pemecahan nama di sini mesti sama dengan CardCatalog::personal().
+ */
+export const order = (cards, first, own) => Object.defineProperties(kad(Object.values(cards)), Object.getOwnPropertyDescriptors({
+    cards, at: own.type || (basket.event in cards ? basket.event : first), names: own.name, day: own.date, time: own.time, venue: own.venue,
     get card() {
         const card = this.cards[this.at];
         const name = this.names.trim();
-        const date = this.day && new Date(`${this.day}T00:00`);
+        const join = name.match(/\s+(?:&|dan|and|与)\s+/i);
+        const couple = join ? [name.slice(0, join.index), name.slice(join.index + join[0].length)] : [name];
+        const at = this.day && `${this.day}T${this.time || '11:00'}:00+08:00`;
+        const date = at && new Date(at);
 
         return {
             ...card,
-            ...(name && { name, stacked: name.replace(/\s+(&|dan|and|与)\s+/i, '\n$1\n') }),
-            ...(date && ! Number.isNaN(date.getTime()) && { date: date.toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'long', year: 'numeric' }) }),
+            ...(name && { name, stacked: couple.join('\n&\n'), initials: couple.map((part) => part[0].toUpperCase()).join(' & ') }),
+            ...(date && ! Number.isNaN(date.getTime()) && { at, date: date.toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' }) }),
+            ...(this.venue.trim() && { venue: this.venue.trim(), place: '' }),
         };
     },
-});
+}));

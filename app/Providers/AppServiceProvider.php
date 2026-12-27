@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Support\CardCatalog;
 use App\Support\CardStudio;
+use App\Support\Chip;
+use App\Support\ChipSimulator;
 use App\Support\Settings;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(CardCatalog::class, fn () => new CardCatalog(public_path('koleksi-kad'), public_path('koleksi-kad-panel')));
         $this->app->singleton(CardStudio::class, fn ($app) => new CardStudio($app->make(CardCatalog::class), public_path('koleksi-kad-panel')));
+        $this->app->bind(Chip::class, fn () => ChipSimulator::wanted() ? new ChipSimulator : new Chip);
         $this->app->singleton(Settings::class, fn () => new Settings(config('admin.settings_file')));
     }
 

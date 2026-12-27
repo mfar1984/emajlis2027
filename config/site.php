@@ -78,13 +78,11 @@ return [
     'upcoming' => [
         'korporat' => 'nav.corporate',
         'rakan-niaga' => 'footer.partner',
-        'tempah' => 'nav.create',
         'semak-tempahan' => 'footer.lookup',
         'terma-syarat' => 'footer.terms',
         'polisi-privasi' => 'footer.privacy',
         'polisi-bayaran-balik' => 'footer.refund',
         'hubungi' => 'footer.contact',
-        'log-masuk' => 'nav.login',
     ],
 
     // Harga dalam RM. Isi 'was' hanya jika harga itu pernah benar-benar dikenakan. 'days' ialah tempoh galeri

@@ -749,6 +749,8 @@ return [
         'locale' => 'Language',
         'email_hint' => 'For the receipt and online payment.',
         'contact_needed' => 'Enter an email or a phone number.',
+        'link' => 'Login link',
+        'link_needs_email' => 'Add an email first. The customer logs in with it.',
         'email_taken' => 'A customer with this email already exists. Find them instead.',
     ],
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Customer;
 use App\Models\Staff;
 use App\Models\User;
 
@@ -49,6 +50,12 @@ return [
             'driver' => 'session',
             'provider' => 'staff',
         ],
+
+        // Pelanggan di laman hadapan.
+        'customer' => [
+            'driver' => 'session',
+            'provider' => 'customers',
+        ],
     ],
 
     /*
@@ -77,6 +84,11 @@ return [
         'staff' => [
             'driver' => 'eloquent',
             'model' => Staff::class,
+        ],
+
+        'customers' => [
+            'driver' => 'eloquent',
+            'model' => Customer::class,
         ],
 
         // 'users' => [

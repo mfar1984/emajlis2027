@@ -27,14 +27,6 @@ class CardController extends Controller
         ]);
     }
 
-    /**
-     * Ringkasan sahaja. Akaun dan bayaran CHIP belum dibina, jadi tiada data dihantar.
-     */
-    public function order(string $card): View
-    {
-        return view('marketing.card-order', ['card' => $this->card($card)]);
-    }
-
     private function card(string $slug): array
     {
         return $this->catalog->find($slug) ?? abort(404);

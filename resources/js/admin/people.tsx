@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useText } from './lib';
 import { phoneText } from './sales';
 import type { Contact, EventBrief } from './sales';
-import { Avatar, Field, Select } from './ui';
+import type { PrivateLink } from './types';
+import { Avatar, Field, Icon, Select, Sheet } from './ui';
 
 export type NewCustomer = { name: string; email: string; phone: string; locale: string };
 export type NewEvent = { name: string; type: string; date: string; time: string; venue: string };
@@ -101,5 +102,30 @@ export function PersonLine({ person, onChange }: { person: Contact; onChange?: (
             <span className="twin"><b>{person.name}</b><small>{[phoneText(person.phone), person.email].filter(Boolean).join(', ')}</small></span>
             {onChange && <button type="button" className="button" onClick={onChange}>{t('orders.change')}</button>}
         </div>
+    );
+}
+
+/** Pautan kata laluan staf atau pelanggan. Dipaparkan sekali sahaja. */
+export function LinkSheet({ link, onClose }: { link: PrivateLink; onClose: () => void }) {
+    const { t } = useText();
+    const [copied, setCopied] = useState(false);
+
+    // Papan keratan hanya wujud pada HTTPS dan localhost. Tanpanya, pautan masih boleh dipilih dan disalin sendiri.
+    const copy = () => navigator.clipboard?.writeText(link.url).then(() => setCopied(true), () => setCopied(false));
+
+    return (
+        <Sheet title={t('staff.link_title', { name: link.name })} onClose={onClose}>
+            <p>{t(link.sent ? 'staff.link_sent' : 'staff.link_send')}</p>
+            <p className="private">{link.url}</p>
+            <div className="row">
+                {'clipboard' in navigator && (
+                    <button type="button" className="button primary" onClick={copy}>
+                        <Icon name={copied ? 'check' : 'copy'} />
+                        {t(copied ? 'staff.copied' : 'staff.copy')}
+                    </button>
+                )}
+            </div>
+            <p className="after">{t('staff.link_once')}</p>
+        </Sheet>
     );
 }

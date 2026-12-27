@@ -25,6 +25,14 @@ class Chip
     }
 
     /**
+     * Benar bagi halaman bayaran ujian, yang tidak menghubungi CHIP langsung.
+     */
+    public function simulated(): bool
+    {
+        return false;
+    }
+
+    /**
      * @return array<string, mixed> Purchase, dengan checkout_url untuk pelanggan
      */
     public function create(Order $order): array
