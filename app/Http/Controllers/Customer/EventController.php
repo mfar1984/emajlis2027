@@ -25,7 +25,7 @@ class EventController extends Controller
     public function index(Request $request, CardCatalog $catalog, Invitation $invitation): View
     {
         $customer = $request->user('customer');
-        $events = $customer->events()->with(['orders' => fn ($orders) => $orders->with('customer')->latest('id')])->latest('id')->get();
+        $events = $customer->events()->with(['coveredBy.customer', 'orders' => fn ($orders) => $orders->with('customer')->latest('id')])->latest('id')->get();
 
         return view('customer.events', [
             'customer' => $customer,

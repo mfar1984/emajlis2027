@@ -79,6 +79,10 @@ class CheckoutController extends Controller
             return redirect()->to(lroute('majlis'));
         }
 
+        if ($request->has('stamp') && $request->input('stamp') !== Draft::stamp($draft)) {
+            throw ValidationException::withMessages(['plan' => __('tempah.error.changed')])->redirectTo(lroute('tempah.pakej'));
+        }
+
         $customer = $request->user('customer');
 
         if ($customer->blocked_at) {

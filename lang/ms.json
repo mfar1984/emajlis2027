@@ -489,6 +489,7 @@
     "tempah.error.venue": "Nama tempat terlalu panjang.",
     "tempah.error.plan": "Pilih satu pakej.",
     "tempah.error.blocked": "Akaun ini tidak boleh membuat tempahan baharu. Hubungi kami untuk bantuan.",
+    "tempah.error.changed": "Kad ini baru ditukar di tab lain. Semak semula sebelum membayar.",
     "akaun.register": "Daftar akaun",
     "akaun.register.draft": "Supaya kad ini disimpan dan boleh diubah bila-bila masa.",
     "akaun.register.about": "Urus kad, tetamu dan album majlis anda di satu tempat.",

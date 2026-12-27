@@ -23,6 +23,9 @@ class AccountController extends Controller
 {
     private const RESET_HOURS = 2;
 
+    /** Pautan yang dihantar kepada satu akaun setiap jam. Pautan terakhir kekal sah selepas had dicapai. */
+    private const RESET_LIMIT = 3;
+
     /** Percubaan yang dibenarkan dan tempoh kunci dalam saat: satu e-mel dari satu IP, kemudian satu IP. */
     private const LIMITS = [[5, 15 * 60], [30, 60 * 60]];
 
@@ -101,7 +104,7 @@ class AccountController extends Controller
         $this->clean($request);
         $email = $request->validate(['email' => ['required', 'string', 'email', 'max:255']], $this->messages())['email'];
 
-        if ($customer = Customer::query()->where('email', $email)->first()) {
+        if (($customer = Customer::query()->where('email', $email)->first()) && RateLimiter::attempt("customer-reset:$customer->id", self::RESET_LIMIT, fn () => true, 60 * 60)) {
             defer(fn () => Post::send($customer, new CustomerLink($customer->issueLink(self::RESET_HOURS), self::RESET_HOURS)));
         }
 
@@ -120,7 +123,10 @@ class AccountController extends Controller
         }
 
         $data = $request->validate(['password' => ['required', 'string', Password::min(8), 'max:72']], $this->messages());
-        $customer->forceFill(['password' => $data['password'], 'link_token' => null, 'link_expires_at' => null, 'remember_token' => Str::random(60)])->save();
+
+        if (! $customer->redeemLink($token, $data['password'])) {
+            return redirect()->to(lroute('kata-laluan', ['token' => $token]));
+        }
 
         return $this->enter($request, $customer);
     }

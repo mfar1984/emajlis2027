@@ -13,6 +13,7 @@ use App\Support\Chip;
 use App\Support\ChipSimulator;
 use App\Support\Sales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -166,6 +167,89 @@ class CustomerCheckoutTest extends TestCase
         $this->travel(3)->hours();
         $this->post($url, ['password' => 'kata-baharu'])->assertRedirect($url);
         $this->assertGuest('customer');
+    }
+
+    public function test_a_reset_link_ignores_a_forged_host_and_works_once(): void
+    {
+        $customer = $this->customer();
+        $this->post('http://jahat.example/lupa-kata-laluan', ['email' => 'nadia@example.com']);
+        $url = null;
+        Notification::assertSentTo($customer, CustomerLink::class, function (CustomerLink $mail) use ($customer, &$url) {
+            return (bool) $url = $mail->toMail($customer)->actionUrl;
+        });
+        $this->assertStringStartsWith(config('app.url').'/kata-laluan/', $url);
+
+        $token = basename($url);
+        $late = Customer::findByLink($token);
+        $this->assertTrue(Customer::findByLink($token)->redeemLink($token, 'kata-pertama'));
+        $this->assertFalse($late->redeemLink($token, 'kata-kedua'));
+        $this->assertTrue(Hash::check('kata-pertama', $customer->refresh()->password));
+    }
+
+    public function test_one_account_gets_few_reset_links_and_the_last_one_keeps_working(): void
+    {
+        $customer = $this->customer();
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.$i"])->post('/lupa-kata-laluan', ['email' => 'nadia@example.com'])->assertSessionHas('sent');
+        }
+
+        Notification::assertSentToTimes($customer, CustomerLink::class, 3);
+        $url = Notification::sent($customer, CustomerLink::class)->last()->toMail($customer)->actionUrl;
+        $this->assertNotNull(Customer::findByLink(basename($url)));
+    }
+
+    public function test_a_card_replaced_in_another_tab_is_not_charged_by_mistake(): void
+    {
+        $this->actingAs($this->customer(), 'customer');
+        $this->draft();
+        preg_match('/name="stamp" value="(\w+)"/', $this->get('/tempah/pakej')->getContent(), $first);
+        $this->draft(['name' => 'Danial & Sofea']);
+        $this->post('/tempah/pakej', ['plan' => 'basic', 'stamp' => $first[1]])->assertRedirect(url('/tempah/pakej'))->assertSessionHasErrors('plan');
+        $this->assertDatabaseCount('orders', 0);
+
+        preg_match('/name="stamp" value="(\w+)"/', $this->get('/tempah/pakej')->getContent(), $second);
+        $this->post('/tempah/pakej', ['plan' => 'basic', 'stamp' => $second[1]]);
+        $this->assertSame('Danial & Sofea', Event::query()->sole()->name);
+    }
+
+    public function test_a_blank_date_and_venue_do_not_show_the_sample_ones(): void
+    {
+        $this->actingAs($this->customer(), 'customer');
+        $this->draft(['date' => '', 'time' => '', 'venue' => '']);
+        $this->get('/tempah/pakej')->assertOk()->assertSee(__('jemput.date.later'));
+        $this->draft();
+        $this->get('/tempah/pakej')->assertOk()->assertDontSee(__('jemput.date.later'));
+    }
+
+    public function test_a_test_payment_left_open_does_not_block_real_chip(): void
+    {
+        $this->actingAs($this->customer(), 'customer');
+        $this->draft();
+        $this->post('/tempah/pakej', ['plan' => 'basic']);
+        config(['services.chip.secret' => 'x', 'services.chip.brand_id' => 'y']);
+        Http::fake(['*/purchases/' => Http::response(['id' => 'sebenar-1', 'checkout_url' => 'https://gate.example/1', 'is_test' => false])]);
+        $this->assertSame('https://gate.example/1', app(Sales::class)->payUrl(Order::query()->sole()));
+        $this->assertSame([Payment::CANCELLED, Payment::PENDING], Payment::query()->orderBy('id')->pluck('status')->all());
+    }
+
+    public function test_a_refunded_package_shows_on_the_events_it_covered(): void
+    {
+        $this->actingAs($this->customer(), 'customer');
+        $this->draft();
+        $this->post($this->post('/tempah/pakej', ['plan' => 'double'])->headers->get('Location'), ['jawapan' => 'bayar']);
+        $this->draft(['name' => 'Majlis Kedua']);
+        $this->post('/tempah/pakej', ['plan' => 'baki']);
+        $payment = Payment::query()->sole();
+        app(Sales::class)->refund($payment, $payment->amount, 'Ujian', Staff::factory()->administrator()->create());
+        $this->get('/majlis')->assertOk()->assertSee('data-state="refunded"', false)->assertDontSee('data-state="pending"', false);
+    }
+
+    public function test_a_form_in_a_language_that_was_switched_off_leads_to_a_page(): void
+    {
+        config(['site.hidden_locales' => ['en']]);
+        $this->post('/en/daftar')->assertRedirect(url('/daftar'));
+        $this->actingAs($this->customer(), 'customer')->post('/en/log-keluar')->assertRedirect(url('/'));
     }
 
     public function test_a_blocked_customer_cannot_order_again(): void

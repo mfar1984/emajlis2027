@@ -7,6 +7,7 @@
         <x-customer.steps :at="3" />
         <form method="post" action="{{ lroute('tempah.pakej') }}" class="order-grid" x-data="offer({{ $card['price'] }}, @js($covered ? [...$plans, 'baki' => 0] : $plans))">
             @csrf
+            <input type="hidden" name="stamp" value="{{ App\Http\Controllers\Customer\Draft::stamp($draft) }}">
             <fieldset class="order-box">
                 <legend class="float-left mb-6 w-full"><h1 class="t-2">{{ __('order.package', ['camera' => __('camera.name')]) }}</h1><span class="mt-2 block text-muted">{{ __('tempah.camera.about') }}</span></legend>
                 <div class="clear-both grid gap-3">

@@ -17,6 +17,8 @@ class ChipSimulator extends Chip
 
     public const FAILED = 'error';
 
+    public const PREFIX = 'ujian-';
+
     public static function wanted(): bool
     {
         return config('services.chip.simulate') && ! app()->isProduction()
@@ -35,7 +37,7 @@ class ChipSimulator extends Chip
 
     public function create(Order $order): array
     {
-        $id = 'ujian-'.Str::lower(Str::random(24));
+        $id = self::PREFIX.Str::lower(Str::random(24));
 
         return $this->store([
             'id' => $id,
@@ -64,7 +66,7 @@ class ChipSimulator extends Chip
 
     public function refund(string $id, int $amount): array
     {
-        return ['type' => 'payment', 'id' => 'ujian-'.Str::lower(Str::random(24))];
+        return ['type' => 'payment', 'id' => self::PREFIX.Str::lower(Str::random(24))];
     }
 
     public function createWebhook(string $url): array

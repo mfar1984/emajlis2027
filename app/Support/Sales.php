@@ -335,7 +335,14 @@ class Sales
 
     private function openPayment(Order $order): ?Payment
     {
-        return $order->payments()->incoming()->where('provider', Payment::CHIP)->where('status', Payment::PENDING)->latest('id')->first();
+        $open = $order->payments()->incoming()->where('provider', Payment::CHIP)->where('status', Payment::PENDING);
+
+        // CHIP sebenar tidak mengenali halaman bayaran ujian yang ditinggalkan sebelum akaunnya disambungkan.
+        if (! $this->chip->simulated()) {
+            (clone $open)->where('reference', 'like', ChipSimulator::PREFIX.'%')->update(['status' => Payment::CANCELLED]);
+        }
+
+        return $open->latest('id')->first();
     }
 
     /**

@@ -12,7 +12,7 @@
         <div class="d-wall">
             @forelse ($events as $event)
                 @php
-                    $order = $event->orders->firstWhere('status', 'pending') ?? $event->orders->first();
+                    $order = $event->orders->firstWhere('status', 'pending') ?? $event->orders->first() ?? $event->coveredBy;
                     $card = $cards->get($event->card);
                     $at = $event->localStart()?->locale(app()->getLocale());
                     $state = $event->active ? 'active' : ($order?->status ?? 'pending');

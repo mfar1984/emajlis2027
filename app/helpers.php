@@ -49,8 +49,8 @@ if (! function_exists('lcurrent')) {
             return lroute('home', [], $locale);
         }
 
-        // Laluan borang (POST) tiada nama sendiri, jadi nama halaman pada alamat yang sama digunakan.
-        $name = $route->getName() === $prefix ? (app('router')->getRoutes()->get('GET')[$route->uri()] ?? null)?->getName() : $route->getName();
+        // Borang (POST, PUT, DELETE) tidak boleh dibuka sebagai halaman, jadi halaman pada alamat yang sama digunakan.
+        $name = in_array('GET', $route->methods(), true) ? $route->getName() : (app('router')->getRoutes()->get('GET')[$route->uri()] ?? null)?->getName();
 
         if (! $name) {
             return lroute('home', [], $locale);

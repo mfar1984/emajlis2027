@@ -32,6 +32,16 @@ class Draft
         return $draft && app(CardCatalog::class)->find($draft['card']) ? $draft : null;
     }
 
+    /**
+     * Cap draf yang dipaparkan pada halaman pakej. Tab lain mungkin sudah menggantikan draf itu dengan kad lain.
+     *
+     * @param  array<string, ?string>  $draft
+     */
+    public static function stamp(array $draft): string
+    {
+        return md5(json_encode($draft));
+    }
+
     public static function forget(Request $request): void
     {
         $request->session()->forget(self::KEY);

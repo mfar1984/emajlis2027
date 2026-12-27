@@ -489,6 +489,7 @@
     "tempah.error.venue": "The venue name is too long.",
     "tempah.error.plan": "Choose a package.",
     "tempah.error.blocked": "This account cannot place new orders. Contact us for help.",
+    "tempah.error.changed": "This card was just changed in another tab. Check it again before paying.",
     "akaun.register": "Create an account",
     "akaun.register.draft": "So this card is saved and you can change it any time.",
     "akaun.register.about": "Manage your card, guests and album in one place.",

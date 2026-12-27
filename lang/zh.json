@@ -489,6 +489,7 @@
     "tempah.error.venue": "地点名称过长。",
     "tempah.error.plan": "请选择一个配套。",
     "tempah.error.blocked": "此账户无法创建新订单，请联系我们。",
+    "tempah.error.changed": "此请柬刚在另一个标签页中更改，请核对后再付款。",
     "akaun.register": "注册账户",
     "akaun.register.draft": "保存这张请柬，随时可以修改。",
     "akaun.register.about": "在一个地方管理请柬、宾客与相册。",
