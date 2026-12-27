@@ -1,18 +1,15 @@
 @inject('catalog', 'App\Support\CardCatalog')
-<x-layouts.marketing :title="__('majlis.title')" :index="false">
+<x-customer.dash :title="__('majlis.title')" at="majlis">
     <x-slot:head><style>{!! $catalog->css($events->map(fn ($event) => $cards->get($event->card))->filter()->unique('slug')) !!}</style></x-slot:head>
-    <section class="wrap pt-6 pb-24">
-        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div><p class="text-muted">{{ $customer->name }}</p><h1 class="t-2">{{ __('majlis.title') }}</h1></div>
-            <div class="flex flex-wrap items-center gap-3">
-                <form method="post" action="{{ lroute('log-keluar') }}">@csrf<button class="btn btn-secondary btn-md">{{ __('akaun.logout') }}</button></form>
-                <a href="{{ lroute('kad-digital') }}" class="btn btn-primary btn-md lg:hidden">{{ __('nav.create') }}</a>
-            </div>
+    <div class="d-in">
+        <div class="d-hd">
+            <div><h1 class="d-h1">{{ __('majlis.title') }}</h1><p>{{ $customer->name }}</p></div>
+            <a href="{{ lroute('kad-digital') }}" class="d-btn d-pri"><x-customer.icon name="plus" />{{ __('nav.create') }}</a>
         </div>
         @if ($draft)
-            <p class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-blush p-4"><span><b class="font-semibold">{{ $draft['name'] }}</b> {{ __('majlis.draft') }}</span><a href="{{ lroute('tempah.pakej') }}" class="link-terra">{{ __('majlis.continue') }}</a></p>
+            <p class="d-ban"><span><b class="font-semibold">{{ $draft['name'] }}</b> {{ __('majlis.draft') }}</span><a href="{{ lroute('tempah.pakej') }}" class="d-btn d-pri">{{ __('majlis.continue') }}</a></p>
         @endif
-        <div class="grid gap-5 lg:grid-cols-2">
+        <div class="d-wall">
             @forelse ($events as $event)
                 @php
                     $order = $event->orders->firstWhere('status', 'pending') ?? $event->orders->first();
@@ -24,14 +21,15 @@
                     @if ($card)<x-marketing.kad-thumb :card="$card" :samples="collect([$contents[$event->id]])" />@endif
                     <div>
                         <span class="event-state" data-state="{{ $state }}">{{ __("majlis.state.$state") }}</span>
-                        <h2 class="t-3 mt-3">{{ $event->name }}</h2>
+                        <h2 class="d-h2 mt-3">{{ $event->name }}</h2>
                         <p>{{ __("occasions.$event->type") }}<br>{{ $at ? $at->isoFormat('LL') : __('majlis.no.date') }}</p>
-                        <div class="mt-4 flex flex-wrap gap-2"><a href="{{ lroute('urus', ['event' => $event]) }}" @class(['btn btn-md', 'btn-primary' => $event->active, 'btn-secondary' => ! $event->active])>{{ __('majlis.manage') }}</a>@if ($state === 'pending' && $order)<a href="{{ $order->url() }}" class="btn btn-md btn-primary">{{ __('majlis.pay') }}</a>@endif</div>
+                        <div class="d-row d-mt"><a href="{{ lroute('urus', ['event' => $event]) }}" @class(['d-btn', 'd-pri' => $event->active])>{{ __('majlis.manage') }}</a>@if ($state === 'pending' && $order)<a href="{{ $order->url() }}" class="d-btn d-pri">{{ __('majlis.pay') }}</a>@endif</div>
                     </div>
                 </article>
             @empty
-                <div class="order-box lg:col-span-2"><h2 class="t-3">{{ __('majlis.none') }}</h2><p class="mt-2 mb-6 text-muted">{{ __('majlis.none.about') }}</p><a href="{{ lroute('kad-digital') }}" class="btn btn-primary">{{ __('majlis.choose') }}</a></div>
+                <div class="d-box"><h2 class="d-h2">{{ __('majlis.none') }}</h2><p class="d-mu">{{ __('majlis.none.about') }}</p><a href="{{ lroute('kad-digital') }}" class="d-btn d-pri d-mt">{{ __('majlis.choose') }}</a></div>
             @endforelse
         </div>
-    </section>
-</x-layouts.marketing>
+        <form method="post" action="{{ lroute('log-keluar') }}" class="d-mt">@csrf<button class="d-btn">{{ __('akaun.logout') }}</button></form>
+    </div>
+</x-customer.dash>

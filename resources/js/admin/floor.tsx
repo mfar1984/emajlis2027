@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { arrange, bodyOf, clamp, clash, isTable, MOST, named, place, SHAPES, shortage, sizeOf, spaceOf, STEP } from './floor-plan';
 import type { FloorItem, Marker, Shape, Table } from './floor-plan';
 import { useText } from './lib';
@@ -45,6 +45,10 @@ function Seats({ table, taken }: { table: Table; taken: number }) {
     return spots.map(([x, y], i) => <circle key={i} className={i < taken ? 'seat taken' : 'seat'} cx={x} cy={y} r="6" />);
 }
 
+/** Warna sama untuk tag yang sama, supaya setiap kumpulan mudah dilihat pada pelan besar. */
+const TAG_TONES = ['#a8482a', '#1f7a8c', '#7b3f98', '#2f7d4f', '#a06a00', '#b3315f', '#3b5bb5', '#5d6b1f'];
+const tonesOf = (items: FloorItem[]) => new Map([...new Set(items.map((item) => (isTable(item) && item.tag?.trim()) || '').filter(Boolean))].map((tag, i) => [tag, TAG_TONES[i % TAG_TONES.length]]));
+
 /** Tag dipecahkan kepada dua baris pendek supaya muat di bawah meja. */
 function tagLines(tag: string) {
     const lines = [''];
@@ -61,7 +65,7 @@ function tagLines(tag: string) {
     return short.map((line) => (line.length > 18 ? `${line.slice(0, 17)}…` : line));
 }
 
-export function Drawing({ item, bare, taken }: { item: FloorItem; bare?: boolean; taken?: number }) {
+export function Drawing({ item, bare, taken, tones }: { item: FloorItem; bare?: boolean; taken?: number; tones: Map<string, string> }) {
     const { t } = useText();
     const [width, height] = bodyOf(item);
 
@@ -74,12 +78,13 @@ export function Drawing({ item, bare, taken }: { item: FloorItem; bare?: boolean
         );
     }
 
+    const tone = tones.get(item.tag?.trim() ?? '');
     const note = item.reserved ? t('events.reserved') : taken === undefined ? item.seats : `${taken}/${item.seats}`;
     const look = `top ${item.role} ${item.reserved ? 'reserved' : taken && taken >= item.seats ? 'full' : ''}`;
 
     return (
         <>
-            <g transform={`rotate(${item.turn})`}>
+            <g className={tone && 'tagged-top'} style={{ '--tag': tone } as CSSProperties} transform={`rotate(${item.turn})`}>
                 <Seats table={item} taken={taken ?? 0} />
                 {item.shape === 'round' ? <circle className={look} r={width / 2} /> : item.shape === 'half' ? (
                     <path className={look} d={`M${-width / 2} ${-height / 2}h${width}a${width / 2} ${width / 2} 0 0 1 ${-width} 0z`} />
@@ -89,7 +94,7 @@ export function Drawing({ item, bare, taken }: { item: FloorItem; bare?: boolean
                 <>
                     <text className={look.replace('top', 'name')} dy={item.shape === 'long' && !item.turn ? 6 : item.shape === 'half' ? -4 : 0}>{item.label}{item.shape === 'long' && !item.turn && `  ${note}`}</text>
                     {(item.shape !== 'long' || item.turn !== 0) && <text className={look.replace('top', 'number')} dy={item.shape === 'half' ? 15 : 19}>{note}</text>}
-                    {item.tag && tagLines(item.tag).map((line, i) => <text key={i} className="tag" y={spaceOf(item)[1] / 2 + 13 + i * 16}>{line}</text>)}
+                    {item.tag && tagLines(item.tag).map((line, i) => <text key={i} className="tag" style={{ fill: tone }} y={spaceOf(item)[1] / 2 + 13 + i * 16}>{line}</text>)}
                 </>
             )}
         </>
@@ -101,7 +106,7 @@ export const FloorSketch = ({ items, box }: { items: FloorItem[]; box?: string }
     <svg className="floor sketch" viewBox={box ?? `0 0 ${sizeOf(items).join(' ')}`} aria-hidden="true">
         {items.map((item) => (
             <g key={item.id} transform={`translate(${item.x} ${item.y})`}>
-                <Drawing item={item} bare />
+                <Drawing item={item} tones={tonesOf(items)} bare />
             </g>
         ))}
     </svg>
@@ -112,7 +117,7 @@ export const FloorPlan = ({ items, taken }: { items: FloorItem[]; taken: Record<
     <svg className="floor" viewBox={`0 0 ${sizeOf(items).join(' ')}`} role="img">
         {items.map((item) => (
             <g key={item.id} transform={`translate(${item.x} ${item.y})`}>
-                <Drawing item={item} taken={taken[item.id] ?? 0} />
+                <Drawing item={item} tones={tonesOf(items)} taken={taken[item.id] ?? 0} />
             </g>
         ))}
     </svg>
@@ -145,9 +150,11 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
     const selected = items.find((item) => item.id === chosen) ?? null;
     const tables = items.filter(isTable);
     const [width, height] = sizeOf(items);
-    // Lebar penuh pada komputer. Pada telefon pelan kekal boleh dibaca dan digerakkan dengan jari.
-    const fit = Math.min(1.6, Math.max(room[0] < 600 ? 0.65 : 0.5, room[0] / width));
-    const scale = frozen ?? (zoom === 'all' ? Math.min(1.6, room[0] / width, room[1] / height) : zoom ?? fit);
+    // Seluruh dewan jika masih jelas, jika tidak lebar penuh. Pada telefon pelan kekal boleh dibaca dan digerakkan dengan jari.
+    const all = Math.min(1.6, room[0] / width, room[1] / height);
+    const fit = all >= 0.75 ? all : Math.min(1.6, Math.max(room[0] < 600 ? 0.65 : 0.5, room[0] / width));
+    const scale = frozen ?? (zoom === 'all' ? all : zoom ?? fit);
+    const tones = useMemo(() => tonesOf(items), [items]);
     const clashing = useMemo(() => new Set(items.flatMap((a, i) => items.slice(i + 1).filter((b) => clash(a, b)).flatMap((b) => [a.id, b.id]))), [items]);
     const [seats, setSeats] = useState(String(need.seats ?? defaults.round_seats));
     const each = Math.min(30, Math.max(1, Number(seats) || 1));
@@ -201,7 +208,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
         if (list.length) {
             // Pelan yang masih kosong terus disusun kemas. Selepas itu, meja yang sudah diletakkan tidak disentuh.
             change(tables.length === 0 && list.some(isTable) ? arrange([...items, ...list]) : place(list, items));
-            setChosen(list.length === 1 ? list[0].id : null);
+            setChosen(list.filter(isTable).length < 2 ? list[list.length - 1].id : null);
         }
 
         setFull(fresh.length > space);
@@ -365,7 +372,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                                 onPointerCancel={drop}
                                 onKeyDown={(event) => keys(event, item)}
                             >
-                                <Drawing item={item} taken={seating && (seating.taken[item.id] ?? 0)} />
+                                <Drawing item={item} tones={tones} taken={seating && (seating.taken[item.id] ?? 0)} />
                             </g>
                         ))}
                     </svg>

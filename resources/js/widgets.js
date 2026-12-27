@@ -375,6 +375,10 @@ export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => (
     programme: programme.map((row, key) => ({ ...row, key })),
     init() {
         const part = document.getElementById(location.hash.slice(1) || 'design');
+        // Pada skrin lebar semua bahagian muat serentak, jadi membuka satu tidak menutup yang lain.
+        if (matchMedia('(min-width: 1400px)').matches) {
+            this.$refs.form.querySelectorAll('.d-ac').forEach((each) => { each.removeAttribute('name'); each.open = true; });
+        }
         if (part?.matches('details')) part.open = true;
         addEventListener('beforeunload', (event) => { if (this.timer || this.busy || this.state === 'salah') event.preventDefault(); });
     },

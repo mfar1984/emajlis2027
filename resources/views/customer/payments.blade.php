@@ -2,9 +2,10 @@
     use App\Models\Order;
     use App\Notifications\Receipt;
 @endphp
-<x-customer.dash :title="__('urus.payments')" :event="$event" at="urus.lagi">
-    <div class="d-in d-slim">
+<x-customer.dash :title="__('urus.payments')" :event="$event" at="urus.bayaran">
+    <div class="d-in">
         <x-customer.back :$event :title="__('urus.payments')" />
+        <div class="d-wall">
         @forelse ($orders as $order)
             <section class="d-box">
                 <div class="d-hd"><h2 class="d-h2">{{ __('receipt.title', ['number' => $order->number]) }}</h2><span class="d-st" data-state="{{ ['paid' => 'yes', 'pending' => 'wait'][$order->status] ?? 'no' }}">{{ __("majlis.state.$order->status") }}</span></div>
@@ -19,6 +20,7 @@
         @empty
             <p class="d-nil">{{ __('urus.payments.none') }}</p>
         @endforelse
-        @if (! $event->plan && $event->active)<div class="d-mt"><x-customer.offer :$event /></div>@endif
+        @if (! $event->plan && $event->active)<x-customer.offer :$event />@endif
+        </div>
     </div>
 </x-customer.dash>

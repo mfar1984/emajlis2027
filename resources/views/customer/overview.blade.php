@@ -16,6 +16,11 @@
                     <p>{{ $event->starts_at ? $content['day'] : __('majlis.no.date') }}@if ($days !== null)<br>{{ $over ? __('urus.over') : ($days ? __('urus.days', ['n' => $days]) : __('urus.today')) }}@endif</p>
                     <div class="d-row"><button type="button" class="d-btn d-key" x-on:click="$refs.kongsi.showModal()"><x-customer.icon name="share" />{{ __('urus.share') }}</button><a class="d-btn" href="{{ $card }}" target="_blank" rel="noopener"><x-customer.icon name="eye" />{{ __('urus.view') }}</a></div>
                 </div>
+                <dl class="d-facts">
+                    @if ($content['time'])<div><dt>{{ __('urus.fact.time') }}</dt><dd>{{ $content['time'] }}</dd></div>@endif
+                    @if ($event->venue)<div><dt>{{ __('urus.fact.venue') }}</dt><dd>{{ $event->venue }}</dd>@if ($event->address)<dd>{{ $event->address }}</dd>@endif</div>@endif
+                    @if ($event->hosts)<div><dt>{{ __('urus.fact.hosts') }}</dt><dd>{{ $event->hosts }}</dd></div>@endif
+                </dl>
                 @if ($design)<a href="{{ lroute('urus.kad', ['event' => $event]) }}" aria-label="{{ __('urus.edit.card') }}"><x-marketing.kad-thumb :card="$design" :samples="collect([$content])" /></a>@endif
             </div>
         </div>
@@ -23,8 +28,9 @@
     </div>
     <div class="d-in">
         @unless ($event->active)<div class="d-ban"><span>{{ __('urus.unpaid') }}</span>@if ($pending)<a class="d-btn d-pri" href="{{ $pending->url() }}">{{ __('majlis.pay') }}</a>@endif</div>@endunless
-        <div class="d-two">
-            <div>
+        @php($first = ! $over || (! $event->plan && $event->active))
+        <div @class(['d-two', 'd-solo' => ! $first])>
+            @if ($first)<div>
                 @unless ($over)
                     <section class="d-box">
                         <div class="d-hd"><h2 class="d-h2">{{ __('urus.steps') }}</h2><span class="d-num">{{ __('urus.steps.count', ['n' => $done, 'all' => count($steps)]) }}</span></div>
@@ -33,7 +39,7 @@
                     </section>
                 @endunless
                 @if (! $event->plan && $event->active && ! $over)<div @class(['d-mt' => ! $over])><x-customer.offer :$event /></div>@endif
-            </div>
+            </div>@endif
             <div>
                 <section class="d-box">
                     <div class="d-hd"><h2 class="d-h2">RSVP</h2><a class="d-lk" href="{{ lroute('urus.tetamu', ['event' => $event]) }}">{{ __('urus.rsvp.open') }}</a></div>
@@ -49,6 +55,24 @@
                         <p class="d-mu d-mt">{{ __('urus.latest.none') }}</p>
                     @endforelse
                 </section>
+                @if ($waiting->isNotEmpty())
+                    <section class="d-box">
+                        <div class="d-hd"><h2 class="d-h2">{{ __('urus.waiting.title') }}</h2><a class="d-lk" href="{{ lroute('urus.tetamu', ['event' => $event]) }}">{{ __('urus.rsvp.open') }}</a></div>
+                        @foreach ($waiting as $rsvp)<div class="d-li"><span class="d-av">{{ Str::upper(Str::substr($rsvp->name, 0, 1)) }}</span><span><b>{{ $rsvp->name }}</b><small>{{ __('urus.guest.upto', ['n' => $rsvp->max]) }}</small></span><span class="d-st" data-state="{{ $state = App\Support\Guests::state($rsvp) }}">{{ __("urus.state.$state") }}</span></div>@endforeach
+                    </section>
+                @endif
+                @if ($tags->isNotEmpty())
+                    <section class="d-box">
+                        <div class="d-hd"><h2 class="d-h2">{{ __('urus.tables') }}</h2><a class="d-lk" href="{{ lroute('urus.meja', ['event' => $event]) }}">{{ __('urus.seats') }}</a></div>
+                        @foreach ($tags as $tag => $row)<div class="d-tag"><span>{{ $tag }}</span><i><u style="width:{{ min(100, $row['taken'] / $row['seats'] * 100) }}%"></u></i><b>{{ $row['taken'] }}/{{ $row['seats'] }}</b></div>@endforeach
+                    </section>
+                @endif
+                @if ($content['programme'])
+                    <section class="d-box">
+                        <div class="d-hd"><h2 class="d-h2">{{ __('urus.part.programme') }}</h2><a class="d-lk" href="{{ lroute('urus.kad', ['event' => $event]) }}#programme">{{ __('urus.change') }}</a></div>
+                        @foreach ($content['programme'] as $row)<div class="d-kv"><span class="d-mu">{{ $row['time'] }}</span><b>{{ $row['what'] }}</b></div>@endforeach
+                    </section>
+                @endif
             </div>
         </div>
     </div>

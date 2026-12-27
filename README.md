@@ -57,6 +57,9 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 | Kamera demo dan interaksi | `resources/js/` |
 | Laluan awam tanpa sesi | `routes/marketing.php` |
 | Tempahan dan akaun pelanggan | `routes/web.php`, `app/Http/Controllers/Customer/`, `resources/views/customer/` |
+| Dashboard pelanggan: rupa dan halaman | `resources/css/dash.css`, `resources/views/customer/`, `resources/views/components/customer/` |
+| Kad sebenar dan RSVP tetamu (`/k/...`) | `app/Http/Controllers/CardPageController.php`, `resources/views/kad/` |
+| Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
 | Panel admin: skrin, rupa dan teks | `resources/js/admin/`, `resources/css/admin.css`, `lang/{en,ms}/admin.php` |
 
 Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SSM]`.
@@ -65,7 +68,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 
 - Panel admin: hanya Promotions belum dibina.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
-- Pelanggan boleh menempah, mendaftar, membayar dan melihat senarai majlisnya. Dashboard untuk mengubah kad, halaman kad sebenar dengan RSVP, dan muat naik gambar tetamu belum ada. Staf boleh menambah RSVP dalam panel.
+- Dashboard pelanggan: muat naik gambar tetamu ke album, kad QR meja dan urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
 - E-mel pelanggan belum disahkan semasa mendaftar.
 - Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
 - Nota suara hanya paparan contoh. Rakaman sebenar belum ada.

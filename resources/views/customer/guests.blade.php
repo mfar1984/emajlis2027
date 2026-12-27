@@ -6,8 +6,8 @@
     $again = $wrong ? ['id' => old('id') ? (int) old('id') : null, 'name' => (string) old('name'), 'phone' => (string) old('phone'), 'max' => (int) old('max', 4), 'reply' => (string) old('reply', 'wait'), 'people' => array_values((array) old('people', []))] : null;
 @endphp
 <x-customer.dash :title="__('urus.tab.urus.tetamu')" :event="$event" at="urus.tetamu">
-    <div class="d-in" x-data="tetamu(@js($rows), @js($again), @js(['store' => lroute('urus.tetamu', ['event' => $event]), 'member' => __('jemput.member')]))">
-        <div class="d-hd"><h1 class="d-h1">{{ __('urus.tab.urus.tetamu') }}</h1><button type="button" class="d-btn d-pri" x-on:click="add"><x-customer.icon name="plus" />{{ __('urus.guest.add') }}</button></div>
+    <div class="d-in d-guests" x-data="tetamu(@js($rows), @js($again), @js(['store' => lroute('urus.tetamu', ['event' => $event]), 'member' => __('jemput.member')]))">
+        <div class="d-hd"><h1 class="d-h1"><span class="d-tel">{{ __('urus.tab.urus.tetamu') }}</span><span class="d-pc">{{ __('urus.guest.list') }}</span></h1><button type="button" class="d-btn d-pri" x-on:click="add"><x-customer.icon name="plus" />{{ __('urus.guest.add') }}</button></div>
         <x-customer.guest-tabs :$event at="list" />
         <div class="d-sum">
             <p class="d-big">{{ $totals['yes'] }} <small>{{ __('urus.rsvp.coming') }}</small></p>

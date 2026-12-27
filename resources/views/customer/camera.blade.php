@@ -1,8 +1,8 @@
 @use('App\Notifications\Receipt')
-<x-customer.dash :title="__('urus.camera.add')" :event="$event" at="urus.lagi">
-    <div class="d-in d-slim">
+<x-customer.dash :title="__('urus.camera.add')" :event="$event" at="urus.bayaran">
+    <div class="d-in">
         <div class="d-hd"><div><h1 class="d-h1">{{ __('urus.camera.add') }}</h1><p>{{ $credit ? __('urus.camera.credit', ['price' => Receipt::money($credit)]) : __('tempah.camera.about') }}</p></div></div>
-        <form method="post" action="{{ lroute('urus.kamera', ['event' => $event]) }}" class="d-box">
+        <form method="post" action="{{ lroute('urus.kamera', ['event' => $event]) }}" class="d-box d-narrow">
             @csrf
             @error('plan')<p class="d-err" role="alert">{{ $message }}</p>@enderror
             @foreach ($prices as $plan => $price)

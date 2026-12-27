@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Rsvp;
 use App\Models\Song;
 use App\Support\CardCatalog;
 use App\Support\Guests;
 use App\Support\Invitation;
 use App\Support\Sales;
 use App\Support\SalesError;
+use App\Support\Seating;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -46,6 +48,8 @@ class EventController extends Controller
             'message' => $invitation->message($event, $event->url()),
             'totals' => $totals,
             'latest' => $rows->whereNotNull('answered_at')->sortByDesc('answered_at')->take(5),
+            'waiting' => $event->isOver() ? collect() : $rows->where('reply', Rsvp::WAIT)->take(5),
+            'tags' => $event->plan ? Seating::tags($event, $rows) : collect(),
             'steps' => $this->steps($event, $totals),
             'pending' => $event->active ? null : $event->orders()->where('status', Order::PENDING)->latest('id')->first(),
         ]);

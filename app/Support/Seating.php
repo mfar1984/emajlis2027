@@ -7,6 +7,7 @@ use App\Models\FloorPlan;
 use App\Models\Rsvp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -52,6 +53,21 @@ class Seating
         $table = $rsvp->seat_table ? collect($event->floor)->firstWhere('id', $rsvp->seat_table) : null;
 
         return $table ? implode(', ', array_filter([$table['label'], $table['tag'] ?? null], filled(...))) : null;
+    }
+
+    /**
+     * Kerusi yang sudah diisi mengikut tag, yang paling banyak kerusi dahulu.
+     *
+     * @param  Collection<int, Rsvp>  $rows
+     * @return Collection<string, array{seats: int, taken: int}>
+     */
+    public static function tags(Event $event, Collection $rows): Collection
+    {
+        $taken = $rows->whereNotNull('seat_table')->groupBy('seat_table')->map->sum('pax');
+
+        return collect($event->floor)->filter(fn (array $item) => filled($item['tag'] ?? null))->groupBy('tag')
+            ->map(fn (Collection $tables) => ['seats' => $tables->sum('seats'), 'taken' => $tables->sum(fn (array $table) => $taken[$table['id']] ?? 0)])
+            ->sortByDesc('seats')->take(8);
     }
 
     public static function save(Request $request, Event $event): void

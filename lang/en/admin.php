@@ -548,7 +548,7 @@ return [
         'zoom_out' => 'Zoom out',
         'zoom_all' => 'All',
         'enlarge' => 'Full screen',
-        'shrink' => 'Exit full screen',
+        'shrink' => 'Exit',
         'tag' => 'Table tag',
         'tag_example' => 'Example: School friends',
         'tags' => 'Tags for every table',

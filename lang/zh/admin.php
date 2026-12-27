@@ -55,7 +55,7 @@ return [
         'zoom_out' => '缩小',
         'zoom_all' => '全图',
         'enlarge' => '全屏',
-        'shrink' => '退出全屏',
+        'shrink' => '退出',
         'tag' => '桌子标签',
         'tag_example' => '例如：同学',
         'tags' => '每桌的标签',

@@ -547,7 +547,7 @@ return [
         'zoom_out' => 'Kecilkan',
         'zoom_all' => 'Semua',
         'enlarge' => 'Skrin penuh',
-        'shrink' => 'Keluar skrin penuh',
+        'shrink' => 'Keluar',
         'tag' => 'Tag meja',
         'tag_example' => 'Contoh: Rakan sekolah',
         'tags' => 'Tag setiap meja',
