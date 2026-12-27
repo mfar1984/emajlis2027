@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\Customer\AccountController;
+use App\Http\Controllers\Customer\CardController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\EventController;
+use App\Http\Controllers\Customer\GuestController;
+use App\Http\Controllers\Customer\SeatingController;
+use App\Http\Middleware\SeatingPanel;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,6 +42,43 @@ foreach (config('site.locales') as $locale => $options) {
                 Route::get('/tempah/pakej', [CheckoutController::class, 'plan'])->name('tempah.pakej');
                 // Sesi dikunci supaya butang yang ditekan dua kali tidak membuat dua tempahan.
                 Route::post('/tempah/pakej', [CheckoutController::class, 'storePlan'])->middleware('throttle:20,10')->block(30, 30);
+                Route::get('/akaun', [AccountController::class, 'settings'])->name('akaun');
+                Route::post('/akaun', [AccountController::class, 'updateSettings']);
+                Route::get('/lagu/{song}', [CardController::class, 'song'])->whereNumber('song')->name('lagu');
+
+                // Dashboard satu majlis, untuk pemiliknya sahaja.
+                Route::middleware('own.event')->prefix('majlis/{event}')->whereNumber('event')->scopeBindings()->group(function () {
+                    Route::controller(EventController::class)->group(function () {
+                        Route::get('/', 'show')->name('urus');
+                        Route::get('/album', 'album')->name('urus.album');
+                        Route::get('/lagi', 'more')->name('urus.lagi');
+                        Route::get('/bayaran', 'payments')->name('urus.bayaran');
+                        Route::get('/kamera', 'camera')->name('urus.kamera');
+                        Route::post('/kamera', 'addCamera')->middleware('throttle:20,10')->block(30, 30);
+                    });
+
+                    Route::controller(CardController::class)->group(function () {
+                        Route::get('/kad', 'edit')->name('urus.kad');
+                        Route::post('/kad', 'update');
+                        Route::get('/pratonton', 'preview')->name('urus.pratonton');
+                    });
+
+                    Route::controller(GuestController::class)->prefix('tetamu')->group(function () {
+                        Route::get('/', 'index')->name('urus.tetamu');
+                        Route::post('/', 'store');
+                        Route::get('/senarai.csv', 'export')->name('urus.tetamu.csv');
+                        Route::post('/had', 'limits')->name('urus.tetamu.had');
+                        Route::put('/{rsvp}', 'update')->name('urus.tetamu.satu');
+                        Route::delete('/{rsvp}', 'destroy');
+                        Route::post('/{rsvp}/hantar', 'send')->name('urus.tetamu.hantar');
+                    });
+
+                    Route::middleware(SeatingPanel::class)->controller(SeatingController::class)->prefix('meja')->group(function () {
+                        Route::get('/', 'show')->name('urus.meja');
+                        Route::put('/', 'update');
+                        Route::get('/cetak', 'print')->name('urus.meja.cetak');
+                    });
+                });
             });
         });
 }

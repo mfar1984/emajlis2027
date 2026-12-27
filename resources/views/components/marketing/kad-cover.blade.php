@@ -26,7 +26,12 @@
         @foreach ($designs as $name => $design)@if ($design['motion'])<x-marketing.kad-gerak :motion="$design['motion']" x-show="design === '{{ $name }}'" :x-cloak="! $loop->first" />@endif @endforeach
         <small @if ($live) x-text="card.kind" @endif>{{ $first['kind'] }}</small>
         <div class="kad-photo">
+            {{-- Kad pelanggan memakai gambar mereka sendiri, atau huruf pertama nama sehingga gambar dimuat naik. --}}
+            @if (array_key_exists('photo', $first))
+                @if ($first['photo'])<img src="{{ $first['photo'] }}" alt="">@else<b class="kad-huruf">{{ $first['initials'] }}</b>@endif
+            @else
             @foreach (($live ? $samples : $samples->take(1))->unique('image')->values() as $sample)<img src="{{ asset("images/kecil-{$sample['image']}.webp") }}" alt="" loading="lazy" style="object-position:{{ $sample['focus'] }}" @if ($live) x-show="card.image === '{{ $sample['image'] }}'" @endif @if (! $loop->first) x-cloak @endif>@endforeach
+            @endif
         </div>
         <h3 @if ($live) x-text="card.name" @endif>{{ $first['name'] }}</h3>
         <p @if ($live) x-text="card.date" @endif>{{ $first['date'] }}</p>

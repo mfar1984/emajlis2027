@@ -14,10 +14,10 @@ import type { Paged, Tone } from './ui';
 
 export type EventHead = EventBrief & { card: string | null };
 
-type Reply = 'yes' | 'maybe' | 'no';
+type Reply = 'yes' | 'maybe' | 'no' | 'wait';
 export type Party = { id: number; name: string; phone: string | null; reply: Reply; pax: number; members: string[]; wish: string | null; table: string | null; tableName: string | null };
 
-const REPLY_KIND = { yes: 'ok', maybe: 'wait', no: 'off' } as const;
+const REPLY_KIND = { yes: 'ok', maybe: 'wait', no: 'off', wait: 'wait' } as const;
 
 /* Butiran */
 export type DetailsData = {
@@ -150,7 +150,7 @@ export function CardTab({ event, data }: { event: EventHead; data: CardData }) {
 }
 
 /* RSVP */
-export type RsvpData = { parties: Party[]; limit: number | null; totals: { yes: number; maybe: number; no: number; unseated: number } };
+export type RsvpData = { parties: Party[]; limit: number | null; totals: { yes: number; maybe: number; no: number; wait: number; unseated: number } };
 
 function PartySheet({ eventId, party, onClose }: { eventId: number; party: Party | null; onClose: () => void }) {
     const { t } = useText();
@@ -177,7 +177,7 @@ function PartySheet({ eventId, party, onClose }: { eventId: number; party: Party
                 <Field label={t('events.party')} hint={t('events.party_hint')} required maxLength={80} value={data.name} error={errors.name} onChange={(event) => setData('name', event.target.value)} />
                 <Field label={t('customers.phone')} type="tel" value={data.phone} error={errors.phone} onChange={(event) => setData('phone', event.target.value)} />
                 <Select label={t('events.reply')} value={data.reply} error={errors.reply} onChange={(value) => setData('reply', value as Reply)}>
-                    {(['yes', 'maybe', 'no'] as const).map((reply) => <option key={reply} value={reply}>{t(`events.replies.${reply}`)}</option>)}
+                    {(['yes', 'maybe', 'no', 'wait'] as const).map((reply) => <option key={reply} value={reply}>{t(`events.replies.${reply}`)}</option>)}
                 </Select>
                 <TextArea label={t('events.members')} value={data.members} error={errors.members ?? errors['members.0']} onChange={(value) => setData('members', value)} />
                 <Field label={t('events.pax')} type="number" min={names.length + 1} max={30} required value={Math.max(data.pax, names.length + 1)} error={errors.pax} onChange={(event) => setData('pax', Number(event.target.value))} />
@@ -222,7 +222,7 @@ export function RsvpTab({ event, data }: { event: EventHead; data: RsvpData }) {
                 title={t('events.by_family')}
                 icon="users"
                 aside={mayEdit && <button type="button" className="button" onClick={() => setOpen('new')}><Icon name="plus" />{t('events.add_party')}</button>}
-                footer={<span>{shown.length === 1 ? t('common.record') : t('common.records', { n: shown.length })}</span>}
+                footer={<span>{shown.length === 1 ? t('common.record') : t('common.records', { n: shown.length })}{totals.wait > 0 && `, ${t('events.n_waiting', { n: totals.wait })}`}</span>}
             >
                 <div className="tools">
                     <input className="text" type="search" value={filter} placeholder={t('common.filter')} aria-label={t('common.filter')} onChange={(change) => setFilter(change.target.value)} />
@@ -239,7 +239,7 @@ export function RsvpTab({ event, data }: { event: EventHead; data: RsvpData }) {
                         <button key={party.id} type="button" className="list-row" style={{ opacity: 1 }} disabled={!mayEdit} onClick={() => setOpen(party)}>
                             <span className="main"><span>{party.name}</span></span>
                             <span className="quiet">{party.members.join(', ') || party.wish}</span>
-                            <span>{party.reply === 'no' ? '' : party.pax}</span>
+                            <span>{party.reply === 'no' || party.reply === 'wait' ? '' : party.pax}</span>
                             <span className="quiet">{party.tableName}</span>
                             <State kind={REPLY_KIND[party.reply]}>{t(`events.replies.${party.reply}`)}</State>
                         </button>
@@ -326,15 +326,20 @@ export function Album({ event, data }: { event: EventHead; data: AlbumData | nul
 }
 
 /* Meja */
-export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDefaults; layouts: { id: number; name: string; items: FloorItem[] }[] };
+export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDefaults; expected: number | null; tableSeats: number | null; layouts: { id: number; name: string; items: FloorItem[] }[] };
 
 export function Seating({ event, data }: { event: EventHead; data: SeatingData }) {
+    return <SeatingPlan url={`/admin/events/${event.id}/seating`} locked={!useMe().may('events.edit')} data={data} />;
+}
+
+/** Pelan yang sama untuk staf dan pelanggan. Hanya alamat simpanannya berbeza. */
+export function SeatingPlan({ url, locked, data }: { url: string; locked: boolean; data: SeatingData }) {
     const { t } = useText();
-    const locked = !useMe().may('events.edit');
     const [picked, setPicked] = useState<number | null>(null);
     const [notice, setNotice] = useState('');
     const [choosing, setChoosing] = useState(false);
-    const form = useForm<{ items: FloorItem[]; seats: Record<number, string | null> }>({ items: data.items, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) });
+    const [query, setQuery] = useState('');
+    const form = useForm<{ items: FloorItem[]; expected: number | null; table_seats: number | null; seats: Record<number, string | null> }>({ items: data.items, expected: data.expected, table_seats: data.tableSeats, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) });
     const errors = form.errors as Record<string, string | undefined>;
     const { items, seats } = form.data;
     const tables = useMemo(() => new Map(items.filter((item): item is Table => item.kind === 'table').map((table) => [table.id, table])), [items]);
@@ -348,6 +353,15 @@ export function Seating({ event, data }: { event: EventHead; data: SeatingData }
 
     const waiting = data.parties.filter((party) => !seatOf(party));
     const chosen = data.parties.find((party) => party.id === picked) ?? null;
+    const words = query.trim().toLowerCase();
+    const matches = (...texts: (string | null | undefined)[]) => texts.some((text) => text?.toLowerCase().includes(words));
+    const listed = words ? waiting.filter((party) => matches(party.name, ...party.members)) : waiting;
+    // Carian menonjolkan meja dengan nombor, tag atau tetamu yang sepadan pada pelan.
+    const found = words ? new Set([
+        ...[...tables.values()].filter((table) => matches(table.label, table.tag)).map((table) => table.id),
+        ...data.parties.filter((party) => matches(party.name, ...party.members)).map((party) => seatOf(party) ?? ''),
+    ]) : null;
+    found?.delete('');
 
     const onSeat = (table: Table) => {
         if (!chosen) return;
@@ -389,7 +403,7 @@ export function Seating({ event, data }: { event: EventHead; data: SeatingData }
             style={{ display: 'contents' }}
             onSubmit={(submit) => {
                 submit.preventDefault();
-                form.put(`/admin/events/${event.id}/seating`, { preserveScroll: true });
+                form.put(url, { preserveScroll: true });
             }}
         >
             {errors.seats && <p className="alert" role="alert"><Icon name="alert" />{errors.seats}</p>}
@@ -398,14 +412,17 @@ export function Seating({ event, data }: { event: EventHead; data: SeatingData }
                 defaults={data.floor}
                 locked={locked}
                 error={Object.entries(errors).find(([field]) => field.startsWith('items'))?.[1]}
-                seating={{ taken, picked: chosen, onSeat, panel }}
+                need={{ guests: form.data.expected, seats: form.data.table_seats }}
+                onNeed={(need) => form.setData((current) => ({ ...current, expected: need.guests, table_seats: need.seats }))}
+                seating={{ taken, picked: chosen, onSeat, panel, found }}
                 aside={data.layouts.length > 0 && <button type="button" className="button" onClick={() => setChoosing(true)}><Icon name="plan" />{t('events.layout')}</button>}
                 onChange={(next) => form.setData('items', next)}
             >
                 <Card title={t('events.unseated')} icon="users" aside={<small>{t('events.n_people', { n: waiting.reduce((sum, party) => sum + party.pax, 0) })}</small>}>
                     <div className="box">
+                        {data.parties.length > 0 && <input className="text find-seat" type="search" value={query} placeholder={t('events.find')} aria-label={t('events.find')} onChange={(event) => setQuery(event.target.value)} />}
                         <div className="waiting">
-                            {waiting.map((party) => (
+                            {listed.map((party) => (
                                 <button key={party.id} type="button" className="button" disabled={locked} aria-pressed={party.id === picked} onClick={() => {
                                     setPicked(party.id === picked ? null : party.id);
                                     setNotice('');
@@ -416,7 +433,7 @@ export function Seating({ event, data }: { event: EventHead; data: SeatingData }
                             ))}
                         </div>
                         <p className="note" role="status" style={{ margin: waiting.length ? '12px 0 0' : 0 }}>
-                            {notice || (chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
+                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
                         </p>
                     </div>
                 </Card>

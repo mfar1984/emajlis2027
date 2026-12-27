@@ -292,6 +292,183 @@ export const rsvp = () => ({
     },
 });
 
+/** Kad sebenar yang dibuka tetamu. Lagu bermula semasa mereka menekan "Buka kad", kerana pelayar menghalang bunyi sebelum itu. */
+export const jemputan = (card, straight) => ({
+    card, open: straight, playing: false, begun: false, left: { days: 0, hours: 0, minutes: 0, seconds: 0 },
+    init() {
+        this.count();
+        if (card.at && ! this.begun) setInterval(() => this.count(), 1000);
+        if (straight && location.hash === '#rsvp') this.$nextTick(() => this.jump('rsvp', true));
+        document.addEventListener('visibilitychange', () => {
+            const { song } = this.$refs;
+            if (song && this.playing) document.hidden ? song.pause() : song.play().catch(() => {});
+        });
+    },
+    count() {
+        const ms = new Date(card.at) - Date.now();
+        const s = Math.max(0, Math.floor(ms / 1000));
+        this.begun = ms <= 0;
+        this.left = { days: Math.floor(s / 86400), hours: Math.floor(s / 3600) % 24, minutes: Math.floor(s / 60) % 60, seconds: s % 60 };
+    },
+    unseal() {
+        this.open = true;
+        this.$nextTick(() => this.$refs.paper.focus({ preventScroll: true }));
+        if (this.$refs.song) this.toggle();
+    },
+    toggle() {
+        this.playing = ! this.playing;
+        if (this.playing) this.$refs.song.play().catch(() => { this.playing = false; });
+        else this.$refs.song.pause();
+    },
+    jump(part, now = false) {
+        const { paper } = this.$refs;
+        paper.scrollTo({ top: paper.querySelector(`[data-part=${part}]`).offsetTop, behavior: now || calm() ? 'auto' : 'smooth' });
+    },
+});
+
+/** RSVP satu keluarga: setiap orang dinamakan dan ditanda hadir atau tidak. */
+export const keluarga = (people, max, reply, done) => ({
+    reply, done, max, key: people.length, people: people.map((person, key) => ({ ...person, key })),
+    add() {
+        this.people.push({ name: '', coming: true, key: this.key++ });
+        this.$nextTick(() => [...this.$root.querySelectorAll('.kad-orang input[type=text]')].at(-1).focus());
+    },
+});
+
+/** Senarai tetamu: carian, tapisan dan satu borang untuk semua keluarga. */
+export const tetamu = (rows, again, { store, member }) => ({
+    rows, find: '', state: '', key: 0, form: { people: [] },
+    init() {
+        // Borang yang ditolak oleh pelayan dibuka semula tanpa kehilangan apa yang ditaip.
+        if (again) this.$nextTick(() => this.show({ ...rows.find((row) => row.id === again.id), ...again, people: [{ name: again.name, coming: true }, ...again.people], again: true }));
+    },
+    get shown() {
+        const find = this.find.trim().toLowerCase();
+
+        return this.rows.filter((row) => (! this.state || row.state === this.state) && (! find || [row.name, row.phone, ...row.people.map((person) => person.name)].join(' ').toLowerCase().includes(find)));
+    },
+    show({ people, ...row }) {
+        this.form = {
+            save: store, ...row, lead: people[0].coming,
+            people: people.slice(1).map(({ name, coming }) => ({ name, coming: coming === true || Number(coming) === 1, key: this.key++ })),
+        };
+        this.$refs.borang.showModal();
+    },
+    add() {
+        this.show({ id: null, name: '', phone: '', max: 4, reply: 'wait', people: [{ name: '', coming: true }] });
+    },
+    edit(row) {
+        this.show(row);
+    },
+    more() {
+        this.form.people.push({ name: '', coming: true, key: this.key++ });
+    },
+    member: (i) => member.replace(':n', i + 2),
+    sent(row) {
+        if (row.state === 'unsent') row.state = 'wait';
+    },
+});
+
+/** Editor kad: setiap perubahan disimpan sendiri, kemudian kad sebenar dimuat semula di sebelahnya. */
+export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => ({
+    card, gift, has: { photo, gift_qr }, heard: '', state: '', note: '', timer: 0, busy: false, again: false, key: programme.length,
+    programme: programme.map((row, key) => ({ ...row, key })),
+    init() {
+        const part = document.getElementById(location.hash.slice(1) || 'design');
+        if (part?.matches('details')) part.open = true;
+        addEventListener('beforeunload', (event) => { if (this.timer || this.busy || this.state === 'salah') event.preventDefault(); });
+    },
+    later(event) {
+        if (event?.target.type === 'file' && ! event.target.files.length) return;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.save(), 700);
+    },
+    say(state, note) {
+        this.state = state;
+        this.note = note;
+    },
+    async save(extra = {}) {
+        clearTimeout(this.timer);
+        this.timer = 0;
+        // Satu simpanan pada satu masa, supaya jawapan lama tidak mengatasi yang baharu.
+        if (this.busy) return void (this.again = true);
+        this.busy = true;
+        this.say('', text.saving);
+        const { form } = this.$refs;
+        const data = new FormData(form);
+        const files = [...form.querySelectorAll('[type=file]')].filter((input) => input.files.length);
+        if (! (extra instanceof Event)) Object.entries(extra).forEach(([name, value]) => data.set(name, value));
+        try {
+            const reply = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+            const answer = await reply.json().catch(() => ({}));
+            if (! reply.ok && reply.status !== 422) throw new Error(reply.status);
+            this.mark(answer.errors ?? {});
+            if (reply.ok) {
+                files.forEach((input) => { input.value = ''; });
+                this.has = { photo: answer.photo, gift_qr: answer.gift_qr };
+                Object.entries(answer.summary).forEach(([part, line]) => { form.querySelector(`[data-ringkas=${part}]`).textContent = line; });
+                this.say('', text.saved);
+                this.refresh();
+            } else {
+                this.say('salah', text.wrong);
+            }
+        } catch {
+            this.say('salah', text.lost);
+        }
+        this.busy = false;
+        if (this.again) {
+            this.again = false;
+            this.save();
+        }
+    },
+    mark(errors) {
+        const { form } = this.$refs;
+        form.querySelectorAll('[data-ralat]').forEach((line) => {
+            const name = line.dataset.ralat;
+            const found = Object.entries(errors).find(([field]) => field === name || field.startsWith(`${name}.`));
+            line.textContent = found?.[1][0] ?? '';
+            form.querySelectorAll(`[name="${name}"]`).forEach((input) => { found ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'); });
+        });
+    },
+    /** Muat semula kad tanpa hilang kedudukan skrol. */
+    refresh() {
+        const frame = this.$refs.card;
+        if (! frame.offsetWidth) return;
+        const top = frame.contentDocument?.querySelector('.kad-paper')?.scrollTop ?? 0;
+        frame.addEventListener('load', () => { frame.contentDocument.querySelector('.kad-paper').scrollTop = top; }, { once: true });
+        frame.contentWindow.location.reload();
+    },
+    addRow() {
+        this.programme.push({ time: '', what: '', key: this.key++ });
+    },
+    drop(field) {
+        this.save({ [`${field}_remove`]: 1 });
+    },
+    /** Gambar telefon biasanya besar, jadi ia dikecilkan di sini sebelum dihantar. */
+    async shrink({ target }) {
+        const [file] = target.files;
+        if (! file) return;
+        try {
+            const image = await createImageBitmap(file);
+            const scale = Math.min(1, 1400 / Math.max(image.width, image.height));
+            const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', .86));
+            const box = new DataTransfer();
+            box.items.add(new File([blob], 'gambar.jpg', { type: 'image/jpeg' }));
+            target.files = box.files;
+        } catch { /* Pelayan akan menerangkan jika fail ini bukan gambar. */ }
+        this.save();
+    },
+    listen(url) {
+        this.audio?.pause();
+        if (this.heard === url) return void (this.heard = '');
+        this.heard = url;
+        this.audio = Object.assign(new Audio(url), { onended: () => { this.heard = ''; } });
+        this.audio.play().catch(() => { this.heard = ''; });
+    },
+});
+
 export const queue = () => ({
     online: false, sent: 0, timer: null,
     toggle() {
@@ -305,10 +482,10 @@ export const queue = () => ({
 });
 
 export const copy = (text) => ({
-    done: false,
+    text, done: false,
     async run() {
         try {
-            await navigator.clipboard.writeText(text);
+            await navigator.clipboard.writeText(this.text);
         } catch {
             return;
         }

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Event;
+use App\Models\Order;
 use App\Support\CardCatalog;
 use App\Support\People;
 use App\Support\QrSvg;
@@ -20,6 +22,9 @@ use Illuminate\View\View;
  */
 class CheckoutController extends Controller
 {
+    /** Majlis tambahan dengan pakej yang sudah dibayar. */
+    private const COVERED = 'baki';
+
     public function __construct(private readonly CardCatalog $catalog, private readonly Sales $sales) {}
 
     /**
@@ -61,7 +66,7 @@ class CheckoutController extends Controller
             return redirect()->to(lroute('majlis'));
         }
 
-        return view('customer.plan', ['draft' => $draft, 'card' => $this->catalog->find($draft['card'])]);
+        return view('customer.plan', ['draft' => $draft, 'card' => $this->catalog->find($draft['card']), 'covered' => (bool) $this->covering($request->user('customer'))]);
     }
 
     /**
@@ -80,19 +85,52 @@ class CheckoutController extends Controller
             throw ValidationException::withMessages(['plan' => __('tempah.error.blocked')]);
         }
 
-        $plan = $request->validate(['plan' => ['nullable', Rule::in(config('site.camera_plans'))]], ['plan' => __('tempah.error.plan')])['plan'] ?? null;
+        $plan = $request->validate(['plan' => ['nullable', Rule::in([...config('site.camera_plans'), self::COVERED])]], ['plan' => __('tempah.error.plan')])['plan'] ?? null;
+        $values = [
+            'customer_id' => $customer->id, 'name' => $draft['name'], 'type' => $draft['type'], 'card' => $draft['card'], 'locale' => app()->getLocale(),
+            'venue' => $draft['venue'], 'starts_at' => People::moment($draft['date'], $draft['time']),
+        ];
 
-        $order = DB::transaction(function () use ($customer, $draft, $plan) {
-            $event = Event::query()->create([
-                'customer_id' => $customer->id, 'name' => $draft['name'], 'type' => $draft['type'], 'card' => $draft['card'],
-                'venue' => $draft['venue'], 'starts_at' => People::moment($draft['date'], $draft['time']),
-            ]);
+        if ($plan === self::COVERED) {
+            $event = $this->useCover($customer, $values);
+            Draft::forget($request);
+
+            return redirect()->to(lroute('urus', ['event' => $event]));
+        }
+
+        $order = DB::transaction(function () use ($customer, $draft, $plan, $values) {
+            $event = Event::query()->create($values);
 
             return $this->sales->order($customer, $event, $this->sales->lines($draft['card'], $plan, []));
         });
         Draft::forget($request);
 
         return redirect()->away($this->sales->payUrl($order));
+    }
+
+    /**
+     * Tempahan berbayar yang pakejnya masih ada baki majlis, contohnya Majlis berganda.
+     */
+    private function covering(Customer $customer): ?Order
+    {
+        return $customer->orders()->with('items')->where('status', Order::PAID)->oldest('id')->get()->first(fn (Order $order) => $order->eventsLeft() > 0);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    private function useCover(Customer $customer, array $values): Event
+    {
+        return DB::transaction(function () use ($customer, $values) {
+            // Kunci pelanggan supaya dua majlis serentak tidak menggunakan baki yang sama.
+            Customer::query()->lockForUpdate()->findOrFail($customer->id);
+            $order = $this->covering($customer) ?? throw ValidationException::withMessages(['plan' => __('tempah.error.plan')]);
+            $event = Event::query()->create($values);
+            $event->forceFill(['covered_by' => $order->id])->save();
+            $event->refreshRights();
+
+            return $event;
+        });
     }
 
     /**

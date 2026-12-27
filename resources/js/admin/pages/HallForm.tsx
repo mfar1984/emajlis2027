@@ -1,7 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { FloorEditor } from '../floor';
-import type { FloorDefaults, FloorItem } from '../floor';
+import type { FloorDefaults, FloorItem, Need } from '../floor';
 import { inShell, Page } from '../layout';
 import { useMe, useText } from '../lib';
 import { Card, Field, Icon, Sheet, Switch } from '../ui';
@@ -12,6 +12,7 @@ export default function HallForm({ id, values, floor }: Props) {
     const { t } = useText();
     const me = useMe();
     const [deleting, setDeleting] = useState(false);
+    const [need, setNeed] = useState<Need>({ guests: null, seats: null });
     const { data, setData, post, put, processing, errors } = useForm(values);
     const locked = !me.may(id ? 'halls.edit' : 'halls.add');
     const problem = Object.entries(errors).find(([field]) => field.startsWith('items'))?.[1];
@@ -26,7 +27,7 @@ export default function HallForm({ id, values, floor }: Props) {
                     else post('/admin/halls');
                 }}
             >
-                <FloorEditor items={data.items} defaults={floor} locked={locked} error={problem} onChange={(items) => setData('items', items)}>
+                <FloorEditor items={data.items} defaults={floor} need={need} onNeed={setNeed} locked={locked} error={problem} onChange={(items) => setData('items', items)}>
                     <Card>
                         <div className="box fields">
                             <Field label={t('halls.name')} required maxLength={80} disabled={locked} placeholder={t('halls.name_example')} value={data.name} error={errors.name} onChange={(event) => setData('name', event.target.value)} />

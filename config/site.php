@@ -95,6 +95,9 @@ return [
     // Tempahan yang tidak dibayar dibatalkan secara automatik selepas tempoh ini.
     'order_days' => 7,
 
+    // Harga kad yang sudah dibayar ditolak daripada harga kamera apabila kamera ditambah kemudian.
+    'card_credit' => true,
+
     'recommended_plan' => 'basic',
 
     // Tambahan yang boleh dijual bersama pakej. Dimatikan sehingga harganya ditetapkan dalam panel admin.
@@ -110,6 +113,7 @@ return [
     // Nilai permulaan pelan dewan: kerusi bagi setiap jenis meja, penanda yang ditawarkan dan peraturan meja VIP.
     'floor' => [
         'round_seats' => 10,
+        'half_seats' => 6,
         'square_seats' => 8,
         'long_seats' => 12,
         'markers' => ['pelamin', 'buffet', 'cake', 'entrance'],

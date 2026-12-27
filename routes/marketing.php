@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\CardPageController;
 use App\Http\Controllers\ChipSimulatorController;
 use App\Http\Controllers\ChipWebhookController;
 use App\Http\Controllers\LandingController;
@@ -44,6 +45,17 @@ foreach (config('site.locales') as $locale => $options) {
             }
         });
 }
+
+// Kad pelanggan yang dikongsi kepada tetamu. Bahasanya dipilih oleh tuan rumah, jadi alamatnya satu sahaja.
+Route::controller(CardPageController::class)->prefix('k/{slug}')->name('kad.')->group(function () {
+    Route::get('/', 'show')->name('papar');
+    Route::get('/fail/{file}', 'file')->whereIn('file', ['gambar', 'qr'])->name('fail');
+    Route::get('/lagu', 'song')->name('lagu');
+    Route::get('/kongsi.jpg', 'image')->name('kongsi');
+    Route::post('/', 'reply')->middleware('throttle:20,10');
+    Route::get('/{token}', 'show')->middleware('throttle:120,1')->name('keluarga');
+    Route::post('/{token}', 'reply')->middleware('throttle:30,10');
+});
 
 // CHIP memanggil laluan ini, jadi ia tiada sesi dan CSRF. Setiap panggilan disahkan dengan tandatangan.
 Route::post('/chip/webhook', ChipWebhookController::class)->middleware('throttle:240,1')->name('chip.webhook');

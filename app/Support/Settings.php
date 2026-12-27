@@ -35,7 +35,7 @@ class Settings
         ],
         'filters' => ['tones' => 'site.tones'],
         'floor' => [
-            'round_seats' => 'site.floor.round_seats', 'square_seats' => 'site.floor.square_seats', 'long_seats' => 'site.floor.long_seats',
+            'round_seats' => 'site.floor.round_seats', 'half_seats' => 'site.floor.half_seats', 'square_seats' => 'site.floor.square_seats', 'long_seats' => 'site.floor.long_seats',
             'markers' => 'site.floor.markers', 'seat_numbers' => 'site.floor.seat_numbers', 'lock_reserved' => 'site.floor.lock_reserved',
         ],
         'chip' => ['brand_id' => 'services.chip.brand_id', 'secret' => 'services.chip.secret'],

@@ -125,6 +125,40 @@ class AccountController extends Controller
         return $this->enter($request, $customer);
     }
 
+    public function settings(Request $request): View
+    {
+        return view('customer.settings', ['customer' => $request->user('customer')]);
+    }
+
+    /**
+     * Kata laluan semasa diperlukan untuk menukar kata laluan atau e-mel, kerana kedua-duanya membuka akaun ini.
+     */
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $customer = $request->user('customer');
+        $this->clean($request);
+        $secure = $request->filled('new_password') || $request->input('email') !== (string) $customer->email;
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('customers', 'email')->ignore($customer)],
+            'phone' => ['required', 'digits_between:9,15'],
+            'locale' => ['required', Rule::in([...array_keys(site_locales()), $customer->locale])],
+            'password' => [Rule::requiredIf($secure), 'nullable', 'string', ...$secure ? ['current_password:customer'] : []],
+            'new_password' => ['nullable', 'string', Password::min(8), 'max:72'],
+        ], [...$this->messages(), 'email.unique' => __('akaun.error.used'), 'password' => __('akaun.error.current'), 'new_password' => __('akaun.error.password')]);
+
+        $customer->fill(collect($data)->only(['name', 'email', 'phone', 'locale'])->all());
+
+        if ($data['new_password'] ?? null) {
+            $customer->forceFill(['password' => $data['new_password'], 'remember_token' => Str::random(60)]);
+        }
+
+        $customer->save();
+        Auth::guard('customer')->login($customer, true);
+
+        return redirect()->to(lroute('akaun', [], $customer->preferredLocale()))->with('done', __('urus.saved', locale: $customer->preferredLocale()));
+    }
+
     /**
      * Sambung semula tempahan yang sedang dibuat, jika ada.
      */

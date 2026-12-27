@@ -15,18 +15,18 @@
         <div class="grid gap-5 lg:grid-cols-2">
             @forelse ($events as $event)
                 @php
-                    $order = $event->orders->first();
+                    $order = $event->orders->firstWhere('status', 'pending') ?? $event->orders->first();
                     $card = $cards->get($event->card);
-                    $at = $event->starts_at?->setTimezone(config('admin.timezone'))->locale(app()->getLocale());
+                    $at = $event->localStart()?->locale(app()->getLocale());
                     $state = $event->active ? 'active' : ($order?->status ?? 'pending');
                 @endphp
                 <article class="event-card" @if ($card) data-design="{{ $card['slug'] }}" @endif>
-                    @if ($card)<x-marketing.kad-thumb :card="$card" :samples="collect([$catalog->personal($card, ['type' => $event->type, 'name' => $event->name, 'date' => $at?->toDateString(), 'venue' => $event->venue])])" />@endif
+                    @if ($card)<x-marketing.kad-thumb :card="$card" :samples="collect([$contents[$event->id]])" />@endif
                     <div>
                         <span class="event-state" data-state="{{ $state }}">{{ __("majlis.state.$state") }}</span>
                         <h2 class="t-3 mt-3">{{ $event->name }}</h2>
                         <p>{{ __("occasions.$event->type") }}<br>{{ $at ? $at->isoFormat('LL') : __('majlis.no.date') }}</p>
-                        @if ($order)<a href="{{ $order->url() }}" @class(['btn btn-md mt-4', 'btn-primary' => $state === 'pending', 'btn-secondary' => $state !== 'pending'])>{{ __($state === 'pending' ? 'majlis.pay' : 'receipt.open') }}</a>@endif
+                        <div class="mt-4 flex flex-wrap gap-2"><a href="{{ lroute('urus', ['event' => $event]) }}" @class(['btn btn-md', 'btn-primary' => $event->active, 'btn-secondary' => ! $event->active])>{{ __('majlis.manage') }}</a>@if ($state === 'pending' && $order)<a href="{{ $order->url() }}" class="btn btn-md btn-primary">{{ __('majlis.pay') }}</a>@endif</div>
                     </div>
                 </article>
             @empty

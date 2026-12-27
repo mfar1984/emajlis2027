@@ -5,6 +5,7 @@ use App\Http\Middleware\AdminRequest;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureStaffIsActive;
 use App\Http\Middleware\MarketingGate;
+use App\Http\Middleware\OwnEvent;
 use App\Http\Middleware\PrivatePage;
 use App\Http\Middleware\SetLocaleMiddleware;
 use Illuminate\Foundation\Application;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'locale' => SetLocaleMiddleware::class,
+            'own.event' => OwnEvent::class,
             'staff.active' => EnsureStaffIsActive::class,
             'can.do' => EnsurePermission::class,
         ]);

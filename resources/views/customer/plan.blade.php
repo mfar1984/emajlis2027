@@ -5,12 +5,13 @@
 <x-layouts.marketing :title="__('order.title')" :index="false">
     <section class="wrap pt-6 pb-24">
         <x-customer.steps :at="3" />
-        <form method="post" action="{{ lroute('tempah.pakej') }}" class="order-grid" x-data="offer({{ $card['price'] }}, @js($plans))">
+        <form method="post" action="{{ lroute('tempah.pakej') }}" class="order-grid" x-data="offer({{ $card['price'] }}, @js($covered ? [...$plans, 'baki' => 0] : $plans))">
             @csrf
             <fieldset class="order-box">
                 <legend class="float-left mb-6 w-full"><h1 class="t-2">{{ __('order.package', ['camera' => __('camera.name')]) }}</h1><span class="mt-2 block text-muted">{{ __('tempah.camera.about') }}</span></legend>
                 <div class="clear-both grid gap-3">
                     @if ($errors->isNotEmpty())<p class="font-semibold text-terra-deep" role="alert">{{ $errors->first() }}</p>@endif
+                    @if ($covered)<label class="option"><input type="radio" name="plan" value="baki" x-model="plan"><span><b>{{ __('tempah.cover') }}</b><span class="text-muted">{{ __('tempah.cover.about') }}</span></span><span>RM0</span></label>@endif
                     <label class="option"><input type="radio" name="plan" value="" x-model="plan" checked><span><b>{{ __('order.card.only') }}</b><span class="text-muted">{{ __('order.card.only.body') }}</span></span><span>RM{{ $card['price'] }}</span></label>
                     @foreach ($plans as $plan => $price)
                         <label class="option"><input type="radio" name="plan" value="{{ $plan }}" x-model="plan"><span><b>{{ __('camera.name') }}, {{ __("pricing.$plan.name") }}</b><span class="text-muted">{{ __("pricing.$plan.1") }}. {{ __("pricing.$plan.4", plan_terms($plan)) }}. {{ __('tempah.seating') }}</span><br><span class="gift">{{ __('offer.free', ['price' => $card['price']]) }}</span></span><span>RM{{ $price }}</span></label>

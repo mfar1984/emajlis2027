@@ -93,7 +93,7 @@ class AdminEventsTest extends TestCase
         $save([$this->table('m1', 10, ['reserved' => true])], [$faiz->id => 'm1', $geng->id => 'tiada', $rosnah->id => 'm1'])->assertSessionHasNoErrors();
         $this->assertSame(['m1', null, null], [$faiz->refresh()->seat_table, $geng->refresh()->seat_table, $rosnah->refresh()->seat_table]);
         $this->assertTrue($event->refresh()->floor[0]['reserved']);
-        $this->get("/admin/events/$event->id?tab=rsvp")->assertInertia(fn ($page) => $page->where('data.totals', ['yes' => 10, 'maybe' => 0, 'no' => 1, 'unseated' => 6]));
+        $this->get("/admin/events/$event->id?tab=rsvp")->assertInertia(fn ($page) => $page->where('data.totals', ['yes' => 10, 'maybe' => 0, 'no' => 1, 'wait' => 0, 'unseated' => 6]));
 
         // Keluarga yang bertambah mesti dipilih mejanya semula, dan meja yang dibuang mengosongkan tempat.
         $this->put("/admin/events/$event->id/rsvps/$faiz->id", ['name' => 'Faiz', 'reply' => 'yes', 'pax' => 9, 'members' => []])->assertSessionHasNoErrors();

@@ -1,89 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { arrange, bodyOf, clamp, clash, isTable, MOST, named, place, SHAPES, shortage, sizeOf, spaceOf, STEP } from './floor-plan';
+import type { FloorItem, Marker, Shape, Table } from './floor-plan';
 import { useText } from './lib';
 import { Card, Field, Icon, Select, Switch } from './ui';
 
-/* Ukuran kanvas mesti sama dengan App\Support\FloorItems. */
-const WIDTH = 1200;
-const HEIGHT = 860;
-const STEP = 10;
+export type { FloorItem, Shape, Table } from './floor-plan';
+export { SHAPES } from './floor-plan';
+export type FloorDefaults = Record<`${Shape}_seats`, number> & { markers: string[]; seat_numbers: boolean; lock_reserved: boolean };
 
-export type Shape = 'round' | 'square' | 'long';
-export type Table = { id: string; kind: 'table'; shape: Shape; label: string; seats: number; role: 'guest' | 'vip' | 'main'; x: number; y: number; turn: number; reserved?: boolean };
-export type Marker = { id: string; kind: 'marker'; what: string; x: number; y: number; turn: number };
-export type FloorItem = Table | Marker;
-export type FloorDefaults = { round_seats: number; square_seats: number; long_seats: number; markers: string[]; seat_numbers: boolean; lock_reserved: boolean };
-
-export const SHAPES: Shape[] = ['round', 'square', 'long'];
 const ROLES = ['guest', 'vip', 'main'] as const;
-const MARKER_SIZE: Record<string, [number, number]> = { pelamin: [220, 52], stage: [200, 60], buffet: [180, 36], entrance: [110, 32] };
-
-/** Badan meja tanpa kerusinya, sebelum diputar. */
-function bodyOf(item: FloorItem): [number, number] {
-    if (item.kind === 'marker') return MARKER_SIZE[item.what] ?? [80, 36];
-
-    const side = Math.ceil(item.seats / 2);
-
-    if (item.shape === 'round') return [Math.max(56, item.seats * 6), Math.max(56, item.seats * 6)];
-    if (item.shape === 'square') return [Math.max(56, Math.ceil(item.seats / 4) * 24), Math.max(56, Math.ceil(item.seats / 4) * 24)];
-
-    return [Math.max(70, side * 21), 42];
-}
-
-/** Ruang yang diambil pada pelan, termasuk kerusi dan putaran. */
-function spaceOf(item: FloorItem): [number, number] {
-    const [width, height] = bodyOf(item).map((size) => size + (item.kind === 'table' ? 30 : 0));
-
-    return item.turn ? [height, width] : [width, height];
-}
-
-const clash = (a: FloorItem, b: FloorItem, gap = 0) => {
-    const [aw, ah] = spaceOf(a);
-    const [bw, bh] = spaceOf(b);
-
-    if (a.kind === 'table' && b.kind === 'table' && a.shape === 'round' && b.shape === 'round') return Math.hypot(a.x - b.x, a.y - b.y) < (aw + bw) / 2 + gap;
-
-    return Math.abs(a.x - b.x) < (aw + bw) / 2 + gap && Math.abs(a.y - b.y) < (ah + bh) / 2 + gap;
-};
-
-const clamp = <Item extends FloorItem>(item: Item): Item => {
-    const [width, height] = spaceOf(item);
-    const fit = (value: number, size: number, limit: number) => Math.round(Math.min(Math.max(value, size / 2), limit - size / 2));
-
-    return { ...item, x: fit(item.x, width, WIDTH), y: fit(item.y, height, HEIGHT) };
-};
-
-/** Tempat kosong pertama dari atas ke bawah: pada barisan yang kemas dahulu, kemudian di mana-mana celah. Null jika pelan sudah penuh. */
-function place<Item extends FloorItem>(item: Item, others: FloorItem[]): Item | null {
-    const [width, height] = spaceOf(item);
-
-    const scan = (stepX: number, stepY: number) => {
-        const columns = Math.floor((WIDTH - width - 2 * STEP) / stepX);
-        const left = Math.round((WIDTH - columns * stepX) / 2);
-
-        for (let y = height / 2 + 2 * STEP; y <= HEIGHT - height / 2; y += stepY) {
-            for (let column = 0; column <= columns; column++) {
-                const spot = { ...item, x: left + column * stepX, y: Math.round(y) };
-
-                if (!others.some((other) => clash(spot, other, 8))) return spot;
-            }
-        }
-
-        return null;
-    };
-
-    return scan(Math.ceil((width + 24) / STEP) * STEP, Math.ceil((height + 16) / STEP) * STEP) ?? scan(STEP, STEP);
-}
-
-const newId = (items: FloorItem[], letter: string) => {
-    for (let n = 1; ; n++) if (!items.some((item) => item.id === letter + n)) return letter + n;
-};
-
-function newLabel(items: FloorItem[], prefix: string) {
-    const used = new Set(items.map((item) => (item.kind === 'table' ? item.label.toLowerCase() : '')));
-
-    for (let n = 1; ; n++) if (!used.has(`${prefix}${n}`.toLowerCase())) return `${prefix}${n}`;
-}
+const ZOOMS = [0.25, 0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.6, 2];
 
 function Seats({ table, taken }: { table: Table; taken: number }) {
     const [width, height] = bodyOf(table);
@@ -93,6 +20,11 @@ function Seats({ table, taken }: { table: Table; taken: number }) {
         for (let i = 0; i < table.seats; i++) {
             const angle = (i / table.seats) * Math.PI * 2 - Math.PI / 2;
             spots.push([Math.cos(angle) * (width / 2 + 9), Math.sin(angle) * (width / 2 + 9)]);
+        }
+    } else if (table.shape === 'half') {
+        for (let i = 0; i < table.seats; i++) {
+            const angle = ((i + 0.5) / table.seats) * Math.PI;
+            spots.push([-Math.cos(angle) * (width / 2 + 9), Math.sin(angle) * (width / 2 + 9) - height / 2]);
         }
     } else {
         // Segi empat berkerusi pada empat sisi, meja panjang pada dua sisi sahaja.
@@ -113,7 +45,23 @@ function Seats({ table, taken }: { table: Table; taken: number }) {
     return spots.map(([x, y], i) => <circle key={i} className={i < taken ? 'seat taken' : 'seat'} cx={x} cy={y} r="6" />);
 }
 
-export function Shape({ item, bare, taken }: { item: FloorItem; bare?: boolean; taken?: number }) {
+/** Tag dipecahkan kepada dua baris pendek supaya muat di bawah meja. */
+function tagLines(tag: string) {
+    const lines = [''];
+
+    for (const word of tag.split(/\s+/)) {
+        const last = lines[lines.length - 1];
+
+        if (last && last.length + word.length > 15) lines.push(word);
+        else lines[lines.length - 1] = last ? `${last} ${word}` : word;
+    }
+
+    const short = lines.length > 2 ? [lines[0], `${lines[1]}…`] : lines;
+
+    return short.map((line) => (line.length > 18 ? `${line.slice(0, 17)}…` : line));
+}
+
+export function Drawing({ item, bare, taken }: { item: FloorItem; bare?: boolean; taken?: number }) {
     const { t } = useText();
     const [width, height] = bodyOf(item);
 
@@ -133,12 +81,15 @@ export function Shape({ item, bare, taken }: { item: FloorItem; bare?: boolean; 
         <>
             <g transform={`rotate(${item.turn})`}>
                 <Seats table={item} taken={taken ?? 0} />
-                {item.shape === 'round' ? <circle className={look} r={width / 2} /> : <rect className={look} x={-width / 2} y={-height / 2} width={width} height={height} rx="5" />}
+                {item.shape === 'round' ? <circle className={look} r={width / 2} /> : item.shape === 'half' ? (
+                    <path className={look} d={`M${-width / 2} ${-height / 2}h${width}a${width / 2} ${width / 2} 0 0 1 ${-width} 0z`} />
+                ) : <rect className={look} x={-width / 2} y={-height / 2} width={width} height={height} rx="5" />}
             </g>
             {!bare && (
                 <>
-                    <text className={look.replace('top', 'name')} dy={item.shape === 'long' && !item.turn ? 6 : 0}>{item.label}{item.shape === 'long' && !item.turn && `  ${note}`}</text>
-                    {(item.shape !== 'long' || item.turn !== 0) && <text className={look.replace('top', 'number')} dy="19">{note}</text>}
+                    <text className={look.replace('top', 'name')} dy={item.shape === 'long' && !item.turn ? 6 : item.shape === 'half' ? -4 : 0}>{item.label}{item.shape === 'long' && !item.turn && `  ${note}`}</text>
+                    {(item.shape !== 'long' || item.turn !== 0) && <text className={look.replace('top', 'number')} dy={item.shape === 'half' ? 15 : 19}>{note}</text>}
+                    {item.tag && tagLines(item.tag).map((line, i) => <text key={i} className="tag" y={spaceOf(item)[1] / 2 + 13 + i * 16}>{line}</text>)}
                 </>
             )}
         </>
@@ -146,71 +97,126 @@ export function Shape({ item, bare, taken }: { item: FloorItem; bare?: boolean; 
 }
 
 /** Lakaran kecil untuk senarai. */
-export const FloorSketch = ({ items, box = `0 0 ${WIDTH} ${HEIGHT}` }: { items: FloorItem[]; box?: string }) => (
-    <svg className="floor sketch" viewBox={box} aria-hidden="true">
+export const FloorSketch = ({ items, box }: { items: FloorItem[]; box?: string }) => (
+    <svg className="floor sketch" viewBox={box ?? `0 0 ${sizeOf(items).join(' ')}`} aria-hidden="true">
         {items.map((item) => (
             <g key={item.id} transform={`translate(${item.x} ${item.y})`}>
-                <Shape item={item} bare />
+                <Drawing item={item} bare />
+            </g>
+        ))}
+    </svg>
+);
+
+/** Pelan penuh dengan nama meja, untuk dicetak. */
+export const FloorPlan = ({ items, taken }: { items: FloorItem[]; taken: Record<string, number> }) => (
+    <svg className="floor" viewBox={`0 0 ${sizeOf(items).join(' ')}`} role="img">
+        {items.map((item) => (
+            <g key={item.id} transform={`translate(${item.x} ${item.y})`}>
+                <Drawing item={item} taken={taken[item.id] ?? 0} />
             </g>
         ))}
     </svg>
 );
 
 /** Untuk majlis sebenar: tetamu di setiap meja, dan keluarga yang sedang dipilih untuk didudukkan. */
-export type Seating = { taken: Record<string, number>; picked: { pax: number } | null; onSeat: (table: Table) => void; panel: (table: Table) => ReactNode };
+export type Seating = { taken: Record<string, number>; picked: { pax: number } | null; onSeat: (table: Table) => void; panel: (table: Table) => ReactNode; found: Set<string> | null };
 
-type EditorProps = { items: FloorItem[]; defaults: FloorDefaults; locked: boolean; error?: string; seating?: Seating; aside?: ReactNode; onChange: (items: FloorItem[]) => void; children?: ReactNode };
+/** Jangkaan tetamu dan kerusi setiap meja, untuk mengira berapa meja diperlukan. */
+export type Need = { guests: number | null; seats: number | null };
 
-export function FloorEditor({ items, defaults, locked, error, seating, aside, onChange, children }: EditorProps) {
+type EditorProps = { items: FloorItem[]; defaults: FloorDefaults; locked: boolean; error?: string; seating?: Seating; need: Need; onNeed: (need: Need) => void; aside?: ReactNode; onChange: (items: FloorItem[]) => void; children?: ReactNode };
+
+export function FloorEditor({ items, defaults, locked, error, seating, need, onNeed, aside, onChange, children }: EditorProps) {
     const { t } = useText();
     const [chosen, setChosen] = useState<string | null>(null);
     const [past, setPast] = useState<FloorItem[][]>([]);
     const [shape, setShape] = useState<Shape>('round');
     const [count, setCount] = useState('1');
-    const [seats, setSeats] = useState(String(defaults.round_seats));
     const [full, setFull] = useState(false);
+    const [zoom, setZoom] = useState<number | 'all' | null>(null);
+    const [wide, setWide] = useState(false);
+    const [room, setRoom] = useState<[number, number]>([1200, 700]);
+    // Semasa menyeret, skala dibekukan supaya pelan yang membesar tidak lari dari jari.
+    const [frozen, setFrozen] = useState<number | null>(null);
     const svg = useRef<SVGSVGElement>(null);
+    const view = useRef<HTMLDivElement>(null);
     const held = useRef<{ id: string; dx: number; dy: number; before: FloorItem[]; moved: boolean } | null>(null);
+    const typing = useRef<string | null>(null);
     const selected = items.find((item) => item.id === chosen) ?? null;
-    const tables = items.filter((item) => item.kind === 'table');
-    const clashing = new Set(items.flatMap((a, i) => items.slice(i + 1).filter((b) => clash(a, b)).flatMap((b) => [a.id, b.id])));
+    const tables = items.filter(isTable);
+    const [width, height] = sizeOf(items);
+    // Lebar penuh pada komputer. Pada telefon pelan kekal boleh dibaca dan digerakkan dengan jari.
+    const fit = Math.min(1.6, Math.max(room[0] < 600 ? 0.65 : 0.5, room[0] / width));
+    const scale = frozen ?? (zoom === 'all' ? Math.min(1.6, room[0] / width, room[1] / height) : zoom ?? fit);
+    const clashing = useMemo(() => new Set(items.flatMap((a, i) => items.slice(i + 1).filter((b) => clash(a, b)).flatMap((b) => [a.id, b.id]))), [items]);
+    const [seats, setSeats] = useState(String(need.seats ?? defaults.round_seats));
+    const each = Math.min(30, Math.max(1, Number(seats) || 1));
+    const sum = need.guests ? shortage(need.guests, each, items) : null;
+
+    useLayoutEffect(() => {
+        const box = view.current!;
+        const measure = () => setRoom([box.clientWidth, box.clientHeight]);
+        const watcher = new ResizeObserver(measure);
+        measure();
+        watcher.observe(box);
+
+        return () => watcher.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (!wide) return;
+
+        const leave = (event: globalThis.KeyboardEvent) => event.key === 'Escape' && setWide(false);
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', leave);
+
+        return () => {
+            document.body.style.overflow = '';
+            window.removeEventListener('keydown', leave);
+        };
+    }, [wide]);
+
+    const step = (way: 1 | -1) => setZoom((way > 0 ? ZOOMS.find((value) => value > scale + 0.01) : ZOOMS.findLast((value) => value < scale - 0.01)) ?? scale);
 
     const remember = (state: FloorItem[]) => setPast((list) => [...list.slice(-39), state]);
 
-    const change = (next: FloorItem[]) => {
-        remember(items);
+    // Menaip dalam medan yang sama ialah satu langkah untuk dibuat asal, bukan satu langkah setiap huruf.
+    const change = (next: FloorItem[], field: string | null = null) => {
+        if (!field || typing.current !== field) remember(items);
+        typing.current = field;
         setFull(false);
         onChange(next);
     };
+
+    const write = (id: string, field: 'label' | 'tag', value: string) => change(items.map((item) => (item.id === id ? { ...item, [field]: value } : item)), `${field}-${id}`);
 
     const patch = (changes: Partial<Table> & Partial<Marker>) => {
         if (selected) change(items.map((item) => (item.id === selected.id ? clamp({ ...item, ...changes } as FloorItem) : item)));
     };
 
-    const add = (makers: ((list: FloorItem[]) => FloorItem)[]) => {
-        const next = [...items];
+    const add = (fresh: FloorItem[], prefix?: string) => {
+        const space = MOST - items.length;
+        const list = named(fresh.slice(0, space), items, prefix);
 
-        for (const make of makers) {
-            const spot = place(make(next), next);
-
-            if (!spot) break;
-            next.push(spot);
+        if (list.length) {
+            // Pelan yang masih kosong terus disusun kemas. Selepas itu, meja yang sudah diletakkan tidak disentuh.
+            change(tables.length === 0 && list.some(isTable) ? arrange([...items, ...list]) : place(list, items));
+            setChosen(list.length === 1 ? list[0].id : null);
         }
 
-        if (next.length > items.length) {
-            change(next);
-            setChosen(next[next.length - 1].id);
-        }
-
-        setFull(next.length < items.length + makers.length);
+        setFull(fresh.length > space);
     };
 
-    const addTables = () => add(Array.from({ length: Math.min(60, Math.max(1, Number(count) || 1)) }, () => (list) => ({
-        id: newId(list, 'm'), kind: 'table', shape, label: newLabel(list, 'M'), seats: Math.min(30, Math.max(1, Number(seats) || 1)), role: 'guest', x: 0, y: 0, turn: 0,
-    })));
+    const marker = (what: string): Marker => ({ id: '', kind: 'marker', what, x: 0, y: 0, turn: 0 });
+
+    const addTables = (total: number) => {
+        const fresh: FloorItem[] = Array.from({ length: Math.min(MOST, Math.max(1, total || 1)) }, () => ({ id: '', kind: 'table', shape, label: '', seats: each, role: 'guest', x: 0, y: 0, turn: 0 }));
+
+        add(items.length ? fresh : [...['pelamin', 'entrance'].filter((what) => defaults.markers.includes(what)).map(marker), ...fresh]);
+    };
 
     const duplicate = () => {
-        if (selected) add([(list) => (selected.kind === 'table' ? { ...selected, id: newId(list, 'm'), label: newLabel(list, selected.label.replace(/\d+$/, '') || 'M') } : { ...selected, id: newId(list, 'k') })]);
+        if (selected) add([{ ...selected }], isTable(selected) ? selected.label.replace(/\d+$/, '') || 'M' : undefined);
     };
 
     const remove = () => {
@@ -226,6 +232,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
         if (!last) return;
 
         setPast(past.slice(0, -1));
+        typing.current = null;
         setFull(false);
         onChange(last);
     };
@@ -252,6 +259,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
 
         const at = point(event);
         event.currentTarget.setPointerCapture(event.pointerId);
+        setFrozen(scale);
         held.current = { id: item.id, dx: at.x - item.x, dy: at.y - item.y, before: items, moved: false };
     };
 
@@ -275,6 +283,8 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
     const drop = () => {
         if (held.current?.moved) remember(held.current.before);
         held.current = null;
+        typing.current = null;
+        setFrozen(null);
     };
 
     const keys = (event: KeyboardEvent, item: FloorItem) => {
@@ -294,17 +304,20 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
         }
     };
 
-    useEffect(() => setSeats(String(defaults[`${shape}_seats`])), [shape, defaults]);
-
     return (
-        <div className="seating">
+        <div className={wide ? 'seating wide' : 'seating'}>
+            <div className="stack">
             <Card
-                className="sticky"
+                className="hall-plan"
                 title={t('halls.plan')}
                 icon="plan"
                 aside={!locked && (
                     <span className="row">
                         {aside}
+                        <button type="button" className="button" disabled={tables.length === 0} onClick={() => change(arrange(items))}>
+                            <Icon name="grid" />
+                            {t('halls.arrange')}
+                        </button>
                         <button type="button" className="button" disabled={past.length === 0} onClick={undo}>
                             <Icon name="undo" />
                             {t('halls.undo')}
@@ -314,45 +327,66 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
                 footer={
                     <>
                         <span>
-                            {t('halls.summary', { tables: tables.length, seats: tables.reduce((sum, item) => sum + (item.kind === 'table' ? item.seats : 0), 0) })}
-                            {seating && `, ${t('events.taken', { n: Object.values(seating.taken).reduce((sum, count) => sum + count, 0) })}`}
+                            {t('halls.summary', { tables: tables.length, seats: tables.reduce((total, table) => total + table.seats, 0) })}
+                            {seating && `, ${t('events.taken', { n: Object.values(seating.taken).reduce((total, taken) => total + taken, 0) })}`}
                         </span>
-                        {full ? <b className="error">{t('halls.full')}</b> : clashing.size > 0 ? <b className="error">{t('halls.overlap')}</b> : !locked && <span className="wide">{t('halls.plan_hint')}</span>}
+                        {full ? <b className="error">{t('halls.full')}</b> : clashing.size > 0 && <b className="error">{t('halls.overlap')}</b>}
+                        <span className="zoom">
+                            <button type="button" className="icon-button" aria-label={t('halls.zoom_out')} title={t('halls.zoom_out')} disabled={scale <= ZOOMS[0]} onClick={() => step(-1)}><Icon name="minus" /></button>
+                            <b>{Math.round(scale * 100)}%</b>
+                            <button type="button" className="icon-button" aria-label={t('halls.zoom_in')} title={t('halls.zoom_in')} disabled={scale >= 2} onClick={() => step(1)}><Icon name="plus" /></button>
+                            <button type="button" className="button" aria-pressed={zoom === 'all'} onClick={() => setZoom(zoom === 'all' ? null : 'all')}>{t('halls.zoom_all')}</button>
+                            <button type="button" className="button" aria-pressed={wide} onClick={() => setWide(!wide)}><Icon name="wide" />{t(wide ? 'halls.shrink' : 'halls.enlarge')}</button>
+                        </span>
                     </>
                 }
             >
                 {error && <p className="error" style={{ margin: 0, padding: '10px 16px' }}>{error}</p>}
-                <div className="floor-scroll">
-                    <svg ref={svg} className="floor" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label={t('halls.plan')}>
+                <div className="floor-scroll" ref={view}>
+                    <svg ref={svg} className="floor" style={{ width: width * scale, height: height * scale }} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={t('halls.plan')}>
                         <defs>
                             <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
                                 <circle cx="1" cy="1" r="1" fill="#dcdce0" />
                             </pattern>
                         </defs>
-                        <rect width={WIDTH} height={HEIGHT} fill="url(#dots)" onPointerDown={() => setChosen(null)} />
+                        <rect width={width} height={height} fill="url(#dots)" onPointerDown={() => setChosen(null)} />
                         {items.map((item) => (
                             <g
                                 key={item.id}
-                                className={`item ${item.id === chosen ? 'on' : ''} ${clashing.has(item.id) ? 'clash' : ''} ${free(item) ? 'free' : ''}`}
+                                className={`item ${item.id === chosen ? 'on' : ''} ${clashing.has(item.id) ? 'clash' : ''} ${free(item) ? 'free' : ''} ${seating?.found && !seating.found.has(item.id) ? 'dim' : ''}`}
                                 transform={`translate(${item.x} ${item.y})`}
                                 tabIndex={0}
                                 role="button"
                                 aria-pressed={item.id === chosen}
-                                aria-label={item.kind === 'table' ? `${t('halls.table_title', { name: item.label })}, ${seating ? `${seating.taken[item.id] ?? 0}/` : ''}${item.seats}` : t(`halls.marker.${item.what}`)}
+                                aria-label={item.kind === 'table' ? `${t('halls.table_title', { name: [item.label, item.tag].filter(Boolean).join(', ') })}, ${seating ? `${seating.taken[item.id] ?? 0}/` : ''}${item.seats}` : t(`halls.marker.${item.what}`)}
                                 onPointerDown={(event) => grab(event, item)}
                                 onPointerMove={drag}
                                 onPointerUp={drop}
                                 onPointerCancel={drop}
                                 onKeyDown={(event) => keys(event, item)}
                             >
-                                <Shape item={item} taken={seating && (seating.taken[item.id] ?? 0)} />
+                                <Drawing item={item} taken={seating && (seating.taken[item.id] ?? 0)} />
                             </g>
                         ))}
                     </svg>
                 </div>
             </Card>
+            {tables.length > 0 && (
+                <Card className="tags" title={t('halls.tags')} icon="tag" footer={<span>{t('halls.tags_about')}</span>}>
+                    <div className="tag-list">
+                        {tables.map((table) => (
+                            <label key={table.id}>
+                                <button type="button" className="link" onClick={() => setChosen(table.id)}>{table.label}</button>
+                                <input className="text" maxLength={40} disabled={locked} aria-label={`${t('halls.tag')} ${table.label}`} placeholder={t('halls.tag_example')} value={table.tag ?? ''} onChange={(event) => write(table.id, 'tag', event.target.value)} />
+                                <small>{seating ? `${seating.taken[table.id] ?? 0}/` : ''}{table.seats}</small>
+                            </label>
+                        ))}
+                    </div>
+                </Card>
+            )}
+            </div>
 
-            <div className="stack">
+            <div className={tables.length ? 'stack' : 'stack fresh'}>
                 {children}
                 {!locked && (
                     <>
@@ -363,7 +397,10 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
                                     <div className="fields">
                                         {selected.kind === 'table' && (
                                             <>
-                                                <Field label={t('halls.label')} maxLength={12} value={selected.label} onChange={(event) => patch({ label: event.target.value })} />
+                                                <div className="even">
+                                                    <Field label={t('halls.label')} maxLength={12} value={selected.label} onChange={(event) => write(selected.id, 'label', event.target.value)} />
+                                                    <Field label={t('halls.tag')} maxLength={40} value={selected.tag ?? ''} onChange={(event) => write(selected.id, 'tag', event.target.value)} />
+                                                </div>
                                                 <div className="stepper">
                                                     <span>{t('halls.seats')}</span>
                                                     <button type="button" className="button" aria-label={t('halls.fewer')} disabled={selected.seats <= 1} onClick={() => patch({ seats: selected.seats - 1 })}><Icon name="minus" /></button>
@@ -371,7 +408,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
                                                     <button type="button" className="button" aria-label={t('halls.more')} disabled={selected.seats >= 30} onClick={() => patch({ seats: selected.seats + 1 })}><Icon name="plus" /></button>
                                                 </div>
                                                 <div className="even">
-                                                    <Select label={t('halls.shape')} value={selected.shape} onChange={(value) => patch({ shape: value as Shape })}>
+                                                    <Select label={t('halls.shape')} value={selected.shape} onChange={(value) => patch({ shape: value as Shape, turn: 0 })}>
                                                         {SHAPES.map((key) => <option key={key} value={key}>{t(`halls.shapes.${key}`)}</option>)}
                                                     </Select>
                                                     <Select label={t('halls.role')} value={selected.role} onChange={(value) => patch({ role: value as Table['role'] })}>
@@ -385,8 +422,8 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
                                             </>
                                         )}
                                         <div className="row">
-                                            {(selected.kind === 'marker' || selected.shape === 'long') && (
-                                                <button type="button" className="button" onClick={() => patch({ turn: selected.turn ? 0 : 90 })}>
+                                            {(selected.kind === 'marker' || selected.shape === 'long' || selected.shape === 'half') && (
+                                                <button type="button" className="button" onClick={() => patch({ turn: isTable(selected) && selected.shape === 'half' ? (selected.turn + 90) % 360 : selected.turn ? 0 : 90 })}>
                                                     <Icon name="turn" />
                                                     {t('halls.turn')}
                                                 </button>
@@ -405,17 +442,40 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
                             </div>
                         </Card>
 
-                        <Card title={t('halls.add_tables')} icon="plus">
+                        <Card className="add-tables" title={t('halls.add_tables')} icon="plus">
                             <div className="box fields">
-                                <Select label={t('halls.shape')} value={shape} onChange={(value) => setShape(value as Shape)}>
-                                    {SHAPES.map((key) => <option key={key} value={key}>{t(`halls.shapes.${key}`)}</option>)}
-                                </Select>
                                 <div className="even">
-                                    <Field label={t('halls.how_many')} type="number" min={1} max={60} value={count} onChange={(event) => setCount(event.target.value)} />
-                                    <Field label={t('halls.seats_each')} type="number" min={1} max={30} value={seats} onChange={(event) => setSeats(event.target.value)} />
+                                    <Select label={t('halls.shape')} value={shape} onChange={(value) => {
+                                        setShape(value as Shape);
+                                        setSeats(String(defaults[`${value as Shape}_seats`]));
+                                        onNeed({ ...need, seats: null });
+                                    }}>
+                                        {SHAPES.map((key) => <option key={key} value={key}>{t(`halls.shapes.${key}`)}</option>)}
+                                    </Select>
+                                    <Field label={t('halls.seats_each')} type="number" min={1} max={30} value={seats} onChange={(event) => {
+                                        setSeats(event.target.value);
+                                        onNeed({ ...need, seats: Number(event.target.value) || null });
+                                    }} />
                                 </div>
-                                <div className="row">
-                                    <button type="button" className="button" onClick={addTables}>
+                                <Field label={t('halls.guests')} type="number" min={1} max={20000} value={need.guests ?? ''} onChange={(event) => onNeed({ ...need, guests: Number(event.target.value) || null })} />
+                                {sum && (
+                                    <div className="need" role="status">
+                                        <p>
+                                            <b>{t('halls.need', { guests: need.guests!, n: sum.need })}</b>
+                                            {sum.have > 0 && ` ${t('halls.need_have', { have: sum.have })}`}
+                                            {sum.add === 0 && ` ${t('halls.need_done')}`}
+                                        </p>
+                                        {sum.add > 0 && (
+                                            <button type="button" className="button primary" onClick={() => addTables(sum.add)}>
+                                                <Icon name="plus" />
+                                                {t('halls.need_add', { n: sum.add })}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                                <div className="count">
+                                    <Field label={t('halls.or_count')} type="number" min={1} max={MOST} value={count} onChange={(event) => setCount(event.target.value)} />
+                                    <button type="button" className="button" onClick={() => addTables(Number(count))}>
                                         <Icon name="plus" />
                                         {t('halls.add_tables')}
                                     </button>
@@ -424,7 +484,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, aside, on
                                     {t('halls.add_marker')}
                                     <div className="row" style={{ marginTop: 8 }}>
                                         {defaults.markers.map((what) => (
-                                            <button key={what} type="button" className="button" onClick={() => add([(list) => ({ id: newId(list, 'k'), kind: 'marker', what, x: 0, y: 0, turn: 0 })])}>
+                                            <button key={what} type="button" className="button" onClick={() => add([marker(what)])}>
                                                 {t(`halls.marker.${what}`)}
                                             </button>
                                         ))}

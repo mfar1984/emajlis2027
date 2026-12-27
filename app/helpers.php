@@ -50,7 +50,11 @@ if (! function_exists('lcurrent')) {
         }
 
         // Laluan borang (POST) tiada nama sendiri, jadi nama halaman pada alamat yang sama digunakan.
-        $name = $route->getName() === $prefix ? app('router')->getRoutes()->get('GET')[$route->uri()]->getName() : $route->getName();
+        $name = $route->getName() === $prefix ? (app('router')->getRoutes()->get('GET')[$route->uri()] ?? null)?->getName() : $route->getName();
+
+        if (! $name) {
+            return lroute('home', [], $locale);
+        }
 
         return lroute(substr($name, strlen($prefix)), array_intersect_key($route->parameters(), array_flip($route->parameterNames())), $locale);
     }
