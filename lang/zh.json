@@ -580,7 +580,7 @@
     "jemput.remove": "移除宾客 :n",
     "jemput.max": "此邀请最多 :n 人。",
     "jemput.phone": "WhatsApp 号码（选填）",
-    "jemput.wish": "祝福语（选填）",
+    "jemput.wish": "祝福（选填，其他宾客可见）",
     "jemput.preview": "这是预览，回复不会发送。",
     "jemput.message": "诚邀您与家人出席:kind：:name，:date，:venue。请打开请柬查看详情并回复：",
     "jemput.remind": "您好，我们仍在等待您对:kind（:name，:date）的回复。请打开请柬告诉我们谁会出席：",

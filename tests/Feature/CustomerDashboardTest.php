@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Order;
-use App\Models\Rsvp;
 use App\Support\Seating;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -211,5 +210,38 @@ class CustomerDashboardTest extends TestCase
         $this->post('/akaun', [...$data, 'new_password' => 'kata-baharu', 'password' => 'salah'])->assertSessionHasErrors('password');
         $this->post('/akaun', [...$data, 'new_password' => 'kata-baharu', 'password' => 'rahsia-besar'])->assertSessionHasNoErrors();
         $this->assertTrue(password_verify('kata-baharu', $this->customer->refresh()->password));
+    }
+
+    /**
+     * Setiap laluan diuji daripada senarai laluan, jadi laluan baharu yang terlupa dikunci akan gagal di sini.
+     */
+    public function test_every_event_route_is_closed_to_visitors_and_other_customers(): void
+    {
+        $theirs = Event::query()->create(['customer_id' => Customer::query()->create(['name' => 'Lain', 'email' => 'mangsa@contoh.my', 'phone' => '60111111111', 'locale' => 'ms'])->id, 'name' => 'Majlis Rahsia', 'type' => 'resepsi', 'card' => 'melur']);
+        $theirs->forceFill(['active' => true, 'plan' => 'basic'])->save();
+        $rsvp = $theirs->rsvps()->create(['name' => 'Keluarga Rahsia', 'max' => 4]);
+        $thief = Customer::query()->create(['name' => 'Pencuri', 'email' => 'pencuri@contoh.my', 'phone' => '60122222222', 'locale' => 'ms']);
+        $own = Event::query()->create(['customer_id' => $thief->id, 'name' => 'Sendiri', 'type' => 'resepsi', 'card' => 'melur']);
+        $own->forceFill(['active' => true, 'plan' => 'basic'])->save();
+        $routes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'majlis/{event}'));
+        $this->assertGreaterThan(50, $routes->count());
+        auth('customer')->logout();
+        $call = fn ($route, Event $event) => $this->call($route->methods()[0], '/'.str_replace(['{event}', '{rsvp}'], [$event->id, $rsvp->id], $route->uri()));
+
+        foreach ($routes as $route) {
+            $this->assertStringContainsString('log-masuk', (string) $call($route, $theirs)->headers->get('Location'), $route->uri());
+        }
+
+        $this->actingAs($thief, 'customer');
+
+        foreach ($routes as $route) {
+            $this->assertSame(404, $call($route, $theirs)->status(), $route->uri());
+
+            if (str_contains($route->uri(), '{rsvp}')) {
+                $this->assertSame(404, $call($route, $own)->status(), $route->uri());
+            }
+        }
+
+        $this->assertSame(['Keluarga Rahsia', null], [$rsvp->refresh()->name, $rsvp->sent_at]);
     }
 }

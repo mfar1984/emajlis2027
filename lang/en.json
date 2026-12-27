@@ -580,7 +580,7 @@
     "jemput.remove": "Remove guest :n",
     "jemput.max": "This invitation is for :n people.",
     "jemput.phone": "WhatsApp number (optional)",
-    "jemput.wish": "Wish (optional)",
+    "jemput.wish": "Wishes (optional, other guests can see this)",
     "jemput.preview": "This is a preview. Replies are not sent.",
     "jemput.message": "We would be honoured to have you and your family at :kind, :name, on :date, at :venue. Open the card for details and to RSVP:",
     "jemput.remind": "Hello. We are still waiting for your reply for :kind, :name, on :date. Open the card to tell us who is coming:",

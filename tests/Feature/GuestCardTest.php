@@ -65,11 +65,11 @@ class GuestCardTest extends TestCase
     public function test_the_open_link_adds_one_family_even_when_sent_twice(): void
     {
         $url = "/k/{$this->event->slug}";
-        $this->post($url, $this->answer(['Geng', 'Ali'], ['kunci' => 'abc']))->assertStatus(303);
-        $this->post($url, $this->answer(['Geng', 'Ali', 'Abu'], ['kunci' => 'abc']))->assertStatus(303);
+        $this->post($url, $this->answer(['Geng', 'Ali'], ['kunci' => str_repeat('a', 20)]))->assertStatus(303);
+        $this->post($url, $this->answer(['Geng', 'Ali', 'Abu'], ['kunci' => str_repeat('a', 20)]))->assertStatus(303);
         $this->assertSame(3, $this->event->rsvps()->sole()->pax);
 
-        $this->post($url, $this->answer(['1', '2', '3', '4'], ['kunci' => 'def']))->assertStatus(422);
+        $this->post($url, $this->answer(['1', '2', '3', '4'], ['kunci' => str_repeat('d', 20)]))->assertStatus(422);
         $this->post($url, $this->answer(['Robot'], ['laman' => 'http://spam']))->assertStatus(303);
         $this->assertSame(1, Rsvp::query()->count());
     }
@@ -94,5 +94,49 @@ class GuestCardTest extends TestCase
     {
         $this->post("/k/{$this->event->slug}", $this->answer(['<script>x</script>'], ['wish' => '"><img src=x>']))->assertStatus(303);
         $this->get("/k/{$this->event->slug}")->assertOk()->assertDontSee('<script>x</script>', false)->assertDontSee('<img src=x>', false);
+    }
+
+    public function test_a_planted_form_key_does_not_open_another_familys_answer(): void
+    {
+        $url = "/k/{$this->event->slug}";
+        $planted = str_repeat('z', 20);
+        $page = $this->get("$url?kunci=$planted")->assertOk()->assertDontSee($planted);
+        preg_match('/name="kunci" value="(\w{20})"/', $page->getContent(), $own);
+        $this->post("$url?kunci=$planted", $this->answer(['Faiz', 'Anak 1'], ['kunci' => $own[1]]))->assertStatus(303);
+
+        // Kunci kosong atau pendek tidak boleh dikongsi oleh dua keluarga.
+        foreach ([$planted, '', 'abc'] as $kunci) {
+            $location = $this->post($url, $this->answer(['Orang lain'], ['kunci' => $kunci]))->assertStatus(303)->headers->get('Location');
+            $this->get($location)->assertDontSee('Anak 1');
+        }
+
+        $this->assertSame(4, $this->event->rsvps()->count());
+        $this->assertSame(['Faiz', 'Anak 1'], array_column($this->event->rsvps()->oldest('id')->first()->people, 'name'));
+    }
+
+    public function test_the_open_link_never_shows_family_members_or_phones(): void
+    {
+        $rsvp = $this->event->rsvps()->create(['name' => 'Faiz', 'phone' => '60198887777', 'max' => 5]);
+        $this->post("/k/{$this->event->slug}/$rsvp->token", $this->answer(['Faiz', 'Anak Sulung'], ['wish' => '']))->assertStatus(303);
+        $this->get("/k/{$this->event->slug}")->assertOk()->assertDontSee('Faiz')->assertDontSee('Anak Sulung')->assertDontSee('60198887777')->assertDontSee($rsvp->token);
+        $this->get($rsvp->refresh()->url())->assertOk()->assertSee('Anak Sulung')->assertDontSee('60198887777')->assertHeader('Referrer-Policy')->assertHeader('X-Robots-Tag', 'noindex');
+    }
+
+    public function test_guessing_card_links_is_stopped_but_guests_on_one_wifi_are_not(): void
+    {
+        $url = "/k/{$this->event->slug}";
+
+        for ($i = 0; $i < 130; $i++) {
+            $this->get($url)->assertOk();
+        }
+        $this->post($url, $this->answer(['Ali']))->assertStatus(303);
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->get("/k/teka-$i")->assertNotFound();
+        }
+        $this->get('/k/teka-lagi')->assertStatus(429);
+        $this->get($url)->assertStatus(429);
+        $this->travel(11)->minutes();
+        $this->get($url)->assertOk();
     }
 }

@@ -24,7 +24,7 @@
         @endif
         <form method="post" action="{{ $rsvp ? $rsvp->url() : $event->url() }}#rsvp" x-show="! done" @if ($replied && ! $wrong) x-cloak @endif @if ($preview) x-on:submit.prevent="" @endif>
             <p>{{ __('kad.ask') }}</p>
-            <input type="hidden" name="kunci" value="{{ is_string(request('kunci')) ? request('kunci') : Str::random(20) }}">
+            <input type="hidden" name="kunci" value="{{ $input['kunci'] ?? Str::random(20) }}">
             <input type="text" name="laman" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[999rem]">
             <div class="kad-row">
                 @foreach (['yes', 'no'] as $answer)<label class="kad-choice kad-pilih"><input type="radio" name="reply" value="{{ $answer }}" x-model="reply" @checked($reply === $answer) required>{{ __("kad.$answer") }}</label>@endforeach

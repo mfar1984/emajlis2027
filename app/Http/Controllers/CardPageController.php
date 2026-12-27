@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\MessageBag;
@@ -24,6 +25,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class CardPageController extends Controller
 {
+    /** Alamat salah yang dibenarkan dari satu IP dalam 10 minit. */
+    private const GUESSES = 60;
+
     private const FILES = ['gambar' => 'photo', 'qr' => 'gift_qr'];
 
     public function __construct(private readonly Invitation $invitation) {}
@@ -46,9 +50,13 @@ class CardPageController extends Controller
         abort_unless($event->rsvp_on && ! $event->isOver(), 403);
 
         // Borang umum yang dihantar dua kali mengemas kini jawapan yang sama dan tidak menambah keluarga kedua.
-        $key = is_string($request->input('kunci')) ? 'rsvp-'.sha1("$event->id|{$request->input('kunci')}") : null;
-        $token ??= $key ? Cache::get($key) : null;
-        $rsvp = $token ? $this->invited($event, $token) : $event->rsvps()->make(['max' => $event->open_max]);
+        // Kunci hanya diterima dalam bentuk yang dijana oleh borang, kerana ia membawa kepada pautan peribadi satu keluarga.
+        $kunci = $request->post('kunci');
+        $kunci = is_string($kunci) && preg_match('/^[A-Za-z0-9]{20}$/', $kunci) ? $kunci : null;
+        $key = ! $token && $kunci ? 'rsvp-'.sha1("$event->id|$kunci") : null;
+        $earlier = $key ? Cache::get($key) : null;
+        $rsvp = $token ? $this->invited($event, $token)
+            : (($earlier ? $event->rsvps()->where('token', $earlier)->first() : null) ?? $event->rsvps()->make(['max' => $event->open_max]));
         $rsvp->setRelation('event', $event);
 
         // Medan tersembunyi: orang tidak nampak, robot mengisinya.
@@ -56,7 +64,7 @@ class CardPageController extends Controller
             return redirect()->to($event->url(), 303);
         }
 
-        $input = ['reply' => $request->input('reply'), 'people' => Guests::people($request->input('people')), 'wish' => $request->input('wish'), 'phone' => is_string($request->input('phone')) ? Customer::normalise($request->input('phone')) : null];
+        $input = ['kunci' => $kunci, 'reply' => $request->input('reply'), 'people' => Guests::people($request->input('people')), 'wish' => $request->input('wish'), 'phone' => is_string($request->input('phone')) ? Customer::normalise($request->input('phone')) : null];
         $form = Validator::make($input, [
             'reply' => ['required', Rule::in([Rsvp::YES, Rsvp::NO])],
             'people' => ['required', 'array', "max:$rsvp->max"],
@@ -78,6 +86,10 @@ class CardPageController extends Controller
         }
 
         if (! $rsvp->exists) {
+            if ($event->rsvps()->count() >= Rsvp::FAMILIES) {
+                return $this->page($event, $rsvp, new MessageBag(['people' => __('jemput.error.full')]), $input)->setStatusCode(422);
+            }
+
             $rsvp->fill(['name' => $input['people'][0]['name'], 'phone' => $input['phone']]);
         }
 
@@ -101,7 +113,7 @@ class CardPageController extends Controller
      */
     public function file(string $slug, string $file): BinaryFileResponse
     {
-        $path = Event::query()->where('slug', $slug)->firstOrFail()->{self::FILES[$file]};
+        $path = $this->known(Event::query()->where('slug', $slug)->first())->{self::FILES[$file]};
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
         return response()->file(Storage::disk('local')->path($path), ['Cache-Control' => 'private, max-age=604800', 'X-Content-Type-Options' => 'nosniff']);
@@ -109,7 +121,7 @@ class CardPageController extends Controller
 
     public function song(string $slug): BinaryFileResponse
     {
-        $song = Event::query()->where('slug', $slug)->firstOrFail()->song;
+        $song = $this->known(Event::query()->where('slug', $slug)->first())->song;
         abort_unless($song, 404);
 
         return self::audio($song);
@@ -165,7 +177,7 @@ class CardPageController extends Controller
 
     private function find(string $slug): Event
     {
-        $event = Event::query()->where('slug', $slug)->where('active', true)->firstOrFail();
+        $event = $this->known(Event::query()->where('slug', $slug)->where('active', true)->first());
         app()->setLocale($event->locale);
 
         return $event;
@@ -174,5 +186,21 @@ class CardPageController extends Controller
     private function invited(Event $event, string $token): Rsvp
     {
         return $event->rsvps()->where('token', $token)->firstOrFail();
+    }
+
+    /**
+     * Hanya alamat yang salah dikira, supaya kad tidak boleh dicari dengan meneka tetapi tetamu yang berkongsi satu WiFi tidak disekat.
+     */
+    private function known(?Event $event): Event
+    {
+        $key = 'kad-salah:'.request()->ip();
+        abort_if(RateLimiter::tooManyAttempts($key, self::GUESSES), 429);
+
+        if (! $event) {
+            RateLimiter::hit($key, 10 * 60);
+            abort(404);
+        }
+
+        return $event;
     }
 }

@@ -31,6 +31,9 @@ class Rsvp extends Model
     /** Orang paling ramai dalam satu jemputan. */
     public const MOST = 30;
 
+    /** Jemputan paling banyak bagi satu majlis. */
+    public const FAMILIES = 2000;
+
     protected $attributes = ['reply' => self::WAIT, 'pax' => 1, 'max' => 4];
 
     protected static function booted(): void

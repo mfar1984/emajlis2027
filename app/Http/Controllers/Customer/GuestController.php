@@ -42,7 +42,7 @@ class GuestController extends Controller
 
     public function store(Request $request, Event $event): RedirectResponse
     {
-        abort_if($event->rsvps()->count() >= 2000, 422);
+        abort_if($event->rsvps()->count() >= Rsvp::FAMILIES, 422);
         $this->save($request, $event, $event->rsvps()->make());
 
         return back()->with('done', __('urus.guest.added'));

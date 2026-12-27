@@ -580,7 +580,7 @@
     "jemput.remove": "Buang ahli :n",
     "jemput.max": "Jemputan ini untuk :n orang.",
     "jemput.phone": "Nombor WhatsApp (tidak wajib)",
-    "jemput.wish": "Ucapan (tidak wajib)",
+    "jemput.wish": "Ucapan (tidak wajib, dilihat oleh tetamu lain)",
     "jemput.preview": "Ini pratonton. Jawapan tidak dihantar.",
     "jemput.message": "Dengan hormatnya kami menjemput tuan/puan sekeluarga ke :kind, :name, pada :date, di :venue. Buka kad untuk melihat butiran dan menjawab RSVP:",
     "jemput.remind": "Salam. Kami masih menunggu jawapan tuan/puan untuk :kind, :name, pada :date. Buka kad untuk memberitahu siapa yang hadir:",

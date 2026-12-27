@@ -7,6 +7,9 @@ use App\Support\CardStudio;
 use App\Support\Chip;
 use App\Support\ChipSimulator;
 use App\Support\Settings;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -27,6 +30,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Ramai tetamu menjawab melalui IP telco atau WiFi yang sama, jadi had dikira bagi setiap kad atau pautan keluarga.
+        RateLimiter::for('rsvp', fn (Request $request) => $request->route('token')
+            ? Limit::perMinutes(10, 30)->by('keluarga|'.$request->route('token'))
+            : Limit::perMinutes(10, 60)->by("umum|{$request->route('slug')}|{$request->ip()}"));
+
         // Cache config mesti kekal dengan nilai .env sahaja. Jika tidak, kunci rahsia tertulis di dalamnya
         // dan tetapan lama tetap hidup selepas ia ditukar dalam panel.
         if (! $this->app->runningConsoleCommand('config:cache', 'optimize')) {

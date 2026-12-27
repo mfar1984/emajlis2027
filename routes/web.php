@@ -24,14 +24,14 @@ foreach (config('site.locales') as $locale => $options) {
 
             Route::middleware('guest:customer')->controller(AccountController::class)->group(function () {
                 Route::get('/daftar', 'register')->name('daftar');
-                Route::post('/daftar', 'store')->middleware('throttle:10,10');
+                Route::post('/daftar', 'store')->middleware('throttle:10,10,daftar');
                 Route::get('/log-masuk', 'login')->name('log-masuk');
                 Route::post('/log-masuk', 'authenticate');
                 Route::get('/lupa-kata-laluan', 'forgot')->name('lupa-kata-laluan');
-                Route::post('/lupa-kata-laluan', 'sendLink')->middleware('throttle:5,10');
+                Route::post('/lupa-kata-laluan', 'sendLink')->middleware('throttle:5,10,lupa');
             });
 
-            Route::middleware('throttle:20,1')->controller(AccountController::class)->group(function () {
+            Route::middleware('throttle:20,1,pautan')->controller(AccountController::class)->group(function () {
                 Route::get('/kata-laluan/{token}', 'password')->name('kata-laluan');
                 Route::post('/kata-laluan/{token}', 'updatePassword');
             });
