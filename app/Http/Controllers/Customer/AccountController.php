@@ -166,6 +166,17 @@ class AccountController extends Controller
     }
 
     /**
+     * Bahasa dashboard dan e-mel, ditukar terus dari menu atas.
+     */
+    public function language(Request $request): RedirectResponse
+    {
+        $customer = $request->user('customer');
+        $customer->update($request->validate(['locale' => ['required', Rule::in(array_keys(site_locales()))]]));
+
+        return redirect()->to(lroute('majlis', [], $customer->preferredLocale()));
+    }
+
+    /**
      * Sambung semula tempahan yang sedang dibuat, jika ada.
      */
     private function enter(Request $request, Customer $customer): RedirectResponse
@@ -173,7 +184,7 @@ class AccountController extends Controller
         Auth::guard('customer')->login($customer, true);
         $request->session()->regenerate();
 
-        return redirect()->intended(lroute(Draft::read($request) ? 'tempah.pakej' : 'majlis'));
+        return redirect()->intended(lroute(Draft::read($request) ? 'tempah.pakej' : 'majlis', [], $customer->preferredLocale()));
     }
 
     private function clean(Request $request): void

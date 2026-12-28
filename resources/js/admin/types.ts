@@ -21,7 +21,7 @@ export type LogRow = {
 export type PrivateLink = { url: string; name: string; sent: boolean; isNew: boolean };
 
 export type Shared = {
-    site: { name: string; url: string };
+    site: { name: string; url: string; locale: string };
     locale: string;
     locales: Record<string, string>;
     timezone: string;

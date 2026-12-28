@@ -44,11 +44,11 @@ class AdminPanelTest extends TestCase
 
     public function test_guests_are_sent_to_the_sign_in_page_in_english(): void
     {
-        foreach (['/admin', '/admin/users', '/admin/roles', '/admin/logs', '/admin/orders', '/admin/account'] as $url) {
-            $this->get($url)->assertRedirect('/admin/login');
+        foreach (['http://portal.localhost', 'http://portal.localhost/users', 'http://portal.localhost/roles', 'http://portal.localhost/logs', 'http://portal.localhost/orders', 'http://portal.localhost/account'] as $url) {
+            $this->get($url)->assertRedirect('http://portal.localhost/login');
         }
 
-        $this->get('/admin/login')->assertOk()
+        $this->get('http://portal.localhost/login')->assertOk()
             ->assertSee('<html lang="en">', false)
             ->assertHeader('X-Frame-Options', 'DENY')
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Login')->where('text.login.title', 'Sign in')->where('me', null));
@@ -58,13 +58,13 @@ class AdminPanelTest extends TestCase
     {
         $staff = $this->administrator();
 
-        $this->post('/admin/login', ['email' => strtoupper($staff->email), 'password' => self::PASSWORD])->assertRedirect('/admin');
+        $this->post('http://portal.localhost/login', ['email' => strtoupper($staff->email), 'password' => self::PASSWORD])->assertRedirect('http://portal.localhost');
         $this->assertAuthenticatedAs($staff, 'staff');
-        $this->get('/admin')->assertOk();
+        $this->get('http://portal.localhost')->assertOk();
         $this->assertNotNull($staff->refresh()->last_seen_at);
         $this->assertSame($staff->id, $this->log('login')->staff_id);
 
-        $this->post('/admin/logout')->assertRedirect('/admin/login');
+        $this->post('http://portal.localhost/logout')->assertRedirect('http://portal.localhost/login');
         $this->assertGuest('staff');
         $this->assertSame($staff->name, $this->log('logout')->actor);
     }
@@ -74,23 +74,23 @@ class AdminPanelTest extends TestCase
         $staff = $this->administrator();
 
         for ($i = 0; $i < 5; $i++) {
-            $this->post('/admin/login', ['email' => $staff->email, 'password' => 'salah'])->assertSessionHasErrors('email');
+            $this->post('http://portal.localhost/login', ['email' => $staff->email, 'password' => 'salah'])->assertSessionHasErrors('email');
         }
 
-        $this->post('/admin/login', ['email' => $staff->email, 'password' => self::PASSWORD])->assertSessionHasErrors('email');
+        $this->post('http://portal.localhost/login', ['email' => $staff->email, 'password' => self::PASSWORD])->assertSessionHasErrors('email');
         $this->assertGuest('staff');
         $this->assertSame(5, AuditLog::query()->where('event', 'login_failed')->count());
         $this->assertSame(1, AuditLog::query()->where('event', 'login_locked')->count());
 
         $this->travel(16)->minutes();
-        $this->post('/admin/login', ['email' => $staff->email, 'password' => self::PASSWORD])->assertRedirect('/admin');
+        $this->post('http://portal.localhost/login', ['email' => $staff->email, 'password' => self::PASSWORD])->assertRedirect('http://portal.localhost');
     }
 
     public function test_suspended_and_invited_staff_cannot_sign_in(): void
     {
         foreach ([Staff::SUSPENDED, Staff::INVITED] as $status) {
             $staff = Staff::factory()->status($status)->create();
-            $this->post('/admin/login', ['email' => $staff->email, 'password' => self::PASSWORD])->assertSessionHasErrors('email');
+            $this->post('http://portal.localhost/login', ['email' => $staff->email, 'password' => self::PASSWORD])->assertSessionHasErrors('email');
             $this->assertGuest('staff');
         }
     }
@@ -98,12 +98,12 @@ class AdminPanelTest extends TestCase
     public function test_suspending_ends_a_session_that_is_already_open(): void
     {
         $staff = Staff::factory()->can(['roles.view'])->create();
-        $this->signIn($staff)->get('/admin/roles')->assertOk();
+        $this->signIn($staff)->get('http://portal.localhost/roles')->assertOk();
 
         Staff::query()->whereKey($staff)->update(['status' => Staff::SUSPENDED]);
         $this->app['auth']->forgetGuards();
 
-        $this->get('/admin/roles')->assertRedirect('/admin/login');
+        $this->get('http://portal.localhost/roles')->assertRedirect('http://portal.localhost/login');
         $this->assertGuest('staff');
     }
 
@@ -112,17 +112,17 @@ class AdminPanelTest extends TestCase
         $staff = $this->administrator();
         $new = ['password' => 'ayat baru yang panjang', 'password_confirmation' => 'ayat baru yang panjang'];
 
-        $this->post('/admin/login', ['email' => $staff->email, 'password' => self::PASSWORD]);
-        $this->get('/admin')->assertOk();
-        $this->put('/admin/account/password', ['current_password' => 'salah', ...$new])->assertSessionHasErrors('current_password');
-        $this->put('/admin/account/password', ['current_password' => self::PASSWORD, ...$new])->assertSessionHasNoErrors();
-        $this->get('/admin')->assertOk();
+        $this->post('http://portal.localhost/login', ['email' => $staff->email, 'password' => self::PASSWORD]);
+        $this->get('http://portal.localhost')->assertOk();
+        $this->put('http://portal.localhost/account/password', ['current_password' => 'salah', ...$new])->assertSessionHasErrors('current_password');
+        $this->put('http://portal.localhost/account/password', ['current_password' => self::PASSWORD, ...$new])->assertSessionHasNoErrors();
+        $this->get('http://portal.localhost')->assertOk();
         $this->assertNotNull($this->log('password_changed'));
 
         // Peranti lain masih memegang kata laluan lama dalam sesinya.
         Staff::query()->whereKey($staff)->update(['password' => bcrypt('ditukar di peranti lain')]);
         $this->app['auth']->forgetGuards();
-        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('http://portal.localhost')->assertRedirect('http://portal.localhost/login');
     }
 
     // Kebenaran
@@ -146,30 +146,30 @@ class AdminPanelTest extends TestCase
     {
         $staff = Staff::factory()->can(['orders.view', 'users.view'])->create();
 
-        $this->signIn($staff)->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->signIn($staff)->get('http://portal.localhost')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('nav', fn ($nav) => collect($nav)->flatMap(fn ($group) => Arr::pluck($group['items'], 'key'))->all() === ['orders', 'users'])
             ->where('activity', null)->where('setup', null));
 
-        $this->get('/admin/orders')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Orders'));
-        $this->signIn(Staff::factory()->can(['promotions.view'])->create())->get('/admin/promotions')->assertInertia(fn (AssertableInertia $page) => $page->component('Soon'));
+        $this->get('http://portal.localhost/orders')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Orders'));
+        $this->signIn(Staff::factory()->can(['promotions.view'])->create())->get('http://portal.localhost/promotions')->assertInertia(fn (AssertableInertia $page) => $page->component('Soon'));
         $this->signIn($staff);
-        $this->get('/admin/users')->assertOk();
+        $this->get('http://portal.localhost/users')->assertOk();
 
-        foreach (['/admin/roles', '/admin/logs', '/admin/logs/export', '/admin/settings', '/admin/integrations', '/admin/roles/create'] as $url) {
+        foreach (['http://portal.localhost/roles', 'http://portal.localhost/logs', 'http://portal.localhost/logs/export', 'http://portal.localhost/settings', 'http://portal.localhost/integrations', 'http://portal.localhost/roles/create'] as $url) {
             $this->get($url)->assertForbidden();
         }
 
-        $this->get('/admin/tiada')->assertNotFound()->assertInertia(fn (AssertableInertia $page) => $page->component('Error'));
-        $this->post('/admin/users', ['name' => 'A', 'email' => 'a@contoh.my', 'role_id' => $staff->role_id])->assertForbidden();
-        $this->delete("/admin/users/{$this->administrator()->id}")->assertForbidden();
+        $this->get('http://portal.localhost/tiada')->assertNotFound()->assertInertia(fn (AssertableInertia $page) => $page->component('Error'));
+        $this->post('http://portal.localhost/users', ['name' => 'A', 'email' => 'a@contoh.my', 'role_id' => $staff->role_id])->assertForbidden();
+        $this->delete("http://portal.localhost/users/{$this->administrator()->id}")->assertForbidden();
     }
 
     public function test_exporting_logs_needs_the_special_permission(): void
     {
-        $this->signIn(Staff::factory()->can(['logs.view'])->create())->get('/admin/logs/export')->assertForbidden();
+        $this->signIn(Staff::factory()->can(['logs.view'])->create())->get('http://portal.localhost/logs/export')->assertForbidden();
 
         AuditLog::query()->create(['channel' => 'activity', 'event' => 'role_created', 'actor' => '=1+1', 'subject' => 'Kewangan']);
-        $csv = $this->signIn(Staff::factory()->can(['logs.view', 'special.export'])->create())->get('/admin/logs/export')->assertOk()->streamedContent();
+        $csv = $this->signIn(Staff::factory()->can(['logs.view', 'special.export'])->create())->get('http://portal.localhost/logs/export')->assertOk()->streamedContent();
 
         $this->assertStringContainsString("'=1+1,role_created,Kewangan", $csv);
         $this->assertNotNull($this->log('logs_exported'));
@@ -181,18 +181,18 @@ class AdminPanelTest extends TestCase
     {
         $this->signIn($this->administrator());
 
-        $this->post('/admin/roles', ['name' => 'Jurukamera', 'permissions' => ['events.edit', 'special.photos']])->assertRedirect('/admin/roles');
+        $this->post('http://portal.localhost/roles', ['name' => 'Jurukamera', 'permissions' => ['events.edit', 'special.photos']])->assertRedirect('http://portal.localhost/roles');
         $role = Role::query()->where('name', 'Jurukamera')->sole();
         $this->assertSame(['events.view', 'events.edit', 'special.photos'], $role->permissions);
 
-        $this->put("/admin/roles/{$role->id}", ['name' => 'Jurukamera', 'permissions' => ['events.view']])->assertSessionHasNoErrors();
+        $this->put("http://portal.localhost/roles/{$role->id}", ['name' => 'Jurukamera', 'permissions' => ['events.view']])->assertSessionHasNoErrors();
         $this->assertSame([
             ['field' => 'permissions.events', 'old' => ['view', 'edit'], 'new' => ['view']],
             ['field' => 'permissions.special', 'old' => ['photos'], 'new' => []],
         ], $this->log('role_updated')->changes);
 
-        $this->post('/admin/roles', ['name' => 'Jurukamera', 'permissions' => []])->assertSessionHasErrors('name');
-        $this->post('/admin/roles', ['name' => 'Lain', 'permissions' => ['logs.delete']])->assertSessionHasErrors('permissions.0');
+        $this->post('http://portal.localhost/roles', ['name' => 'Jurukamera', 'permissions' => []])->assertSessionHasErrors('name');
+        $this->post('http://portal.localhost/roles', ['name' => 'Lain', 'permissions' => ['logs.delete']])->assertSessionHasErrors('permissions.0');
     }
 
     public function test_the_administrator_role_is_locked_and_roles_in_use_cannot_be_deleted(): void
@@ -200,14 +200,14 @@ class AdminPanelTest extends TestCase
         $this->signIn($this->administrator());
         $locked = Role::administrator();
 
-        $this->put("/admin/roles/{$locked->id}", ['name' => 'Lain', 'permissions' => []])->assertForbidden();
-        $this->delete("/admin/roles/{$locked->id}")->assertForbidden();
+        $this->put("http://portal.localhost/roles/{$locked->id}", ['name' => 'Lain', 'permissions' => []])->assertForbidden();
+        $this->delete("http://portal.localhost/roles/{$locked->id}")->assertForbidden();
 
         $used = Staff::factory()->create()->role;
-        $this->delete("/admin/roles/{$used->id}")->assertSessionHasErrors('role');
+        $this->delete("http://portal.localhost/roles/{$used->id}")->assertSessionHasErrors('role');
 
         $used->staff()->delete();
-        $this->delete("/admin/roles/{$used->id}")->assertSessionHasNoErrors();
+        $this->delete("http://portal.localhost/roles/{$used->id}")->assertSessionHasNoErrors();
         $this->assertModelMissing($used);
     }
 
@@ -219,20 +219,20 @@ class AdminPanelTest extends TestCase
         $this->signIn($manager);
 
         // Kumpulan
-        $this->post('/admin/roles', ['name' => 'Baru', 'permissions' => ['special.refund']])->assertForbidden();
-        $this->put("/admin/roles/{$manager->role_id}", ['name' => 'Saya', 'permissions' => ['users.view']])->assertForbidden();
-        $this->put("/admin/roles/{$finance->id}", ['name' => 'Kewangan', 'permissions' => []])->assertForbidden();
+        $this->post('http://portal.localhost/roles', ['name' => 'Baru', 'permissions' => ['special.refund']])->assertForbidden();
+        $this->put("http://portal.localhost/roles/{$manager->role_id}", ['name' => 'Saya', 'permissions' => ['users.view']])->assertForbidden();
+        $this->put("http://portal.localhost/roles/{$finance->id}", ['name' => 'Kewangan', 'permissions' => []])->assertForbidden();
 
         // Staf
-        $this->post('/admin/users', ['name' => 'A', 'email' => 'a@contoh.my', 'role_id' => $administrator->role_id])->assertForbidden();
-        $this->post('/admin/users', ['name' => 'A', 'email' => 'a@contoh.my', 'role_id' => $finance->id])->assertForbidden();
-        $this->put("/admin/users/{$manager->id}", ['name' => 'A', 'email' => 'a@contoh.my', 'role_id' => $manager->role_id])->assertForbidden();
+        $this->post('http://portal.localhost/users', ['name' => 'A', 'email' => 'a@contoh.my', 'role_id' => $administrator->role_id])->assertForbidden();
+        $this->post('http://portal.localhost/users', ['name' => 'A', 'email' => 'a@contoh.my', 'role_id' => $finance->id])->assertForbidden();
+        $this->put("http://portal.localhost/users/{$manager->id}", ['name' => 'A', 'email' => 'a@contoh.my', 'role_id' => $manager->role_id])->assertForbidden();
 
         foreach (['suspend', 'activate', 'link'] as $action) {
-            $this->post("/admin/users/{$administrator->id}/$action")->assertForbidden();
+            $this->post("http://portal.localhost/users/{$administrator->id}/$action")->assertForbidden();
         }
 
-        $this->delete("/admin/users/{$administrator->id}")->assertForbidden();
+        $this->delete("http://portal.localhost/users/{$administrator->id}")->assertForbidden();
         $this->assertDatabaseMissing('staff', ['email' => 'a@contoh.my']);
     }
 
@@ -242,10 +242,10 @@ class AdminPanelTest extends TestCase
     {
         $role = Role::factory()->can(['orders.view'])->create();
         $this->signIn($this->administrator());
-        $this->post('/admin/users', ['name' => 'Aisyah', 'email' => 'Aisyah@Contoh.my', 'role_id' => $role->id])->assertRedirect('/admin/users?tab=invited');
+        $this->post('http://portal.localhost/users', ['name' => 'Aisyah', 'email' => 'Aisyah@Contoh.my', 'role_id' => $role->id])->assertRedirect('http://portal.localhost/users?tab=invited');
 
         $url = null;
-        $this->get('/admin/users?tab=invited')->assertInertia(function (AssertableInertia $page) use (&$url) {
+        $this->get('http://portal.localhost/users?tab=invited')->assertInertia(function (AssertableInertia $page) use (&$url) {
             $url = $page->toArray()['flash']['link']['url'] ?? null;
 
             return $page->where('staff.0.email', 'aisyah@contoh.my');
@@ -254,11 +254,11 @@ class AdminPanelTest extends TestCase
         $staff = Staff::query()->where('email', 'aisyah@contoh.my')->sole();
         $this->assertNotNull($url);
         $this->assertStringNotContainsString($staff->invite_token, $url);
-        $this->post('/admin/logout');
+        $this->post('http://portal.localhost/logout');
 
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('staff.name', 'Aisyah'));
         $this->post($url, ['password' => 'pendek', 'password_confirmation' => 'pendek'])->assertSessionHasErrors('password');
-        $this->post($url, ['password' => 'ayat yang panjang', 'password_confirmation' => 'ayat yang panjang'])->assertRedirect('/admin');
+        $this->post($url, ['password' => 'ayat yang panjang', 'password_confirmation' => 'ayat yang panjang'])->assertRedirect('http://portal.localhost');
         $this->assertAuthenticatedAs($staff, 'staff');
         $this->assertSame(Staff::ACTIVE, $staff->refresh()->status);
 
@@ -275,8 +275,8 @@ class AdminPanelTest extends TestCase
         $this->assertNull(Staff::findByLink($token));
 
         $token = basename($staff->issueLink());
-        $this->signIn($this->administrator())->post("/admin/users/{$staff->id}/suspend")->assertSessionHasNoErrors();
-        $this->post("/admin/users/{$staff->id}/activate")->assertSessionHasNoErrors();
+        $this->signIn($this->administrator())->post("http://portal.localhost/users/{$staff->id}/suspend")->assertSessionHasNoErrors();
+        $this->post("http://portal.localhost/users/{$staff->id}/activate")->assertSessionHasNoErrors();
         $this->assertNull(Staff::findByLink($token));
     }
 
@@ -287,7 +287,7 @@ class AdminPanelTest extends TestCase
         $new = Role::factory()->create();
 
         $this->signIn($this->administrator())
-            ->put("/admin/users/{$staff->id}", ['name' => 'Nama Baru', 'email' => $staff->email, 'role_id' => $new->id])
+            ->put("http://portal.localhost/users/{$staff->id}", ['name' => 'Nama Baru', 'email' => $staff->email, 'role_id' => $new->id])
             ->assertSessionHasNoErrors();
 
         $this->assertSame([['field' => 'role', 'old' => $old->name, 'new' => $new->name]], $this->log('role_changed')->changes);
@@ -299,21 +299,21 @@ class AdminPanelTest extends TestCase
         $only = $this->administrator();
         $this->signIn($only);
 
-        $this->post("/admin/users/{$only->id}/suspend")->assertForbidden();
-        $this->delete("/admin/users/{$only->id}")->assertForbidden();
+        $this->post("http://portal.localhost/users/{$only->id}/suspend")->assertForbidden();
+        $this->delete("http://portal.localhost/users/{$only->id}")->assertForbidden();
 
         // Seorang lagi Administrator boleh diuruskan selagi masih ada yang aktif.
         $other = $this->administrator();
-        $this->post("/admin/users/{$other->id}/suspend")->assertSessionHasNoErrors();
+        $this->post("http://portal.localhost/users/{$other->id}/suspend")->assertSessionHasNoErrors();
         $this->assertSame(Staff::SUSPENDED, $other->refresh()->status);
-        $this->delete("/admin/users/{$other->id}")->assertSessionHasNoErrors();
+        $this->delete("http://portal.localhost/users/{$other->id}")->assertSessionHasNoErrors();
         $this->assertModelMissing($other);
     }
 
     public function test_logs_keep_the_name_after_the_account_is_deleted(): void
     {
         $staff = Staff::factory()->create();
-        $this->post('/admin/login', ['email' => $staff->email, 'password' => self::PASSWORD]);
+        $this->post('http://portal.localhost/login', ['email' => $staff->email, 'password' => self::PASSWORD]);
         $staff->delete();
 
         $this->assertNull($this->log('login')->staff_id);
@@ -335,7 +335,7 @@ class AdminPanelTest extends TestCase
         $pay('2026-12-13 17:00:00', 2000);
         $pay('2026-12-27 17:00:00', 7700, true);
 
-        $this->signIn($staff)->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->signIn($staff)->get('http://portal.localhost')->assertInertia(fn (AssertableInertia $page) => $page
             ->has('sales', 14)
             ->where('sales.13', ['date' => '2026-12-28', 'now' => 9900, 'before' => 2000])
             ->where('sales.12', ['date' => '2026-12-27', 'now' => 1000, 'before' => 0])
@@ -346,7 +346,7 @@ class AdminPanelTest extends TestCase
 
     public function test_the_overview_follows_the_permissions_of_the_role(): void
     {
-        $this->signIn(Staff::factory()->can(['cards.view'])->create())->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->signIn(Staff::factory()->can(['cards.view'])->create())->get('http://portal.localhost')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('cards.total', fn (int $total) => $total > 0)
             ->where('sales', null)->where('orders', null)->where('events', null)->where('tickets', null)->where('packages', null)
             ->where('staff', null)->where('activity', null)->where('setup', null));
@@ -355,10 +355,10 @@ class AdminPanelTest extends TestCase
     public function test_the_language_choice_is_remembered_for_each_staff_member(): void
     {
         $staff = $this->administrator();
-        $this->signIn($staff)->post('/admin/language', ['locale' => 'ms'])->assertRedirect();
+        $this->signIn($staff)->post('http://portal.localhost/language', ['locale' => 'ms'])->assertRedirect();
         $this->assertSame('ms', $staff->refresh()->locale);
-        $this->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'ms')->where('text.login.title', 'Log masuk'));
-        $this->post('/admin/language', ['locale' => 'fr'])->assertSessionHasErrors('locale');
+        $this->get('http://portal.localhost')->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'ms')->where('text.login.title', 'Log masuk'));
+        $this->post('http://portal.localhost/language', ['locale' => 'fr'])->assertSessionHasErrors('locale');
     }
 
     public function test_both_languages_have_the_same_lines(): void
@@ -382,7 +382,7 @@ class AdminPanelTest extends TestCase
     public function test_the_console_command_creates_the_first_administrator_without_a_password(): void
     {
         $this->artisan('admin:create', ['--name' => 'Pemilik', '--email' => 'pemilik@contoh.my'])
-            ->expectsOutputToContain('/admin/invitation/')
+            ->expectsOutputToContain('http://portal.localhost/invitation/')
             ->assertSuccessful();
 
         $staff = Staff::query()->where('email', 'pemilik@contoh.my')->sole();

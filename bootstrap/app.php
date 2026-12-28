@@ -4,10 +4,10 @@ use App\Http\Middleware\AdminPanel;
 use App\Http\Middleware\AdminRequest;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureStaffIsActive;
+use App\Http\Middleware\MainHost;
 use App\Http\Middleware\MarketingGate;
 use App\Http\Middleware\OwnEvent;
 use App\Http\Middleware\PrivatePage;
-use App\Http\Middleware\SetLocaleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,17 +19,18 @@ use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
-            Route::middleware('admin')->prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
+            // Panel didaftarkan dahulu, supaya /login di domainnya tidak dijawab oleh /login pelanggan.
+            Route::middleware('admin')->domain(config('admin.host'))->name('admin.')->group(base_path('routes/admin.php'));
+            Route::group([], base_path('routes/web.php'));
             Route::group([], base_path('routes/marketing.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(MainHost::class);
         $middleware->alias([
-            'locale' => SetLocaleMiddleware::class,
             'own.event' => OwnEvent::class,
             'staff.active' => EnsureStaffIsActive::class,
             'can.do' => EnsurePermission::class,
@@ -37,11 +38,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->group('marketing', [MarketingGate::class, SubstituteBindings::class]);
         $middleware->group('admin', ['web', AdminRequest::class, 'inertia.encrypt', AdminPanel::class]);
 
-        $middleware->group('customer', ['web', MarketingGate::class, PrivatePage::class]);
+        // Bahasa ditetapkan sebelum log masuk disemak, supaya pelawat dibawa ke halaman log masuk dalam bahasa yang sama.
+        $middleware->group('customer', [MarketingGate::class, 'web', PrivatePage::class]);
 
-        // Dua pintu masuk: staf di /admin, dan pelanggan di laman hadapan dalam bahasa halaman yang dibuka.
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.login') : lroute('log-masuk', [], strtok((string) $request->route()->getName(), '.')));
-        $middleware->redirectUsersTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.overview') : lroute('majlis', [], strtok((string) $request->route()->getName(), '.')));
+        // Dua pintu masuk: staf di domain panel, dan pelanggan di laman hadapan dalam bahasa halaman yang dibuka.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->getHost() === config('admin.host') ? route('admin.login') : lroute('log-masuk'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->getHost() === config('admin.host') ? route('admin.overview') : lroute('majlis'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -53,11 +55,11 @@ return Application::configure(basePath: dirname(__DIR__))
             $status = $response->getStatusCode();
 
             // Borang pelanggan yang dibuka terlalu lama: kembali ke borang itu dengan token baharu.
-            if ($status === 419 && $request->route() && ! $request->is('admin', 'admin/*') && ! $request->expectsJson()) {
+            if ($status === 419 && $request->route() && $request->getHost() !== config('admin.host') && ! $request->expectsJson()) {
                 return back()->withInput($request->except(['password', '_token']))->withErrors(['session' => __('akaun.error.session')]);
             }
 
-            if (! $request->is('admin', 'admin/*') || ! in_array($status, [403, 404, 419, 429, 500, 503]) || $request->expectsJson() && ! $request->inertia()) {
+            if ($request->getHost() !== config('admin.host') || ! in_array($status, [403, 404, 419, 429, 500, 503]) || $request->expectsJson() && ! $request->inertia()) {
                 return $response;
             }
 
@@ -67,11 +69,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($status === 419) {
                 return back()->withErrors(['session' => __('admin.errors.session')]);
-            }
-
-            // Laluan yang tidak wujud tidak melalui middleware panel, jadi bahasa lalainya ditetapkan di sini.
-            if (! $request->route()) {
-                app()->setLocale(config('admin.default_locale'));
             }
 
             Inertia::setRootView('admin');

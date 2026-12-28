@@ -135,7 +135,7 @@ class Ticket extends Model implements HasLocalePreference
 
     public function preferredLocale(): string
     {
-        return isset(site_locales()[$this->locale]) ? $this->locale : 'ms';
+        return isset(site_locales()[$this->locale]) ? $this->locale : config('site.default_locale');
     }
 
     public function scopeSearch(Builder $query, string $text): void

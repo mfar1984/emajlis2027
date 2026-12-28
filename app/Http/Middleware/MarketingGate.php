@@ -7,24 +7,24 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Mod penyelenggaraan dan bahasa yang dimatikan, kedua-duanya ditetapkan dalam panel admin.
+ * Bahasa halaman daripada alamatnya, mod penyelenggaraan dan bahasa yang dimatikan dalam panel admin.
  */
 class MarketingGate
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = strtok((string) $request->route()->getName(), '.');
+        $group = strtok((string) $request->route()->getName(), '.');
+        $default = config('site.default_locale');
+        $locale = $group === 'main' ? $default : $group;
+        app()->setLocale($locale);
 
         if (config('site.maintenance')) {
-            app()->setLocale($locale);
-
             return response()->view('errors.503', [], 503, ['Retry-After' => 600, 'Cache-Control' => 'no-store']);
         }
 
-        if (! isset(site_locales()[$locale])) {
-            app()->setLocale($locale);
-
-            return redirect()->to(lcurrent('ms'));
+        // Setiap halaman ada satu alamat sahaja: bahasa asal tanpa awalan. Borang yang sudah dibuka masih diterima.
+        if (! isset(site_locales()[$locale]) || ($group === $default && $request->isMethodSafe())) {
+            return redirect()->to(lcurrent($default, query: true));
         }
 
         return $next($request);

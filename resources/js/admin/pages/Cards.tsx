@@ -23,7 +23,7 @@ function ThemeSheet({ theme, locales, onClose }: { theme: Theme | null; locales:
             <Sheet title={t('common.delete')} onClose={onClose}>
                 <p>{t('cards.theme_delete_confirm', { name: theme.name })}</p>
                 <div className="row after">
-                    <button type="button" className="button danger primary" onClick={() => router.delete(`/admin/cards/themes/${theme.key}`, { onSuccess: onClose })}>{t('common.delete')}</button>
+                    <button type="button" className="button danger primary" onClick={() => router.delete(`/cards/themes/${theme.key}`, { onSuccess: onClose })}>{t('common.delete')}</button>
                     <button type="button" className="button" onClick={() => setDeleting(false)}>{t('common.cancel')}</button>
                 </div>
             </Sheet>
@@ -36,8 +36,8 @@ function ThemeSheet({ theme, locales, onClose }: { theme: Theme | null; locales:
                 className="fields"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    if (theme) put(`/admin/cards/themes/${theme.key}`, { onSuccess: onClose });
-                    else post('/admin/cards/themes', { onSuccess: onClose });
+                    if (theme) put(`/cards/themes/${theme.key}`, { onSuccess: onClose });
+                    else post('/cards/themes', { onSuccess: onClose });
                 }}
             >
                 {Object.entries(locales).map(([code, name]) => (
@@ -78,13 +78,13 @@ export default function Cards({ tab, counts, cards, themes, occasions, locales }
                         {t('cards.theme_add')}
                     </button>
                 ) : (
-                    <Link className="button primary" href="/admin/cards/create">
+                    <Link className="button primary" href="/cards/create">
                         <Icon name="plus" />
                         {t('cards.add')}
                     </Link>
                 ))
             }
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`cards.tabs.${key}`), href: `/admin/cards?tab=${key}`, count: counts[key] }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`cards.tabs.${key}`), href: `/cards?tab=${key}`, count: counts[key] }))} />}
         >
             {gallery && (
                 <Card className="fill">
@@ -94,7 +94,7 @@ export default function Cards({ tab, counts, cards, themes, occasions, locales }
                     {shown.length > 0 ? (
                         <div className="gallery">
                             {shown.map((card) => (
-                                <Link key={card.slug} href={`/admin/cards/${card.slug}`}>
+                                <Link key={card.slug} href={`/cards/${card.slug}`}>
                                     <span className="cover" style={{ backgroundColor: card.colours.wall }}>
                                         {card.thumb ? <img src={card.thumb} alt="" loading="lazy" /> : <span className="paper" style={{ background: card.colours.paper, color: card.colours.ink, borderColor: card.colours.line }}>{card.name}</span>}
                                         {card.animated && <i className="tag" style={{ fontStyle: 'normal' }}>{t('cards.animated')}</i>}

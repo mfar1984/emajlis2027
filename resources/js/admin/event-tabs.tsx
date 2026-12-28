@@ -50,7 +50,7 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
                     className="box fields"
                     onSubmit={(submit) => {
                         submit.preventDefault();
-                        form.put(`/admin/events/${event.id}`, { preserveScroll: true, preserveState: 'errors' });
+                        form.put(`/events/${event.id}`, { preserveScroll: true, preserveState: 'errors' });
                     }}
                 >
                     <EventFields data={form.data} types={data.types} errors={errors} disabled={locked} onChange={(values) => form.setData((current) => ({ ...current, ...values }))} />
@@ -74,7 +74,7 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
                         <b>{customer.name}</b>
                         <p className="note">{[phoneText(customer.phone), customer.email].filter(Boolean).join(', ')}</p>
                         <div className="row after-field">
-                            {me.may('customers.view') && <Link className="button" href={`/admin/customers/${customer.id}`}>{t('events.open_customer')}</Link>}
+                            {me.may('customers.view') && <Link className="button" href={`/customers/${customer.id}`}>{t('events.open_customer')}</Link>}
                             {customer.phone && <a className="button" href={`https://wa.me/${customer.phone}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>}
                         </div>
                     </div>
@@ -88,7 +88,7 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
                     <p>{t('events.delete_confirm', { name: event.name })}</p>
                     {pageErrors.event && <p className="error">{pageErrors.event}</p>}
                     <div className="row after">
-                        <button type="button" className="button danger primary" onClick={() => router.delete(`/admin/events/${event.id}`)}>{t('common.delete')}</button>
+                        <button type="button" className="button danger primary" onClick={() => router.delete(`/events/${event.id}`)}>{t('common.delete')}</button>
                         <button type="button" className="button" onClick={() => setDeleting(false)}>{t('common.cancel')}</button>
                     </div>
                 </Sheet>
@@ -118,7 +118,7 @@ export function CardTab({ event, data }: { event: EventHead; data: CardData }) {
             className="card-tab"
             onSubmit={(submit) => {
                 submit.preventDefault();
-                form.put(`/admin/events/${event.id}/card`, { preserveScroll: true, preserveState: 'errors' });
+                form.put(`/events/${event.id}/card`, { preserveScroll: true, preserveState: 'errors' });
             }}
         >
             <div>
@@ -170,8 +170,8 @@ function PartySheet({ eventId, party, onClose }: { eventId: number; party: Party
                     submit.preventDefault();
                     const options = { preserveScroll: true, onSuccess: onClose };
 
-                    if (party) put(`/admin/events/${eventId}/rsvps/${party.id}`, options);
-                    else post(`/admin/events/${eventId}/rsvps`, options);
+                    if (party) put(`/events/${eventId}/rsvps/${party.id}`, options);
+                    else post(`/events/${eventId}/rsvps`, options);
                 }}
             >
                 <Field label={t('events.party')} hint={t('events.party_hint')} required maxLength={80} value={data.name} error={errors.name} onChange={(event) => setData('name', event.target.value)} />
@@ -184,7 +184,7 @@ function PartySheet({ eventId, party, onClose }: { eventId: number; party: Party
                 <TextArea label={t('events.wish')} rows={2} value={data.wish} error={errors.wish} onChange={(value) => setData('wish', value)} />
                 <div className="row">
                     <button className="button primary" disabled={processing}>{t('common.save')}</button>
-                    {party && <button type="button" className="button danger" onClick={() => router.delete(`/admin/events/${eventId}/rsvps/${party.id}`, { preserveScroll: true, onSuccess: onClose })}><Icon name="trash" />{t('common.delete')}</button>}
+                    {party && <button type="button" className="button danger" onClick={() => router.delete(`/events/${eventId}/rsvps/${party.id}`, { preserveScroll: true, onSuccess: onClose })}><Icon name="trash" />{t('common.delete')}</button>}
                 </div>
             </form>
         </Sheet>
@@ -274,14 +274,14 @@ export function Album({ event, data }: { event: EventHead; data: AlbumData | nul
         );
     }
 
-    const url = (shot: Shot, thumb = false) => `/admin/events/${event.id}/media/${shot.id}${thumb ? '?thumb=1' : ''}`;
+    const url = (shot: Shot, thumb = false) => `/events/${event.id}/media/${shot.id}${thumb ? '?thumb=1' : ''}`;
     const total = Object.values(data.counts).reduce((sum, count) => sum + count, 0);
 
     return (
         <Card className="fill" footer={<Pager page={data.media} />}>
             <div className="tools">
                 {[null, 'photo', 'video', 'voice'].map((kind) => (
-                    <Link key={kind} preserveScroll className={`button ${data.kind === kind ? 'on' : ''}`} href={`/admin/events/${event.id}?tab=album${kind ? `&kind=${kind}` : ''}`}>
+                    <Link key={kind} preserveScroll className={`button ${data.kind === kind ? 'on' : ''}`} href={`/events/${event.id}?tab=album${kind ? `&kind=${kind}` : ''}`}>
                         {t(`events.media.${kind ?? 'all'}`)} {kind ? (data.counts[kind as Shot['kind']] ?? 0) : total}
                     </Link>
                 ))}
@@ -329,7 +329,7 @@ export function Album({ event, data }: { event: EventHead; data: AlbumData | nul
 export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDefaults; expected: number | null; tableSeats: number | null; layouts: { id: number; name: string; items: FloorItem[] }[] };
 
 export function Seating({ event, data }: { event: EventHead; data: SeatingData }) {
-    return <SeatingPlan url={`/admin/events/${event.id}/seating`} locked={!useMe().may('events.edit')} data={data} />;
+    return <SeatingPlan url={`/events/${event.id}/seating`} locked={!useMe().may('events.edit')} data={data} />;
 }
 
 /** Pelan yang sama untuk staf dan pelanggan. Hanya alamat simpanannya berbeza. */
@@ -480,7 +480,7 @@ export function Payment({ event, data }: { event: EventHead; data: { orders: Ord
             className="fill"
             title={t('modules.orders.name')}
             icon="cart"
-            aside={me.may('orders.add') && <Link className="button" href={`/admin/orders/create?event=${event.id}`}><Icon name="plus" />{t('orders.add')}</Link>}
+            aside={me.may('orders.add') && <Link className="button" href={`/orders/create?event=${event.id}`}><Icon name="plus" />{t('orders.add')}</Link>}
         >
             <OrderList brief="own" orders={data.orders} empty={t('events.no_orders')} />
         </Card>

@@ -46,5 +46,8 @@ class AppServiceProvider extends ServiceProvider
         if (! $this->app->runningConsoleCommand('config:cache', 'optimize')) {
             $this->app->make(Settings::class)->apply();
         }
+
+        // Halaman yang tidak wujud tiada laluan, jadi ia memakai bahasa asal laman.
+        $this->app->setLocale(config('site.default_locale'));
     }
 }

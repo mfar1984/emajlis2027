@@ -104,7 +104,7 @@ class CameraController extends Controller
         abort_unless($event->guestsMayView(), 404);
         $photo = $event->media()->where('kind', 'photo')->whereNull('hidden_at')->findOrFail($media);
 
-        return Album::response($photo, $request->boolean('kecil') ? 'thumb' : 'path', $request->boolean('muat'), guest: true);
+        return Album::response($photo, $request->boolean('small') ? 'thumb' : 'path', $request->boolean('download'), guest: true);
     }
 
     private function withCamera(string $slug): Event

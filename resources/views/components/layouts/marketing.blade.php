@@ -13,7 +13,7 @@
         @foreach (site_locales() as $code => $locale)
             <link rel="alternate" hreflang="{{ $locale['html'] }}" href="{{ lcurrent($code) }}">
         @endforeach
-        <link rel="alternate" hreflang="x-default" href="{{ lcurrent('ms') }}">
+        <link rel="alternate" hreflang="x-default" href="{{ lcurrent(config('site.default_locale')) }}">
     @else
         <meta name="robots" content="noindex">
     @endif
@@ -33,9 +33,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js', ...(app()->getLocale() === 'zh' ? ['resources/css/zh.css'] : [])])
 </head>
 <body class="bg-cream font-sans text-ink antialiased">
-    <a href="#kandungan" class="btn btn-primary fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">{{ __('nav.skip') }}</a>
+    <a href="#content" class="btn btn-primary fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">{{ __('nav.skip') }}</a>
     <x-marketing.navbar />
-    <main id="kandungan">{{ $slot }}</main>
+    <main id="content">{{ $slot }}</main>
     <x-marketing.footer />
 </body>
 </html>

@@ -28,10 +28,10 @@ class CardShopTest extends TestCase
     public function test_catalogue_lists_every_card_in_each_language(): void
     {
         foreach (['ms' => '', 'en' => '/en', 'zh' => '/zh'] as $locale => $prefix) {
-            $page = $this->get("$prefix/kad-digital")->assertOk();
+            $page = $this->get("$prefix/cards")->assertOk();
 
             foreach (app(CardCatalog::class)->all() as $slug => $card) {
-                $page->assertSee($card['names'][$locale])->assertSee(url("$prefix/kad-digital/$slug"), false);
+                $page->assertSee($card['names'][$locale])->assertSee(url("$prefix/cards/$slug"), false);
             }
         }
     }
@@ -39,9 +39,9 @@ class CardShopTest extends TestCase
     public function test_every_card_has_a_page_and_an_order_summary(): void
     {
         foreach (app(CardCatalog::class)->all() as $slug => $card) {
-            $this->get("/kad-digital/$slug")->assertOk()->assertSee([$card['names']['ms'], $card['code'], "RM{$card['price']}"])
-                ->assertSee('hreflang="en" href="'.url("/en/kad-digital/$slug").'"', false);
-            $this->get("/en/kad-digital/$slug/tempah")->assertOk()->assertSee('Fill in your card')
+            $this->get("/cards/$slug")->assertOk()->assertSee([$card['names']['ms'], $card['code'], "RM{$card['price']}"])
+                ->assertSee('hreflang="en" href="'.url("/en/cards/$slug").'"', false);
+            $this->get("/en/cards/$slug/book")->assertOk()->assertSee('Fill in your card')
                 ->assertSee('name="robots" content="noindex"', false);
         }
     }
@@ -67,7 +67,7 @@ class CardShopTest extends TestCase
         $home = $this->get('/')->assertOk();
 
         foreach ($catalog->occasions() as $occasion => $event) {
-            $home->assertSee('/kad-digital?majlis='.$occasion, false);
+            $home->assertSee('/cards?event='.$occasion, false);
             $this->assertArrayHasKey($event, config('site.events'));
 
             $cards = $catalog->all()->filter(fn (array $card) => isset($catalog->faces($card)[$occasion]));
@@ -82,22 +82,22 @@ class CardShopTest extends TestCase
 
     public function test_help_button_offers_whatsapp_and_a_ticket(): void
     {
-        $this->get('/kad-digital')->assertSee(['WhatsApp', 'Hantar tiket'])->assertSee(url('/tiket'), false)->assertDontSee('wa.me');
-        $this->get('/tiket')->assertOk();
+        $this->get('/cards')->assertSee(['WhatsApp', 'Hantar tiket'])->assertSee(url('/tickets'), false)->assertDontSee('wa.me');
+        $this->get('/tickets')->assertOk();
 
         config(['site.whatsapp' => '60123456789']);
-        $this->get('/kad-digital')->assertSee('https://wa.me/60123456789', false);
+        $this->get('/cards')->assertSee('https://wa.me/60123456789', false);
     }
 
     public function test_unknown_card_is_not_found(): void
     {
-        $this->get('/kad-digital/tiada')->assertNotFound();
-        $this->get('/kad-digital/tiada/tempah')->assertNotFound();
+        $this->get('/cards/tiada')->assertNotFound();
+        $this->get('/cards/tiada/book')->assertNotFound();
     }
 
     public function test_animated_card_shows_its_layers_and_falls_back_to_the_still_artwork(): void
     {
-        $this->get('/kad-digital/mawar-senja')->assertOk()->assertSee('gerak-lapisan', false)->assertSee('koleksi-kad/mawar-senja/gerak/latar.webp', false);
+        $this->get('/cards/mawar-senja')->assertOk()->assertSee('gerak-lapisan', false)->assertSee('koleksi-kad/mawar-senja/gerak/latar.webp', false);
 
         foreach (File::glob(public_path('koleksi-kad/*/gerak/gerak.json')) as $file) {
             $motion = File::json($file);
@@ -133,8 +133,8 @@ class CardShopTest extends TestCase
         File::put("$path/kad-rosak/kad.json", '{"kod": "X"}');
         $this->app->instance(CardCatalog::class, new CardCatalog($path));
 
-        $this->get('/kad-digital/kad-baharu')->assertOk()->assertSee('Songket');
-        $this->get('/kad-digital/kad-rosak')->assertNotFound();
+        $this->get('/cards/kad-baharu')->assertOk()->assertSee('Songket');
+        $this->get('/cards/kad-rosak')->assertNotFound();
         Exceptions::assertReported(fn (RuntimeException $error) => str_contains($error->getMessage(), 'kad-rosak'));
 
         File::deleteDirectory($path);

@@ -49,8 +49,8 @@ class Chip
                 'currency' => 'MYR',
                 'products' => [['name' => config('site.name').' '.$order->number, 'price' => $order->total, 'quantity' => 1]],
             ],
-            'success_redirect' => $order->url().'?kembali=1',
-            'failure_redirect' => $order->url().'?kembali=1',
+            'success_redirect' => $order->url().'?back=1',
+            'failure_redirect' => $order->url().'?back=1',
             'cancel_redirect' => $order->url(),
         ])->throw()->json();
     }

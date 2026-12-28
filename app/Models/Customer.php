@@ -57,7 +57,7 @@ class Customer extends Authenticatable implements HasLocalePreference
         $this->forceFill(['link_token' => hash('sha256', $token), 'link_expires_at' => now()->addHours($hours)])->save();
 
         // Alamat diambil daripada APP_URL. Hos permintaan boleh dipalsukan, dan pautan ini membuka akaun.
-        return rtrim(config('app.url'), '/').route($this->preferredLocale().'.kata-laluan', ['token' => $token], false);
+        return rtrim(config('app.url'), '/').lroute('kata-laluan', ['token' => $token], $this->preferredLocale(), false);
     }
 
     /**
@@ -99,6 +99,6 @@ class Customer extends Authenticatable implements HasLocalePreference
 
     public function preferredLocale(): string
     {
-        return isset(site_locales()[$this->locale]) ? $this->locale : 'ms';
+        return isset(site_locales()[$this->locale]) ? $this->locale : config('site.default_locale');
     }
 }

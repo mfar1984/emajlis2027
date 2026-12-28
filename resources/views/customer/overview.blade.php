@@ -58,7 +58,7 @@
                 @if ($shots->isNotEmpty())
                     <section class="d-box">
                         <div class="d-hd"><h2 class="d-h2">{{ __('album.latest') }}</h2><a class="d-lk" href="{{ lroute('urus.album', ['event' => $event]) }}">{{ __('album.see') }}</a></div>
-                        <div class="d-latest">@foreach ($shots as $shot)<a href="{{ lroute('urus.album', ['event' => $event]) }}" aria-label="{{ __('album.by', ['name' => $shot->guest ?? '']) }}"><img src="{{ lroute('urus.album.fail', ['event' => $event, 'media' => $shot]) }}?kecil=1" alt="" loading="lazy"></a>@endforeach</div>
+                        <div class="d-latest">@foreach ($shots as $shot)<a href="{{ lroute('urus.album', ['event' => $event]) }}" aria-label="{{ __('album.by', ['name' => $shot->guest ?? '']) }}"><img src="{{ lroute('urus.album.fail', ['event' => $event, 'media' => $shot]) }}?small=1" alt="" loading="lazy"></a>@endforeach</div>
                     </section>
                 @endif
                 @if ($waiting->isNotEmpty())

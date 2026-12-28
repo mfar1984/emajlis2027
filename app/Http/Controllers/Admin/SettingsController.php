@@ -67,8 +67,9 @@ class SettingsController extends Controller
             ],
             'languages' => [
                 'default_locale' => ['required', Rule::in(array_keys(config('admin.locales')))],
+                'site_locale' => ['required', Rule::in(array_keys(config('site.locales')))],
                 'hidden_locales' => ['present', 'array'],
-                'hidden_locales.*' => ['string', 'distinct', Rule::in(array_diff(array_keys(config('site.locales')), ['ms']))],
+                'hidden_locales.*' => ['string', 'distinct', Rule::in(array_keys(config('site.locales'))), 'different:site_locale'],
             ],
             'email' => [
                 'from_name' => ['required', 'string', 'max:80'],

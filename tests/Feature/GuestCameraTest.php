@@ -41,7 +41,7 @@ class GuestCameraTest extends TestCase
     /** @param array<string, mixed> $changes */
     private function send(int $n = 1, array $changes = [], string $phone = 'a'): TestResponse
     {
-        return $this->post("$this->url/kamera", ['kind' => 'photo', 'guest' => 'Faiz', 'device' => str_repeat($phone, 32), 'key' => str_pad("$phone$n", 24, 'k'), 'tone' => 'mono', 'table' => 't4', 'file' => UploadedFile::fake()->image('x.jpg', 1200, 900), ...$changes]);
+        return $this->post("$this->url/camera", ['kind' => 'photo', 'guest' => 'Faiz', 'device' => str_repeat($phone, 32), 'key' => str_pad("$phone$n", 24, 'k'), 'tone' => 'mono', 'table' => 't4', 'file' => UploadedFile::fake()->image('x.jpg', 1200, 900), ...$changes]);
     }
 
     /** Fail palsu Laravel mempercayai namanya, jadi jenis fail di sini dikesan daripada isinya seperti muat naik sebenar. */
@@ -128,7 +128,7 @@ class GuestCameraTest extends TestCase
 
     public function test_the_camera_opens_on_the_day_and_late_photos_still_arrive(): void
     {
-        $page = "$this->url/kamera";
+        $page = "$this->url/camera";
         $this->get("$page?m=t4")->assertOk()->assertSee('M4')->assertSee('Buka kamera')->assertCookieMissing(config('session.cookie'));
         $this->get($this->url)->assertSee("$page", false);
 
@@ -147,7 +147,7 @@ class GuestCameraTest extends TestCase
         $this->event->forceFill(['plan' => null])->save();
         $this->get($page)->assertNotFound();
         $this->send(3)->assertNotFound();
-        $this->get($this->url)->assertDontSee('/kamera', false);
+        $this->get($this->url)->assertDontSee('/camera', false);
     }
 
     public function test_guests_see_only_what_the_hosts_allow(): void
@@ -197,21 +197,21 @@ class GuestCameraTest extends TestCase
         $this->send(2, ['kind' => 'voice', 'file' => $this->sound()]);
         $photo = $this->event->media()->orderBy('id')->first();
         $this->actingAs($this->customer, 'customer');
-        $home = "/majlis/{$this->event->id}";
+        $home = "/events/{$this->event->id}";
 
-        foreach (['', '?papar=kegemaran', '?papar=ucapan', '?papar=tersorok', '?papar=karut'] as $tab) {
+        foreach (['', '?show=starred', '?show=greetings', '?show=hidden', '?show=karut'] as $tab) {
             $this->get("$home/album$tab")->assertOk();
         }
-        $this->get("$home/album?papar=ucapan")->assertSee('Tahniah');
+        $this->get("$home/album?show=greetings")->assertSee('Tahniah');
         $this->get($home)->assertOk()->assertSee("$home/album/$photo->id", false);
-        $this->get("$home/album/$photo->id?asal=1&muat=1")->assertOk()->assertDownload(sprintf('%04d-m4-faiz-asal.jpg', $photo->id));
+        $this->get("$home/album/$photo->id?plain=1&download=1")->assertOk()->assertDownload(sprintf('%04d-m4-faiz-asal.jpg', $photo->id));
 
         $this->postJson("$home/album/$photo->id", ['starred' => true])->assertOk()->assertJson(['starred' => true, 'hidden' => false]);
         $this->postJson("$home/album/$photo->id", ['hidden' => true])->assertJson(['starred' => true, 'hidden' => true]);
 
-        foreach (['' => 3, '?isi=asal' => 1, '?isi=kegemaran' => 1] as $what => $files) {
+        foreach (['' => 3, '?only=plain' => 1, '?only=starred' => 1] as $what => $files) {
             $path = tempnam(sys_get_temp_dir(), 'zip');
-            file_put_contents($path, $this->get("$home/album/semua.zip$what")->assertOk()->streamedContent());
+            file_put_contents($path, $this->get("$home/album/all.zip$what")->assertOk()->streamedContent());
             $zip = new ZipArchive;
             $this->assertTrue($zip->open($path, ZipArchive::CHECKCONS));
             $this->assertSame($files, $zip->numFiles);
@@ -228,10 +228,10 @@ class GuestCameraTest extends TestCase
         $this->post("$home/album", [...$settings, 'album_at' => ''])->assertSessionHasErrors('album_at');
         $this->post("$home/album", [...$settings, 'shots' => 9999])->assertSessionHasErrors('shots');
 
-        $this->get("$home/kad-qr")->assertOk()->assertSee('M4')->assertSee('Rakan sekolah');
+        $this->get("$home/qr-cards")->assertOk()->assertSee('M4')->assertSee('Rakan sekolah');
         $this->event->update(['floor' => null]);
-        $this->get("$home/kad-qr?salinan=8")->assertOk();
-        $this->get("$home/cuba-kamera")->assertOk()->assertSee('Ini cubaan');
+        $this->get("$home/qr-cards?copies=8")->assertOk();
+        $this->get("$home/try-camera")->assertOk()->assertSee('Ini cubaan');
     }
 
     public function test_unfinished_and_deleted_files_are_cleaned_up_later(): void
@@ -271,7 +271,7 @@ class GuestCameraTest extends TestCase
         $this->actingAs($this->customer, 'customer');
         $was = ['shots' => 3, 'film_tone' => 'choose', 'album_view' => 'live', 'album_at' => '', 'album_review' => 0];
         $this->event->update(['album_view' => 'private']);
-        $this->post("/majlis/{$this->event->id}/album", [...$was, 'shots' => 20, 'dulu' => json_encode($was)])->assertSessionHasNoErrors();
+        $this->post("/events/{$this->event->id}/album", [...$was, 'shots' => 20, 'dulu' => json_encode($was)])->assertSessionHasNoErrors();
         $this->assertSame([20, 'private'], [$this->event->refresh()->shots, $this->event->album_view]);
     }
 
@@ -280,7 +280,7 @@ class GuestCameraTest extends TestCase
         $this->event->forceFill(['album_days' => 0])->save();
         $this->event->update(['album_view' => 'live']);
 
-        foreach (['', '/kamera', '/album'] as $page) {
+        foreach (['', '/camera', '/album'] as $page) {
             $this->get($this->url.$page)->assertOk();
         }
     }

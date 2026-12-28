@@ -6,10 +6,10 @@ import { useMe, useText } from './lib';
 import type { Shared } from './types';
 import { Avatar, Icon, Logo, Sheet, showToast, Toast } from './ui';
 
-export const urlOf = (module: string) => (module === 'overview' ? '/admin' : `/admin/${module}`);
+export const urlOf = (module: string) => (module === 'overview' ? '/' : `/${module}`);
 
 function useCurrentModule() {
-    const path = usePage<Shared>().url.split('?')[0].split('/')[2];
+    const path = usePage<Shared>().url.split('?')[0].split('/')[1];
 
     return path || 'overview';
 }
@@ -95,7 +95,7 @@ export function LanguageButtons() {
     return (
         <div className="languages" role="group" aria-label={t('common.language')}>
             {Object.entries(locales).map(([code, name]) => (
-                <button key={code} type="button" lang={code} aria-pressed={code === locale} onClick={() => router.post('/admin/language', { locale: code }, { preserveScroll: true, preserveState: true })}>
+                <button key={code} type="button" lang={code} aria-pressed={code === locale} onClick={() => router.post('/language', { locale: code }, { preserveScroll: true, preserveState: true })}>
                     {name}
                 </button>
             ))}
@@ -115,7 +115,7 @@ function Profile({ onClose }: { onClose: () => void }) {
                 <LanguageButtons />
             </div>
             <div className="menu after">
-                <Link href="/admin/account" onClick={onClose}>
+                <Link href="/account" onClick={onClose}>
                     <Icon name="user" />
                     {t('shell.account')}
                 </Link>
@@ -123,7 +123,7 @@ function Profile({ onClose }: { onClose: () => void }) {
                     <Icon name="globe" />
                     {t('shell.view_site')}
                 </a>
-                <button type="button" onClick={() => router.post('/admin/logout')}>
+                <button type="button" onClick={() => router.post('/logout')}>
                     <Icon name="out" />
                     {t('shell.sign_out')}
                 </button>

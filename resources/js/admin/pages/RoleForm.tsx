@@ -59,14 +59,14 @@ export default function RoleForm({ role, editable, grantable, groups, actions, s
         <Page
             title={role ? role.name : t('roles.add')}
             about={role?.locked ? t('roles.locked_about') : editable ? t('roles.add_about') : t('roles.read_only')}
-            back={{ href: '/admin/roles', label: t('modules.roles.name') }}
+            back={{ href: '/roles', label: t('modules.roles.name') }}
         >
             <form
                 style={{ display: 'contents' }}
                 onSubmit={(event) => {
                     event.preventDefault();
-                    if (role) put(`/admin/roles/${role.id}`);
-                    else post('/admin/roles');
+                    if (role) put(`/roles/${role.id}`);
+                    else post('/roles');
                 }}
             >
                 <div className="split">
@@ -162,7 +162,7 @@ export default function RoleForm({ role, editable, grantable, groups, actions, s
                                 {t('common.delete')}
                             </button>
                         )}
-                        <Link className="button" href="/admin/roles">
+                        <Link className="button" href="/roles">
                             {t('common.cancel')}
                         </Link>
                         <button className="button primary" disabled={processing}>
@@ -178,7 +178,7 @@ export default function RoleForm({ role, editable, grantable, groups, actions, s
                     {pageErrors.role && <p className="error">{pageErrors.role}</p>}
                     <div className="row after">
                         {role.staff === 0 && (
-                            <button type="button" className="button danger primary" onClick={() => router.delete(`/admin/roles/${role.id}`)}>
+                            <button type="button" className="button danger primary" onClick={() => router.delete(`/roles/${role.id}`)}>
                                 {t('common.delete')}
                             </button>
                         )}

@@ -60,7 +60,7 @@ class Invitation
      */
     public function fileUrl(Event $event, string $field): string
     {
-        return route('kad.fail', [$event->slug, $field === 'photo' ? 'gambar' : 'qr']).'?v='.substr(md5((string) $event->$field), 0, 8);
+        return route('kad.fail', [$event->slug, $field === 'photo' ? 'photo' : 'qr']).'?v='.substr(md5((string) $event->$field), 0, 8);
     }
 
     /**

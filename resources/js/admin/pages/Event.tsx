@@ -26,9 +26,9 @@ export default function Event(props: Props) {
         <Page
             title={event.name}
             about={about}
-            back={{ href: '/admin/events', label: t('modules.events.name') }}
+            back={{ href: '/events', label: t('modules.events.name') }}
             action={<EventState event={event} />}
-            tabs={<Tabs current={tab} items={(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => ({ key, label: t(`events.tabs.${key}`), href: `/admin/events/${event.id}?tab=${key}`, mark: <Icon name={TABS[key]} /> }))} />}
+            tabs={<Tabs current={tab} items={(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => ({ key, label: t(`events.tabs.${key}`), href: `/events/${event.id}?tab=${key}`, mark: <Icon name={TABS[key]} /> }))} />}
         >
             {props.tab === 'details' && <Details key={event.id} event={event} customer={customer} data={props.data} />}
             {props.tab === 'card' && <CardTab event={event} data={props.data} />}

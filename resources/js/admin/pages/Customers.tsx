@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { inShell, Page } from '../layout';
@@ -8,6 +8,7 @@ import { money, phoneText } from '../sales';
 import type { Contact } from '../sales';
 import { Avatar, Card, Icon, Pager, Search, Sheet, State, Tabs } from '../ui';
 import type { Paged } from '../ui';
+import type { Shared } from '../types';
 
 const TABS = ['all', 'blocked'] as const;
 
@@ -16,7 +17,8 @@ type Props = { tab: (typeof TABS)[number]; query: string; counts: Record<(typeof
 
 function NewSheet({ locales, onClose }: { locales: Record<string, string>; onClose: () => void }) {
     const { t } = useText();
-    const { data, setData, post, processing, errors } = useForm({ name: '', email: '', phone: '', locale: 'ms' });
+    const { site } = usePage<Shared>().props;
+    const { data, setData, post, processing, errors } = useForm({ name: '', email: '', phone: '', locale: site.locale });
 
     return (
         <Sheet title={t('customers.add')} onClose={onClose}>
@@ -24,7 +26,7 @@ function NewSheet({ locales, onClose }: { locales: Record<string, string>; onClo
                 className="fields narrow"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post('/admin/customers');
+                    post('/customers');
                 }}
             >
                 <CustomerFields data={data} locales={locales} errors={errors} onChange={setData} />
@@ -46,15 +48,15 @@ export default function Customers({ tab, query, counts, customers, locales }: Pr
             about={t('modules.customers.about')}
             action={
                 <div className="row fit">
-                    {me.may('special.export') && <a className="button" href={`/admin/customers/export?${params(tab)}`}><Icon name="down" />{t('common.export')}</a>}
+                    {me.may('special.export') && <a className="button" href={`/customers/export?${params(tab)}`}><Icon name="down" />{t('common.export')}</a>}
                     {me.may('customers.add') && <button type="button" className="button primary" onClick={() => setAdding(true)}><Icon name="plus" />{t('customers.add')}</button>}
                 </div>
             }
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`customers.tabs.${key}`), count: counts[key], href: `/admin/customers?${params(key)}` }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`customers.tabs.${key}`), count: counts[key], href: `/customers?${params(key)}` }))} />}
         >
             <Card className="fill" footer={<Pager page={customers} />}>
                 <div className="tools">
-                    <Search key={tab} url="/admin/customers" tab={tab} query={query} label={t('customers.search')} />
+                    <Search key={tab} url="/customers" tab={tab} query={query} label={t('customers.search')} />
                 </div>
                 <div className="list" style={{ '--columns': '1.2fr 1fr 1.4fr 1.5fr 1fr 80px 112px' } as CSSProperties}>
                     <div className="list-head">
@@ -67,7 +69,7 @@ export default function Customers({ tab, query, counts, customers, locales }: Pr
                         <span>{t('common.status')}</span>
                     </div>
                     {customers.rows.map((customer) => (
-                        <Link key={customer.id} className="list-row" href={`/admin/customers/${customer.id}`}>
+                        <Link key={customer.id} className="list-row" href={`/customers/${customer.id}`}>
                             <span className="main"><Avatar name={customer.name} /><span>{customer.name}</span></span>
                             <span className="quiet">{phoneText(customer.phone)}</span>
                             <span className="quiet">{customer.email}</span>

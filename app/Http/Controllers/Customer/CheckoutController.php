@@ -32,9 +32,9 @@ class CheckoutController extends Controller
      */
     public function start(Request $request): RedirectResponse
     {
-        $plan = $request->query('pakej');
+        $plan = $request->query('package');
 
-        return redirect()->to(lroute('kad-digital', in_array($plan, config('site.camera_plans'), true) ? ['pakej' => $plan] : []));
+        return redirect()->to(lroute('kad-digital', in_array($plan, config('site.camera_plans'), true) ? ['package' => $plan] : []));
     }
 
     public function card(Request $request, string $card): View

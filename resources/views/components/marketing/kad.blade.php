@@ -6,7 +6,7 @@
     $first = $samples->first();
 @endphp
 <style>{!! $catalog->css($designs) !!}</style>
-<section id="kad" class="kad" x-data="kad(@js($samples->values()))" data-design="{{ $first['design'] }}" x-bind:data-design="design">
+<section id="card" class="kad" x-data="kad(@js($samples->values()))" data-design="{{ $first['design'] }}" x-bind:data-design="design">
     <div class="kad-motif" aria-hidden="true"></div>
     <div class="petals" data-shape="petal" data-hidup aria-hidden="true">@for ($i = 0; $i < 12; $i++)<i style="--n:{{ $i }};left:{{ ($i * 37 + 5) % 100 }}%"></i>@endfor</div>
     <div class="wrap kad-grid">

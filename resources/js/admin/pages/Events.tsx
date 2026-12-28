@@ -21,16 +21,16 @@ export default function Events({ tab, query, counts, events }: Props) {
             title={t('modules.events.name')}
             about={t('modules.events.about')}
             action={me.may('events.add') && (
-                <Link className="button primary" href="/admin/events/create">
+                <Link className="button primary" href="/events/create">
                     <Icon name="plus" />
                     {t('events.add')}
                 </Link>
             )}
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`events.lists.${key}`), count: counts[key], href: `/admin/events?${new URLSearchParams({ tab: key, ...(query ? { q: query } : {}) })}` }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`events.lists.${key}`), count: counts[key], href: `/events?${new URLSearchParams({ tab: key, ...(query ? { q: query } : {}) })}` }))} />}
         >
             <Card className="fill" footer={<Pager page={events} />}>
                 <div className="tools">
-                    <Search key={tab} url="/admin/events" tab={tab} query={query} label={t('events.search')} />
+                    <Search key={tab} url="/events" tab={tab} query={query} label={t('events.search')} />
                 </div>
                 <div className="list" style={{ '--columns': '1.5fr 1fr 112px 1.4fr 1.1fr 130px 124px' } as CSSProperties}>
                     <div className="list-head">
@@ -43,7 +43,7 @@ export default function Events({ tab, query, counts, events }: Props) {
                         <span>{t('common.status')}</span>
                     </div>
                     {events.rows.map((event) => (
-                        <Link key={event.id} className="list-row" href={`/admin/events/${event.id}`}>
+                        <Link key={event.id} className="list-row" href={`/events/${event.id}`}>
                             <span className="main">
                                 {event.thumb ? <img className="thumb" src={event.thumb} alt="" /> : <Chip icon={moodIcon(event.mood)} />}
                                 <span className="twin"><b>{event.name}</b><small>{event.customer}</small></span>

@@ -24,6 +24,6 @@ class LandingController extends Controller
 
     public function upcoming(string $page): Response
     {
-        return response()->view('marketing.upcoming', ['title' => __(config("site.upcoming.$page"))]);
+        return response()->view('marketing.upcoming', ['title' => __(config("site.upcoming.$page.1"))]);
     }
 }

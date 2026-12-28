@@ -26,7 +26,7 @@ class CardPageController extends Controller
 {
     use FindsCards;
 
-    private const FILES = ['gambar' => 'photo', 'qr' => 'gift_qr'];
+    private const FILES = ['photo' => 'photo', 'qr' => 'gift_qr'];
 
     public function __construct(private readonly Invitation $invitation) {}
 
@@ -35,11 +35,11 @@ class CardPageController extends Controller
         $event = $this->find($slug);
         $rsvp = $token ? $this->invited($event, $token) : null;
 
-        if (! $request->has('dijawab')) {
+        if (! $request->has('replied')) {
             $event->newQuery()->whereKey($event->id)->toBase()->increment('views');
         }
 
-        return $this->page($event, $rsvp, answered: $request->boolean('dijawab'));
+        return $this->page($event, $rsvp, answered: $request->boolean('replied'));
     }
 
     public function reply(Request $request, string $slug, ?string $token = null): Response|RedirectResponse
@@ -103,7 +103,7 @@ class CardPageController extends Controller
             Cache::put($key, $rsvp->token, now()->addDay());
         }
 
-        return redirect()->to($rsvp->url().'?dijawab=1#rsvp', 303);
+        return redirect()->to($rsvp->url().'?replied=1#rsvp', 303);
     }
 
     /**

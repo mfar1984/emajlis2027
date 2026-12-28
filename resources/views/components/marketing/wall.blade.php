@@ -1,4 +1,4 @@
-<article id="skrin-dewan" data-rise class="tile lift bg-cocoa text-white md:col-span-6 lg:col-span-7">
+<article id="hall-screen" data-rise class="tile lift bg-cocoa text-white md:col-span-6 lg:col-span-7">
     <x-marketing.tile-text name="wall" class="text-white/80" />
     <div class="wall" data-play aria-hidden="true">
         <div class="wall-screen">

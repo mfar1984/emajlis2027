@@ -21,11 +21,14 @@ return [
     'maintenance' => false,
     'hidden_locales' => [],
 
-    // Kod => [awalan URL, atribut lang, label suis bahasa]
+    // Bahasa asal laman hadapan dan akaun baharu. Halamannya tiada awalan, contohnya /login. Boleh ditukar dalam panel admin, Settings.
+    'default_locale' => 'en',
+
+    // Kod => [atribut lang, label suis bahasa]. Kod ini juga awalan alamat bagi bahasa selain bahasa asal, contohnya /ms/login.
     'locales' => [
-        'ms' => ['prefix' => '', 'html' => 'ms', 'label' => 'BM', 'name' => 'Bahasa Melayu', 'og' => 'ms_MY'],
-        'en' => ['prefix' => 'en', 'html' => 'en', 'label' => 'EN', 'name' => 'English', 'og' => 'en_US'],
-        'zh' => ['prefix' => 'zh', 'html' => 'zh-Hans', 'label' => '中文', 'name' => '中文', 'og' => 'zh_CN'],
+        'ms' => ['html' => 'ms', 'label' => 'BM', 'name' => 'Bahasa Melayu', 'og' => 'ms_MY'],
+        'en' => ['html' => 'en', 'label' => 'EN', 'name' => 'English', 'og' => 'en_US'],
+        'zh' => ['html' => 'zh-Hans', 'label' => '中文', 'name' => '中文', 'og' => 'zh_CN'],
     ],
 
     // Jenis majlis di hero. Warnanya mengubah latar, kad dan taburan hero. Butang laman kekal terracotta.
@@ -50,9 +53,9 @@ return [
 
     // Dropdown Ciri: peringkat majlis => gambar dan [teks => sauh di laman utama, ikon]
     'menu_features' => [
-        'before' => ['image' => 'cincin', 'items' => ['rsvp' => ['kad', 'M3 5h14v10H3zM3 5l7 6 7-6'], 'map' => ['kad', 'M10 18s6-5.2 6-10A6 6 0 0 0 4 8c0 4.8 6 10 6 10zM10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z'], 'table' => ['cara', 'M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2h-2zM15 15h2v2h-2z']]],
-        'during' => ['image' => 'merenjis', 'items' => ['camera' => ['demo', 'M3 6.5h3L7.5 4h5L14 6.5h3V16H3zM10 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'], 'voice' => ['suara', 'M10 3a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-5 0v-4A2.5 2.5 0 0 1 10 3zM4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v3'], 'gift' => ['salam-kaut', 'M3 8h14v9H3zM2 5h16v3H2zM10 5v12M10 5C8 1 4 3 6 5M10 5c2-4 6-2 4 0'], 'wall' => ['skrin-dewan', 'M2.5 4h15v10h-15zM7 17h6M10 14v3']]],
-        'after' => ['image' => 'akad', 'items' => ['album' => ['album', 'M3 3h14v14H3zM3 13l4-4 4 4 2.5-2.5L17 14M13 7.5h.01'], 'zip' => ['cara', 'M10 3v10M6 9l4 4 4-4M3 17h14']]],
+        'before' => ['image' => 'cincin', 'items' => ['rsvp' => ['card', 'M3 5h14v10H3zM3 5l7 6 7-6'], 'map' => ['card', 'M10 18s6-5.2 6-10A6 6 0 0 0 4 8c0 4.8 6 10 6 10zM10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z'], 'table' => ['how', 'M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2h-2zM15 15h2v2h-2z']]],
+        'during' => ['image' => 'merenjis', 'items' => ['camera' => ['demo', 'M3 6.5h3L7.5 4h5L14 6.5h3V16H3zM10 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'], 'voice' => ['voices', 'M10 3a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-5 0v-4A2.5 2.5 0 0 1 10 3zM4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v3'], 'gift' => ['gift', 'M3 8h14v9H3zM2 5h16v3H2zM10 5v12M10 5C8 1 4 3 6 5M10 5c2-4 6-2 4 0'], 'wall' => ['hall-screen', 'M2.5 4h15v10h-15zM7 17h6M10 14v3']]],
+        'after' => ['image' => 'akad', 'items' => ['album' => ['album', 'M3 3h14v14H3zM3 13l4-4 4 4 2.5-2.5L17 14M13 7.5h.01'], 'zip' => ['how', 'M10 3v10M6 9l4 4 4-4M3 17h14']]],
     ],
 
     // Contoh kad digital. Nama dan tempat ialah contoh; teksnya di lang/*.json (kad.<majlis>.*).
@@ -74,15 +77,15 @@ return [
     // Pakej kamera yang boleh ditambah pada kad. Kad jadi percuma apabila salah satu diambil.
     'camera_plans' => ['basic', 'double'],
 
-    // Laluan blueprint yang belum dibina. Buang daripada senarai apabila halamannya siap.
+    // Halaman yang belum dibina: nama laluan => [alamat, tajuk]. Buang daripada senarai apabila halamannya siap.
     'upcoming' => [
-        'korporat' => 'nav.corporate',
-        'rakan-niaga' => 'footer.partner',
-        'semak-tempahan' => 'footer.lookup',
-        'terma-syarat' => 'footer.terms',
-        'polisi-privasi' => 'footer.privacy',
-        'polisi-bayaran-balik' => 'footer.refund',
-        'hubungi' => 'footer.contact',
+        'korporat' => ['corporate', 'nav.corporate'],
+        'rakan-niaga' => ['partners', 'footer.partner'],
+        'semak-tempahan' => ['find-order', 'footer.lookup'],
+        'terma-syarat' => ['terms', 'footer.terms'],
+        'polisi-privasi' => ['privacy', 'footer.privacy'],
+        'polisi-bayaran-balik' => ['refunds', 'footer.refund'],
+        'hubungi' => ['contact', 'footer.contact'],
     ],
 
     // Harga dalam RM. Isi 'was' hanya jika harga itu pernah benar-benar dikenakan. 'days' ialah tempoh galeri

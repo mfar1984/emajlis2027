@@ -4,7 +4,7 @@
     use App\Notifications\Receipt;
 
     $locale = app()->getLocale();
-    $state = $order->status === Order::PENDING && $payment && request()->boolean('kembali') ? 'checking' : $order->status;
+    $state = $order->status === Order::PENDING && $payment && request()->boolean('back') ? 'checking' : $order->status;
     $date = $order->event->starts_at?->setTimezone(config('admin.timezone'))->locale($locale);
 @endphp
 <x-layouts.marketing :title="__('receipt.title', ['number' => $order->number])" :index="false">
@@ -14,7 +14,7 @@
             <h1 class="t-2 mt-1 mb-3">{{ $order->event->name }}</h1>
             <p class="text-muted">{{ __("occasions.{$order->event->type}") }}@if ($date), {{ $date->isoFormat('LL') }}@endif</p>
             <p class="mt-6 rounded-2xl bg-cream p-4 font-semibold" role="status">{{ __("receipt.state.$state") }}</p>
-            @if (request()->boolean('ralat'))
+            @if (request()->boolean('error'))
                 <p class="mt-3 text-terra-deep" role="alert">{{ __('receipt.error') }}</p>
             @elseif ($order->status === Order::PENDING && $payment?->detail)
                 <p class="mt-3 text-terra-deep">{{ __('receipt.failed') }}</p>

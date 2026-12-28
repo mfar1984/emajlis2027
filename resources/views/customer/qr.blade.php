@@ -7,7 +7,7 @@
         </div>
         @if ($tables->isEmpty())
             <div class="d-row d-noprint d-qrset">
-                <form method="get" class="d-row"><label class="d-f">{{ __('qr.copies') }}<select name="salinan" onchange="this.form.submit()">@foreach ([4, 8, 20, 40, 80, 120, 200] as $n)<option @selected(count($cards) === $n)>{{ $n }}</option>@endforeach</select></label></form>
+                <form method="get" class="d-row"><label class="d-f">{{ __('qr.copies') }}<select name="copies" onchange="this.form.submit()">@foreach ([4, 8, 20, 40, 80, 120, 200] as $n)<option @selected(count($cards) === $n)>{{ $n }}</option>@endforeach</select></label></form>
                 <a class="d-lk" href="{{ lroute('urus.meja', ['event' => $event]) }}">{{ __('qr.seats') }}</a>
             </div>
         @endif

@@ -46,8 +46,8 @@ class ChipSimulator extends Chip
             'reference' => $order->number,
             'purchase' => ['total' => $order->total, 'currency' => 'MYR'],
             'checkout_url' => lroute('bayaran-ujian', ['id' => $id], $order->customer->preferredLocale()),
-            'success_redirect' => $order->url().'?kembali=1',
-            'failure_redirect' => $order->url().'?kembali=1',
+            'success_redirect' => $order->url().'?back=1',
+            'failure_redirect' => $order->url().'?back=1',
             'cancel_redirect' => $order->url(),
         ]);
     }

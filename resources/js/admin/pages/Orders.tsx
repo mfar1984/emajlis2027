@@ -22,24 +22,24 @@ export default function Orders({ tab, query, counts, orders }: Props) {
             action={
                 <div className="row fit">
                     {me.may('special.export') && (
-                        <a className="button" href={`/admin/orders/export?${params(tab)}`}>
+                        <a className="button" href={`/orders/export?${params(tab)}`}>
                             <Icon name="down" />
                             {t('common.export')}
                         </a>
                     )}
                     {me.may('orders.add') && (
-                        <Link className="button primary" href="/admin/orders/create">
+                        <Link className="button primary" href="/orders/create">
                             <Icon name="plus" />
                             {t('orders.add')}
                         </Link>
                     )}
                 </div>
             }
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`orders.tabs.${key}`), count: counts[key], href: `/admin/orders?${params(key)}` }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`orders.tabs.${key}`), count: counts[key], href: `/orders?${params(key)}` }))} />}
         >
             <Card className="fill" footer={<Pager page={orders} />}>
                 <div className="tools">
-                    <Search key={tab} url="/admin/orders" tab={tab} query={query} label={t('orders.search')} />
+                    <Search key={tab} url="/orders" tab={tab} query={query} label={t('orders.search')} />
                 </div>
                 <OrderList orders={orders.rows} empty={t(query ? 'common.no_match' : 'orders.none')} />
             </Card>

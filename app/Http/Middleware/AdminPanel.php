@@ -21,7 +21,7 @@ class AdminPanel extends Middleware
 
         return [
             ...parent::share($request),
-            'site' => ['name' => config('site.name'), 'url' => url('/')],
+            'site' => ['name' => config('site.name'), 'url' => config('app.url'), 'locale' => config('site.default_locale')],
             'locale' => $locale,
             'locales' => config('admin.locales'),
             'timezone' => config('admin.timezone'),

@@ -38,18 +38,18 @@
             </div>
         @endunless
 
-        @if ($any || $counts['ucapan'])
+        @if ($any || $counts['greetings'])
             <nav class="d-chips {{ $any ? '' : 'd-mt' }}" aria-label="{{ __('urus.tab.urus.album') }}">
-                @foreach ($counts as $name => $n)<a href="{{ lroute('urus.album', ['event' => $event, ...$name === 'gambar' ? [] : ['papar' => $name]]) }}" @if ($tab === $name) aria-current="page" @endif>{{ __("album.tab.$name") }} <span>{{ $n }}</span></a>@endforeach
+                @foreach ($counts as $name => $n)<a href="{{ lroute('urus.album', ['event' => $event, ...$name === 'photos' ? [] : ['show' => $name]]) }}" @if ($tab === $name) aria-current="page" @endif>{{ __("album.tab.$name") }} <span>{{ $n }}</span></a>@endforeach
             </nav>
-            @if ($event->album_review && $tab === 'gambar' && $counts['tersorok'])<p class="d-ban"><span>{{ __('album.review.waiting', ['n' => $counts['tersorok']]) }}</span><a class="d-btn" href="{{ lroute('urus.album', ['event' => $event, 'papar' => 'tersorok']) }}">{{ __('album.review.open') }}</a></p>@endif
+            @if ($event->album_review && $tab === 'photos' && $counts['hidden'])<p class="d-ban"><span>{{ __('album.review.waiting', ['n' => $counts['hidden']]) }}</span><a class="d-btn" href="{{ lroute('urus.album', ['event' => $event, 'show' => 'hidden']) }}">{{ __('album.review.open') }}</a></p>@endif
         @endif
 
         @if ($shots?->isNotEmpty())
             <div class="d-shots">
                 @foreach ($shots as $shot)
                     <button type="button" x-show="of({{ $shot->id }})" x-bind:data-hidden="of({{ $shot->id }})?.hidden" x-on:click="open({{ $shot->id }})" aria-label="{{ __('album.by', ['name' => $shot->guest ?? '']) }}">
-                        @if ($shot->kind === 'photo')<img src="{{ $file($shot, '?kecil=1') }}" alt="" loading="lazy">@else<span class="d-nopic"><x-customer.icon :name="$shot->kind === 'voice' ? 'mic' : 'play'" /></span>@endif
+                        @if ($shot->kind === 'photo')<img src="{{ $file($shot, '?small=1') }}" alt="" loading="lazy">@else<span class="d-nopic"><x-customer.icon :name="$shot->kind === 'voice' ? 'mic' : 'play'" /></span>@endif
                         @if ($shot->table_label)<i>{{ $shot->table_label }}</i>@endif
                         <x-customer.icon name="heart" x-show="of({{ $shot->id }})?.starred" :x-cloak="! $shot->starred_at" />
                     </button>
@@ -60,7 +60,7 @@
             <p class="d-nil">{{ __("album.empty.$tab") }}</p>
         @endif
 
-        @if ($tab === 'ucapan')
+        @if ($tab === 'greetings')
             <div class="d-pair">
                 <section class="d-box">
                     <h2 class="d-h2">{{ __('album.voices') }}</h2>
@@ -95,8 +95,8 @@
                 <button type="button" class="d-ib d-close" x-on:click="$refs.muat.close()" aria-label="{{ __('urus.close') }}"><x-customer.icon name="x" /></button>
                 <h2 id="tajuk-muat">{{ __('album.download') }}</h2>
                 <p class="d-mu">{{ __('album.download.about') }}</p>
-                @foreach (['semua' => null, 'asal' => 'asal', ...$counts['kegemaran'] ? ['kegemaran' => 'kegemaran'] : []] as $name => $what)
-                    <a class="d-li" href="{{ lroute('urus.album.zip', ['event' => $event, ...$what ? ['isi' => $what] : []]) }}"><x-customer.icon name="down" /><span><b>{{ __("album.zip.$name") }}</b><small>{{ __("album.zip.$name.about") }}</small></span></a>
+                @foreach (['semua' => null, 'asal' => 'plain', ...$counts['starred'] ? ['kegemaran' => 'starred'] : []] as $name => $what)
+                    <a class="d-li" href="{{ lroute('urus.album.zip', ['event' => $event, ...$what ? ['only' => $what] : []]) }}"><x-customer.icon name="down" /><span><b>{{ __("album.zip.$name") }}</b><small>{{ __("album.zip.$name.about") }}</small></span></a>
                 @endforeach
             </dialog>
             <dialog class="km-big" x-ref="papar" x-on:keydown="key" aria-label="{{ __('kamera.see') }}">
@@ -110,8 +110,8 @@
                         <button type="button" x-on:click="go(at - 1)" aria-label="{{ __('album.previous') }}"><x-customer.icon name="back" /></button>
                         <button type="button" x-bind:aria-pressed="now?.starred" x-on:click="mark('starred')"><x-customer.icon name="heart" />{{ __('album.star') }}</button>
                         <button type="button" x-on:click="mark('hidden')"><x-customer.icon name="eye" /><span x-text="now?.hidden ? @js(__('album.show')) : @js(__('album.hide'))"></span></button>
-                        <a x-bind:href="`${now?.url}?muat=1`"><x-customer.icon name="down" />{{ __('album.save') }}</a>
-                        <a x-show="now?.original" x-bind:href="`${now?.url}?muat=1&asal=1`"><x-customer.icon name="down" />{{ __('tone.plain') }}</a>
+                        <a x-bind:href="`${now?.url}?download=1`"><x-customer.icon name="down" />{{ __('album.save') }}</a>
+                        <a x-show="now?.original" x-bind:href="`${now?.url}?download=1&plain=1`"><x-customer.icon name="down" />{{ __('tone.plain') }}</a>
                         <button type="button" x-on:click="remove()" x-bind:class="sure && 'km-warn'"><x-customer.icon name="bin" /><span x-text="sure ? @js(__('album.sure')) : @js(__('album.delete'))"></span></button>
                         <button type="button" x-on:click="go(at + 1)" aria-label="{{ __('album.next') }}"><x-customer.icon name="go" /></button>
                     </div>

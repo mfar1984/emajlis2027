@@ -21,7 +21,7 @@ function Defaults({ values, children }: { values: Partial<FloorDefaults>; childr
             className="stack"
             onSubmit={(event) => {
                 event.preventDefault();
-                put('/admin/halls/defaults', { preserveScroll: true });
+                put('/halls/defaults', { preserveScroll: true });
             }}
         >
             {children(data, (changes) => setData((current) => ({ ...current, ...changes })), !mayEdit, errors as Record<string, string>)}
@@ -44,35 +44,35 @@ export default function Halls({ tab, plans, floor, markers }: Props) {
             title={t('modules.halls.name')}
             about={t('modules.halls.about')}
             action={me.may('halls.add') && tab === 'layouts' && (
-                <Link className="button primary" href="/admin/halls/create">
+                <Link className="button primary" href="/halls/create">
                     <Icon name="plus" />
                     {t('halls.add')}
                 </Link>
             )}
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`halls.tabs.${key}`), href: `/admin/halls?tab=${key}`, count: key === 'layouts' ? plans.length : undefined }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`halls.tabs.${key}`), href: `/halls?tab=${key}`, count: key === 'layouts' ? plans.length : undefined }))} />}
         >
             {tab === 'layouts' && (
                 <div className="plans">
                     {plans.map((plan) => (
                         <Card key={plan.id} className="hall">
-                            <Link href={`/admin/halls/${plan.id}`}>
+                            <Link href={`/halls/${plan.id}`}>
                                 <FloorSketch items={plan.items} />
                             </Link>
                             <div className="box">
                                 <div className="line">
-                                    <h2><Link href={`/admin/halls/${plan.id}`}>{plan.name}</Link></h2>
+                                    <h2><Link href={`/halls/${plan.id}`}>{plan.name}</Link></h2>
                                     <State kind={plan.published ? 'ok' : 'off'}>{t(plan.published ? 'halls.published' : 'halls.draft')}</State>
                                 </div>
                                 <small>{t('halls.summary', { tables: plan.tables, seats: plan.seats })}</small>
                                 <div className="row" style={{ marginTop: 14 }}>
                                     {me.may('halls.edit') && (
-                                        <Link className="button" href={`/admin/halls/${plan.id}`}>
+                                        <Link className="button" href={`/halls/${plan.id}`}>
                                             <Icon name="pen" />
                                             {t('actions.edit')}
                                         </Link>
                                     )}
                                     {me.may('halls.add') && (
-                                        <Link className="button" href={`/admin/halls/create?from=${plan.id}`}>
+                                        <Link className="button" href={`/halls/create?from=${plan.id}`}>
                                             <Icon name="copy" />
                                             {t('halls.copy')}
                                         </Link>

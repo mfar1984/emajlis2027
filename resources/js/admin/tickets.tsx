@@ -21,7 +21,7 @@ export function TicketLines({ tickets }: { tickets: TicketRow[] }) {
     return (
         <div className="lines">
             {tickets.map((ticket) => (
-                <Link key={ticket.id} href={`/admin/tickets/${ticket.id}`}>
+                <Link key={ticket.id} href={`/tickets/${ticket.id}`}>
                     <Chip icon={ticket.kind === 'corporate' ? 'build' : 'tick'} />
                     <span className="words"><b>{ticket.subject}</b><small>{ticket.number}, {when(ticket.at)}</small></span>
                     <TicketState status={ticket.status} />

@@ -90,7 +90,7 @@ function SongForm({ song, categories, licences, onClose }: { song: Song | null; 
                 className="fields"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post(song ? `/admin/songs/${song.id}` : '/admin/songs', { preserveScroll: true, onSuccess: onClose });
+                    post(song ? `/songs/${song.id}` : '/songs', { preserveScroll: true, onSuccess: onClose });
                 }}
             >
                 <Field label={t('songs.audio')} type="file" className="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" required={!song} hint={song ? t('songs.audio_keep') : t('songs.audio_hint')} error={unreadable ? t('songs.unreadable') : (errors.audio ?? errors.seconds)} onChange={(event) => choose(event.target.files?.[0] ?? null)} />
@@ -112,7 +112,7 @@ function SongForm({ song, categories, licences, onClose }: { song: Song | null; 
             {song && me.may('songs.delete') && (
                 <>
                     <hr />
-                    <Remove url={`/admin/songs/${song.id}`} name={song.title} onDone={onClose} />
+                    <Remove url={`/songs/${song.id}`} name={song.title} onDone={onClose} />
                 </>
             )}
         </Sheet>
@@ -130,8 +130,8 @@ function CategoryForm({ category, locales, onClose }: { category: Category | nul
                 className="fields"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    if (category) put(`/admin/songs/categories/${category.id}`, { onSuccess: onClose });
-                    else post('/admin/songs/categories', { onSuccess: onClose });
+                    if (category) put(`/songs/categories/${category.id}`, { onSuccess: onClose });
+                    else post('/songs/categories', { onSuccess: onClose });
                 }}
             >
                 {Object.entries(locales).map(([code, name]) => (
@@ -144,7 +144,7 @@ function CategoryForm({ category, locales, onClose }: { category: Category | nul
             {category && me.may('songs.delete') && (
                 <>
                     <hr />
-                    <Remove url={`/admin/songs/categories/${category.id}`} name={category.name} onDone={onClose} />
+                    <Remove url={`/songs/categories/${category.id}`} name={category.name} onDone={onClose} />
                 </>
             )}
         </Sheet>
@@ -162,8 +162,8 @@ function LicenceForm({ licence, onClose }: { licence: Licence | null; onClose: (
                 className="fields"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    if (licence) put(`/admin/songs/licences/${licence.id}`, { onSuccess: onClose });
-                    else post('/admin/songs/licences', { onSuccess: onClose });
+                    if (licence) put(`/songs/licences/${licence.id}`, { onSuccess: onClose });
+                    else post('/songs/licences', { onSuccess: onClose });
                 }}
             >
                 <Field label={t('songs.name')} required maxLength={120} placeholder={t('songs.name_example')} value={data.name} error={errors.name} onChange={(event) => setData('name', event.target.value)} />
@@ -177,7 +177,7 @@ function LicenceForm({ licence, onClose }: { licence: Licence | null; onClose: (
             {licence && me.may('songs.delete') && (
                 <>
                     <hr />
-                    <Remove url={`/admin/songs/licences/${licence.id}`} name={licence.name} onDone={onClose} />
+                    <Remove url={`/songs/licences/${licence.id}`} name={licence.name} onDone={onClose} />
                 </>
             )}
         </Sheet>
@@ -231,7 +231,7 @@ export default function Songs({ tab, counts, songs, categories, licences, locale
                     {t(ADD[tab])}
                 </button>
             )}
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`songs.tabs.${key}`), href: `/admin/songs?tab=${key}`, count: counts[key] }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`songs.tabs.${key}`), href: `/songs?tab=${key}`, count: counts[key] }))} />}
         >
             <audio ref={player} onEnded={() => setPlaying(null)} />
             <Card className="fill">

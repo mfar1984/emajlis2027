@@ -65,7 +65,7 @@ class LandingPageTest extends TestCase
 
     public function test_pages_not_built_yet_are_not_indexed(): void
     {
-        foreach (array_keys(config('site.upcoming')) as $page) {
+        foreach (array_column(config('site.upcoming'), 0) as $page) {
             $this->get("/$page")->assertOk()->assertSee('name="robots" content="noindex"', false);
         }
     }

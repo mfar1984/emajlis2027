@@ -93,7 +93,7 @@ export default (setup) => {
         async init() {
             if (! setup.open && setup.preview) return;
             const hash = new URLSearchParams(location.hash.slice(1));
-            this.name = remember.get(`${slug}:nama`) ?? (hash.get('nama') ?? '').slice(0, 80);
+            this.name = remember.get(`${slug}:nama`) ?? (hash.get('name') ?? '').slice(0, 80);
             const tone = remember.get(`${slug}:tona`);
             if (setup.tones.includes(tone)) this.tone = tone;
 

@@ -21,13 +21,13 @@ class TicketController extends Controller
 {
     public function create(Request $request): Response
     {
-        return $this->form(['kind' => $request->query('untuk') === 'korporat' ? Ticket::CORPORATE : Ticket::SUPPORT], new MessageBag, $request->boolean('dihantar'));
+        return $this->form(['kind' => $request->query('for') === 'corporate' ? Ticket::CORPORATE : Ticket::SUPPORT], new MessageBag, $request->boolean('sent'));
     }
 
     public function store(Request $request): Response|RedirectResponse
     {
         $input = $request->only(['kind', 'name', 'email', 'phone', 'subject', 'body']);
-        $done = redirect()->to(lroute('tiket').'?dihantar=1', 303);
+        $done = redirect()->to(lroute('tiket').'?sent=1', 303);
 
         // Medan tersembunyi: orang tidak nampak, robot mengisinya.
         if ($request->filled('laman')) {
@@ -63,7 +63,7 @@ class TicketController extends Controller
 
     public function show(Request $request, string $token): Response
     {
-        return $this->thread($this->find($token), new MessageBag, sent: $request->boolean('dihantar'));
+        return $this->thread($this->find($token), new MessageBag, sent: $request->boolean('sent'));
     }
 
     public function reply(Request $request, string $token): Response|RedirectResponse
@@ -81,7 +81,7 @@ class TicketController extends Controller
             $ticket->receive($body);
         }
 
-        return redirect()->to(lroute('tiket.papar', ['token' => $token]).'?dihantar=1#akhir', 303);
+        return redirect()->to(lroute('tiket.papar', ['token' => $token]).'?sent=1#latest', 303);
     }
 
     private function find(string $token): Ticket

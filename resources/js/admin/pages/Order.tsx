@@ -28,7 +28,7 @@ function PaySheet({ order, methods, onClose }: { order: Props['order']; methods:
             <p>{t('orders.record_about', { total: money(order.total) })}</p>
             <form className="fields" onSubmit={(event) => {
                 event.preventDefault();
-                post(`/admin/orders/${order.id}/pay`, { preserveScroll: true, onSuccess: onClose });
+                post(`/orders/${order.id}/pay`, { preserveScroll: true, onSuccess: onClose });
             }}>
                 <Select label={t('transactions.method')} value={data.method} error={errors.method} onChange={(value) => setData('method', value)}>
                     {methods.map((method) => <option key={method} value={method}>{t(`transactions.methods.${method}`)}</option>)}
@@ -51,7 +51,7 @@ function RefundSheet({ payment, onClose }: { payment: Refundable; onClose: () =>
             <p>{t(payment.provider === 'chip' ? 'orders.refund_chip' : 'orders.refund_manual', { max: money(payment.refundable) })}</p>
             <form className="fields" onSubmit={(event) => {
                 event.preventDefault();
-                post(`/admin/orders/payments/${payment.id}/refund`, { preserveScroll: true, onSuccess: onClose });
+                post(`/orders/payments/${payment.id}/refund`, { preserveScroll: true, onSuccess: onClose });
             }}>
                 <Field label={t('orders.refund_amount')} type="number" step="0.01" min="0.01" max={payment.refundable / 100} required value={data.amount} error={errors.amount} onChange={(event) => setData('amount', event.target.value)} />
                 <Field label={t('transactions.reason')} required maxLength={160} value={data.reason} error={errors.reason} onChange={(event) => setData('reason', event.target.value)} />
@@ -71,7 +71,7 @@ function Note({ id, note }: { id: number; note: string | null }) {
     return (
         <form onSubmit={(event) => {
             event.preventDefault();
-            put(`/admin/orders/${id}/note`, { preserveScroll: true, preserveState: 'errors' });
+            put(`/orders/${id}/note`, { preserveScroll: true, preserveState: 'errors' });
         }}>
             <TextArea label={t('orders.note')} value={data.note} disabled={!mayEdit} error={errors.note} onChange={(value) => setData('note', value)} />
             {isDirty && <button className="button after-field" disabled={processing}>{t('common.save')}</button>}
@@ -87,7 +87,7 @@ export default function Order({ order, customer, event, payments, chip, mail, me
     const { errors } = usePage().props;
     const [sheet, setSheet] = useState<'pay' | 'cancel' | Refundable | null>(null);
     const mayEdit = me.may('orders.edit');
-    const post = (path: string) => router.post(`/admin/orders/${path}`, {}, { preserveScroll: true });
+    const post = (path: string) => router.post(`/orders/${path}`, {}, { preserveScroll: true });
     const received = payments.filter((payment) => !payment.isRefund && payment.status === 'done').reduce((sum, payment) => sum + payment.amount, 0);
     const linked = (module: string, href: string, children: ReactNode) => (me.may(`${module}.view`) ? <Link href={href}>{children}<Icon name="go" /></Link> : <div>{children}</div>);
 
@@ -95,7 +95,7 @@ export default function Order({ order, customer, event, payments, chip, mail, me
         <Page
             title={order.number}
             about={t('orders.created', { time: when(order.at), by: order.staff ?? t('orders.website') })}
-            back={{ href: '/admin/orders', label: t('modules.orders.name') }}
+            back={{ href: '/orders', label: t('modules.orders.name') }}
             action={<OrderState status={order.status} />}
         >
             {errors.order && <p className="alert" role="alert"><Icon name="alert" />{errors.order}</p>}
@@ -176,13 +176,13 @@ export default function Order({ order, customer, event, payments, chip, mail, me
 
                     <Card title={t('orders.for')} icon="ring">
                         <div className="lines">
-                            {linked('customers', `/admin/customers/${customer.id}`, (
+                            {linked('customers', `/customers/${customer.id}`, (
                                 <>
                                     <Avatar name={customer.name} />
                                     <span className="words"><b>{customer.name}</b><small>{[phoneText(customer.phone), customer.email].filter(Boolean).join(', ')}</small></span>
                                 </>
                             ))}
-                            {linked('events', `/admin/events/${event.id}`, (
+                            {linked('events', `/events/${event.id}`, (
                                 <>
                                     {event.thumb ? <img className="thumb" src={event.thumb} alt="" /> : <Chip icon={moodIcon(event.mood)} />}
                                     <span className="words"><b>{event.name}</b><small>{event.type}, {event.at ? format(event.at, { day: 'numeric', month: 'long', year: 'numeric' }) : t('orders.no_date')}</small></span>
@@ -192,7 +192,7 @@ export default function Order({ order, customer, event, payments, chip, mail, me
                         {order.eventsLeft > 0 && (
                             <div className="box divided">
                                 <p className="note" style={{ margin: '0 0 12px' }}>{t('orders.events_left', { n: order.eventsLeft })}</p>
-                                {me.may('events.add') && <Link className="button" href={`/admin/events/create?order=${order.id}`}><Icon name="plus" />{t('orders.use_left')}</Link>}
+                                {me.may('events.add') && <Link className="button" href={`/events/create?order=${order.id}`}><Icon name="plus" />{t('orders.use_left')}</Link>}
                             </div>
                         )}
                     </Card>
@@ -220,7 +220,7 @@ export default function Order({ order, customer, event, payments, chip, mail, me
                 <Sheet title={t('orders.cancel')} onClose={() => setSheet(null)}>
                     <p>{t('orders.cancel_confirm', { number: order.number })}</p>
                     <div className="row after">
-                        <button type="button" className="button danger primary" onClick={() => router.post(`/admin/orders/${order.id}/cancel`, {}, { preserveScroll: true, onFinish: () => setSheet(null) })}>{t('orders.cancel')}</button>
+                        <button type="button" className="button danger primary" onClick={() => router.post(`/orders/${order.id}/cancel`, {}, { preserveScroll: true, onFinish: () => setSheet(null) })}>{t('orders.cancel')}</button>
                         <button type="button" className="button" onClick={() => setSheet(null)}>{t('common.back')}</button>
                     </div>
                 </Sheet>
