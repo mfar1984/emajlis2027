@@ -13,6 +13,7 @@ use App\Support\Album;
 use App\Support\AlbumLife;
 use App\Support\Audit;
 use App\Support\CardCatalog;
+use App\Support\EventForm;
 use App\Support\People;
 use App\Support\Seating;
 use Carbon\CarbonImmutable;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -32,7 +34,11 @@ class EventController extends Controller
 
     private const TABS = ['details', 'card', 'rsvp', 'album', 'seating', 'payment'];
 
-    private const FIELDS = ['name', 'type', 'starts_at', 'venue', 'guest_limit'];
+    private const FIELDS = ['name', 'type', 'starts_at', 'venue', 'guest_limit', 'open_max'];
+
+    private const CARD = ['card', 'song_id', 'rsvp_on', 'wishes_on', 'gift_on', 'map_on', 'count_on', 'hosts', 'locale', 'ends', 'address', 'programme', 'gift_bank', 'gift_name', 'gift_account'];
+
+    private const CAMERA = ['shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes'];
 
     public function index(Request $request): Response
     {
@@ -124,26 +130,120 @@ class EventController extends Controller
 
     public function update(Request $request, Event $event): RedirectResponse
     {
-        $limit = $request->validate(['guest_limit' => ['nullable', 'integer', 'between:1,10000']]);
+        $limit = $request->validate(['guest_limit' => ['nullable', 'integer', 'between:1,10000'], 'open_max' => ['sometimes', 'required', 'integer', 'between:1,'.Rsvp::MOST]]);
         $this->change($event, [...People::event($request), ...$limit], self::FIELDS);
+
+        return back();
+    }
+
+    /**
+     * Buka pakej dan skrin dewan tanpa tempahan. Apa yang sudah dibayar oleh pelanggan hanya boleh ditarik balik melalui pulangan wang.
+     */
+    public function updateRights(Request $request, Event $event): RedirectResponse
+    {
+        $data = $request->validate(['plan' => ['present', 'nullable', Rule::in(['card', ...array_keys(config('site.plans'))])], 'hall' => ['required', 'boolean:strict']]);
+        $read = fn () => ['plan' => self::package($event), 'hall_display' => $event->hall_display];
+        $before = $read();
+
+        DB::transaction(function () use ($event, $data) {
+            // Kunci supaya bayaran yang masuk pada masa yang sama tidak menulis semula pilihan ini.
+            $event->setRawAttributes(Event::query()->lockForUpdate()->findOrFail($event->id)->getAttributes(), true);
+            $bought = $event->bought();
+            $paid = $bought['plan'] ?? ($bought['active'] ? 'card' : null);
+            $plan = $data['plan'] === $paid ? null : $data['plan'];
+            // Pakej yang sudah dibuka mengekalkan tempohnya walaupun pakej itu berubah kemudian.
+            $days = in_array($plan, [null, 'card'], true) ? null : ($plan === $event->given_plan ? $event->given_days : config("site.plans.$plan.days"));
+
+            if ($paid !== $data['plan'] && $paid !== null && ($days ?? 0) <= $bought['days']) {
+                throw ValidationException::withMessages(['plan' => __('admin.events.plan_paid')]);
+            }
+
+            if ($bought['hall'] && ! $data['hall']) {
+                throw ValidationException::withMessages(['hall' => __('admin.events.hall_paid')]);
+            }
+
+            if ($data['hall'] && in_array($data['plan'], [null, 'card'], true)) {
+                throw ValidationException::withMessages(['hall' => __('admin.events.hall_needs_camera')]);
+            }
+
+            $event->forceFill(['given_plan' => $plan, 'given_days' => $days, 'given_hall' => $data['hall'] && ! $bought['hall']])->save();
+            $event->refreshRights();
+        });
+
+        if ($changes = Audit::diff($before, $read())) {
+            Audit::activity('event_rights_updated', $event->name, $changes);
+        }
+
+        Inertia::flash('done', 'saved');
+
+        return back();
+    }
+
+    /**
+     * Kamera, album dan skrin dewan. Hanya medan yang dihantar diubah, supaya perubahan pelanggan pada masa yang sama kekal.
+     */
+    public function updateCamera(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless((bool) $event->plan, 404);
+        $data = $request->validate([
+            ...array_map(fn (array $rules) => ['sometimes', ...$rules], EventForm::camera($event)),
+            'screen_review' => ['sometimes', 'required', 'boolean'],
+            'screen_wishes' => ['sometimes', 'required', 'boolean'],
+        ]);
+        unset($data['album_at']);
+
+        if (isset($data['album_view'])) {
+            $data['album_at'] = EventForm::albumAt($data['album_view'], $request->input('album_at'));
+        }
+
+        $this->change($event, $data, self::CAMERA);
 
         return back();
     }
 
     public function updateCard(Request $request, Event $event): RedirectResponse
     {
+        $switch = ['sometimes', 'required', 'boolean:strict'];
         $data = $request->validate([
-            'card' => ['nullable', 'string', Rule::in([...array_column(People::cards(), 'slug'), $event->card])],
-            'song_id' => ['nullable', 'integer', function (string $field, mixed $value, callable $fail) use ($event) {
+            // Hanya medan yang dihantar diubah, supaya perubahan pelanggan pada masa yang sama kekal.
+            ...array_map(fn (array $rules) => ['sometimes', ...$rules], EventForm::card($event)),
+            'card' => ['sometimes', 'nullable', 'string', Rule::in([...array_column(People::cards(), 'slug'), $event->card])],
+            'song_id' => ['sometimes', 'nullable', 'integer', function (string $field, mixed $value, callable $fail) use ($event) {
                 if ($value !== $event->song_id && ! Song::query()->available()->whereKey($value)->exists()) {
                     $fail(__('validation.exists', ['attribute' => 'song']));
                 }
             }],
-            'rsvp_on' => ['required', 'boolean:strict'],
-            'gift_on' => ['required', 'boolean:strict'],
-            'map_on' => ['required', 'boolean:strict'],
+            ...array_fill_keys(['rsvp_on', 'wishes_on', 'gift_on', 'map_on', 'count_on'], $switch),
         ]);
-        $this->change($event, $data, array_keys($data));
+
+        if (array_key_exists('programme', $data)) {
+            $data['programme'] = EventForm::programme($data['programme']);
+        }
+
+        $this->change($event, $data, self::CARD);
+
+        return back();
+    }
+
+    public function file(Event $event, string $file): HttpResponse
+    {
+        $path = $event->$file;
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path), ['Cache-Control' => 'private, max-age=604800', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /**
+     * Gambar kad atau QR DuitNow. Tanpa fail, yang lama dibuang.
+     */
+    public function updateFile(Request $request, Event $event, string $file): RedirectResponse
+    {
+        $image = $request->isMethod('delete') ? null : $request->validate(['image' => ['required', ...EventForm::IMAGE]])['image'];
+        $old = $event->$file;
+        $event->update([$file => $image?->store("kad/$event->id", 'local')]);
+        Storage::disk('local')->delete(array_filter([$old]));
+        Audit::activity('event_updated', $event->name, [['field' => $file, 'old' => $old !== null, 'new' => $image !== null]]);
+        Inertia::flash('done', 'saved');
 
         return back();
     }
@@ -268,19 +368,39 @@ class EventController extends Controller
     }
 
     /**
+     * Pakej kamera, "card" untuk kad sahaja, atau null selagi majlis belum dibuka.
+     */
+    private static function package(Event $event): ?string
+    {
+        return $event->plan ?? ($event->active ? 'card' : null);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function details(Event $event): array
     {
         $at = $event->starts_at?->setTimezone(config('admin.timezone'));
+        $bought = $event->bought();
 
         return [
-            'values' => ['name' => $event->name, 'type' => $event->type, 'date' => $at?->format('Y-m-d') ?? '', 'time' => $at?->format('H:i') ?? '', 'venue' => $event->venue ?? '', 'guest_limit' => $event->guest_limit],
+            'values' => ['name' => $event->name, 'type' => $event->type, 'date' => $at?->format('Y-m-d') ?? '', 'time' => $at?->format('H:i') ?? '', 'venue' => $event->venue ?? '', 'guest_limit' => $event->guest_limit, 'open_max' => $event->open_max],
             'types' => People::types(),
             'rights' => [
+                'plan' => self::package($event),
                 'hall' => $event->hall_display,
+                'given' => $event->given_plan !== null || $event->given_hall,
+                'bought' => ['plan' => $bought['plan'] ?? ($bought['active'] ? 'card' : null), 'hall' => $bought['hall']],
+                // Pakej yang lebih pendek daripada yang sudah dibayar tidak menambah apa-apa.
+                'plans' => collect(config('site.plans'))->map(fn (array $plan, string $key) => ['key' => $key, 'days' => $key === $event->given_plan ? $event->given_days : $plan['days']])
+                    ->filter(fn (array $plan) => $plan['key'] === $bought['plan'] || $plan['days'] > $bought['days'])->values(),
                 'order' => $event->covered_by ? $event->coveredBy->only(['id', 'number']) : null,
             ],
+            'camera' => $event->plan ? [
+                'values' => [...$event->only(self::CAMERA), 'album_at' => $event->album_at?->setTimezone(config('admin.timezone'))->format('Y-m-d\TH:i') ?? ''],
+                'shots' => collect([...config('site.camera.shots'), $event->shots])->unique()->sort()->values(),
+                'tones' => array_map(fn (string $tone) => ['key' => $tone, 'name' => __("tone.$tone")], Album::TONES),
+            ] : null,
             'album' => $event->album_days ? [
                 'first' => $this->paidAlbumEnd($event)?->toDateString(),
                 'until' => $event->albumUntil()?->toDateString(),
@@ -314,7 +434,9 @@ class EventController extends Controller
         $card = $event->card ? app(CardCatalog::class)->everything()->get($event->card) : null;
 
         return [
-            'values' => $event->only(['card', 'song_id', 'rsvp_on', 'gift_on', 'map_on']),
+            'values' => [...$event->only(self::CARD), 'programme' => $event->programme ?? []],
+            'locales' => array_map(fn (array $locale) => $locale['name'], [...site_locales(), ...array_intersect_key(config('site.locales'), [$event->locale => true])]),
+            'files' => array_map(fn (?string $path) => $path ? substr(md5($path), 0, 8) : null, $event->only(['photo', 'gift_qr'])),
             'cards' => People::cards(),
             'current' => $card ? ['name' => $card['names'][app()->getLocale()] ?? $card['names']['en'], 'code' => $card['code'], 'art' => $card['art']] : null,
             'songs' => Song::query()->available()->orWhere('id', $event->song_id)->orderBy('title')->get(['id', 'title']),
@@ -407,10 +529,11 @@ class EventController extends Controller
      */
     private function change(Event $event, array $values, array $fields): void
     {
-        $read = fn () => [
-            ...$event->only($fields),
-            ...in_array('starts_at', $fields, true) ? ['starts_at' => $event->starts_at?->setTimezone(config('admin.timezone'))->format('Y-m-d H:i')] : [],
-        ];
+        $read = fn () => array_map(fn (mixed $value) => match (true) {
+            $value instanceof CarbonImmutable => $value->setTimezone(config('admin.timezone'))->format('Y-m-d H:i'),
+            is_array($value) => implode(', ', array_map(fn (array $row) => "$row[time] $row[what]", $value)),
+            default => $value,
+        }, $event->only($fields));
         $before = $read();
         $event->update($values);
         $event->refresh();

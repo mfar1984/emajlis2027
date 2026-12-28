@@ -283,7 +283,7 @@ article + .day { border-top: 1px solid var(--line); }
 /* Modul akan datang */
 
 /* Akaun */
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.pair { display: grid; align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
 .access { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Tetapan dan integrasi */
@@ -548,7 +548,15 @@ i.tag { margin-left: 8px; font-style: normal; }
 .narrow .columns-2 { grid-template-columns: minmax(0, 1fr); }
 .tabs a .icon { width: 16px; height: 16px; }
 .card-tab { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
-.card-tab :is(img, .blank) { display: grid; place-items: center; width: 100%; aspect-ratio: 480 / 888; border-radius: 10px; background: #f0f0f2; object-fit: cover; box-shadow: var(--shadow); color: #85858e; }
+.card-tab > :first-child { position: sticky; top: 72px; }
+.card-tab > :first-child :is(img, .blank) { display: grid; place-items: center; width: 100%; aspect-ratio: 480 / 888; border-radius: 10px; background: #f0f0f2; object-fit: cover; box-shadow: var(--shadow); color: #85858e; }
+.pair { display: grid; align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.programme { display: grid; justify-items: start; gap: 10px; }
+.programme > div { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; }
+.programme .text { margin: 0; }
+.event-image { margin-top: 5px; }
+.event-image > :is(img, .blank) { display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); object-fit: cover; color: #85858e; }
+.pair > .card { height: 100%; }
 .tools .push { margin-left: auto; align-self: center; }
 .button.on { border-color: var(--accent); background: #fdf6f2; }
 .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding: 16px; }
@@ -681,7 +689,7 @@ dialog .menu .icon { color: var(--mute); }
     .card > footer .wide { display: none; }
     .order li { width: 34px; height: 34px; }
     .columns-2, .trio, .card-tab { grid-template-columns: minmax(0, 1fr); }
-    .card-tab > div:first-child { width: 150px; margin: 0 auto; }
+    .card-tab > div:first-child { position: static; width: 150px; margin: 0 auto; }
     .shots { grid-template-columns: repeat(3, 1fr); padding: 10px; }
     .sticky { position: static; }
     .gallery { grid-template-columns: 1fr 1fr; gap: 18px 14px; padding: 14px; }

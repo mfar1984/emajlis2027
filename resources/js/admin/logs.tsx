@@ -16,7 +16,7 @@ const EVENT_ICONS: Record<string, IconName> = {
     order_created: 'cart', order_paid: 'pay', order_cancelled: 'cross', order_expired: 'cross', order_refunded: 'undo', order_note_updated: 'cart', order_receipt_sent: 'mail',
     promotion_created: 'tag', promotion_updated: 'tag', promotion_deleted: 'trash', promotion_rewarded: 'pay',
     orders_exported: 'down', transactions_exported: 'down', webhook_retried: 'plug', webhook_connected: 'plug',
-    event_created: 'ring', event_updated: 'ring', event_deleted: 'trash', event_rsvp_added: 'users', event_rsvp_updated: 'users', event_rsvp_deleted: 'users', event_seating_updated: 'plan',
+    event_created: 'ring', event_updated: 'ring', event_rights_updated: 'shield', event_deleted: 'trash', event_rsvp_added: 'users', event_rsvp_updated: 'users', event_rsvp_deleted: 'users', event_seating_updated: 'plan',
     event_album_updated: 'cam', event_album_warned: 'mail', event_album_last_warned: 'mail', event_album_deleted: 'trash', event_media_hidden: 'eye', event_media_shown: 'eye', event_media_deleted: 'trash', customer_deleted: 'trash', customer_blocked: 'cross', customers_exported: 'down',
     ticket_created: 'tick', ticket_replied: 'chat', ticket_resolved: 'check', ticket_reopened: 'undo', ticket_deleted: 'trash',
     attack_injection: 'shield', attack_probe: 'find', attack_webhook: 'alert', address_blocked: 'lock', address_opened: 'check',
@@ -66,6 +66,8 @@ export function useLogText() {
 
         if (change.field === 'hidden_locales') return (content as string[] | null)?.length ? `${t('logs.fields.no')}: ${(content as string[]).join(', ')}` : t('logs.fields.yes');
         if (['idle_minutes', 'remind_months'].includes(change.field) && content === 0) return t('logs.fields.no');
+        if (change.field === 'plan') return content ? t(content === 'card' ? 'events.card_only' : `orders.plans.${content}`) : t('events.not_open');
+        if (change.field === 'album_view') return t(`events.album_views.${content}`);
         if (typeof content === 'boolean') return t(content ? 'logs.fields.yes' : 'logs.fields.no');
 
         if (change.field === 'tones' || change.field === 'markers') return (content as string[]).join(', ') || t('logs.empty');

@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
     'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes'])]
 class Event extends Model
 {
-    protected $attributes = ['active' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
+    protected $attributes = ['active' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'given_hall' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
         'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
         'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true];
 
@@ -43,7 +43,7 @@ class Event extends Model
     protected function casts(): array
     {
         return [
-            'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'hall_display' => 'boolean',
+            'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
             'programme' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
             'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
@@ -150,7 +150,7 @@ class Event extends Model
      */
     public function cardCeiling(): ?int
     {
-        return $this->plan ? null : (int) OrderItem::query()->where('kind', OrderItem::CARD)
+        return $this->plan || $this->given_plan ? null : (int) OrderItem::query()->where('kind', OrderItem::CARD)
             ->whereHas('order', fn (Builder $order) => $order->where('event_id', $this->id)->whereIn('status', [Order::PENDING, Order::PAID]))->max('list_price');
     }
 
@@ -222,9 +222,11 @@ class Event extends Model
     }
 
     /**
-     * Kira semula apa yang majlis ini berhak dapat, daripada tempahan yang masih dibayar.
+     * Apa yang majlis ini dapat daripada tempahan yang masih dibayar, tanpa apa yang dibuka oleh staf.
+     *
+     * @return array{active: bool, plan: string|null, days: int, extra: int, hall: bool}
      */
-    public function refreshRights(): void
+    public function bought(): array
     {
         $orders = Order::query()->with('items')->where('status', Order::PAID)
             ->where(fn (Builder $query) => $query->where('event_id', $this->id)->orWhere('id', $this->covered_by))
@@ -249,11 +251,27 @@ class Event extends Model
             }
         }
 
+        return ['active' => $orders->isNotEmpty(), 'plan' => $plan, 'days' => $days, 'extra' => $extra, 'hall' => $hall];
+    }
+
+    /**
+     * Kira semula apa yang majlis ini berhak dapat, daripada tempahan yang masih dibayar dan apa yang dibuka oleh staf.
+     */
+    public function refreshRights(): void
+    {
+        ['active' => $active, 'plan' => $plan, 'days' => $days, 'extra' => $extra, 'hall' => $hall] = $this->bought();
+        // Dibaca semula, kerana staf boleh mengubahnya semasa bayaran sedang diproses.
+        $given = self::query()->whereKey($this->id)->firstOrFail(['given_plan', 'given_days', 'given_hall']);
+
+        if ($given->given_days > $days) {
+            [$plan, $days] = [$given->given_plan, $given->given_days];
+        }
+
         $this->forceFill([
-            'active' => $orders->isNotEmpty(),
+            'active' => $active || $given->given_plan !== null,
             'plan' => $plan,
             'album_days' => $days ? $days + $extra : 0,
-            'hall_display' => $hall,
+            'hall_display' => $hall || $given->given_hall,
         ])->save();
     }
 

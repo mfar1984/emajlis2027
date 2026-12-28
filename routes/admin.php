@@ -119,6 +119,12 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
             Route::put('/', 'update')->middleware('can.do:events.edit');
             Route::delete('/', 'destroy')->middleware('can.do:events.delete');
             Route::put('/card', 'updateCard')->middleware('can.do:events.edit')->name('events.card');
+            Route::put('/camera', 'updateCamera')->middleware('can.do:events.edit')->name('events.camera');
+            // Membuka pakej tanpa bayaran sama kuasanya dengan membuat tempahan percuma.
+            Route::put('/rights', 'updateRights')->middleware('can.do:events.edit,orders.add')->name('events.rights');
+            Route::get('/files/{file}', 'file')->whereIn('file', ['photo', 'gift_qr'])->middleware('can.do:events.view')->name('events.file');
+            Route::post('/files/{file}', 'updateFile')->whereIn('file', ['photo', 'gift_qr'])->middleware('can.do:events.edit');
+            Route::delete('/files/{file}', 'updateFile')->whereIn('file', ['photo', 'gift_qr'])->middleware('can.do:events.edit');
             Route::put('/album', 'updateAlbum')->middleware('can.do:events.edit')->name('events.album');
             Route::put('/seating', 'updateSeating')->middleware('can.do:events.edit')->name('events.seating');
             Route::post('/rsvps', 'storeRsvp')->middleware('can.do:events.edit')->name('events.rsvps');
