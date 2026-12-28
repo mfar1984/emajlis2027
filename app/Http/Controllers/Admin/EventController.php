@@ -9,6 +9,7 @@ use App\Models\Media;
 use App\Models\Order;
 use App\Models\Rsvp;
 use App\Models\Song;
+use App\Support\Album;
 use App\Support\Audit;
 use App\Support\CardCatalog;
 use App\Support\People;
@@ -17,7 +18,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -202,14 +202,7 @@ class EventController extends Controller
 
     public function media(Request $request, Event $event, Media $media): HttpResponse
     {
-        $path = $request->boolean('thumb') && $media->thumb ? $media->thumb : $media->path;
-        $disk = Storage::disk($media->disk);
-
-        if ($media->disk !== 'local') {
-            return redirect()->away($disk->temporaryUrl($path, now()->addMinutes(60)))->header('Cache-Control', 'private, max-age=3000');
-        }
-
-        return $disk->response($path, headers: ['Cache-Control' => 'private, max-age=3000', 'X-Content-Type-Options' => 'nosniff', 'Content-Type' => $media->mime]);
+        return Album::response($media, $request->boolean('thumb') ? 'thumb' : 'path');
     }
 
     public function hideMedia(Event $event, Media $media): RedirectResponse

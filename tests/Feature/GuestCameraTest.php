@@ -1,0 +1,253 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Customer;
+use App\Models\Event;
+use App\Models\Media;
+use App\Support\Album;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+use ZipArchive;
+
+class GuestCameraTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Customer $customer;
+
+    private Event $event;
+
+    private string $url;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        Storage::fake('local');
+        $this->customer = Customer::query()->create(['name' => 'Nadia', 'email' => 'nadia@contoh.my', 'phone' => '60123456789', 'locale' => 'ms']);
+        $this->event = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'mawar-senja', 'starts_at' => now('Asia/Kuala_Lumpur')->setTime(11, 0)->utc(), 'shots' => 3,
+            'floor' => [['id' => 't4', 'kind' => 'table', 'shape' => 'round', 'label' => 'M4', 'tag' => 'Rakan sekolah', 'seats' => 10, 'role' => 'guest', 'x' => 0, 'y' => 0, 'turn' => 0]]]);
+        $this->event->forceFill(['active' => true, 'plan' => 'basic', 'album_days' => 90])->save();
+        $this->url = "/k/{$this->event->slug}";
+    }
+
+    /** @param array<string, mixed> $changes */
+    private function send(int $n = 1, array $changes = [], string $phone = 'a'): TestResponse
+    {
+        return $this->post("$this->url/kamera", ['kind' => 'photo', 'guest' => 'Faiz', 'device' => str_repeat($phone, 32), 'key' => str_pad("$phone$n", 24, 'k'), 'tone' => 'mono', 'table' => 't4', 'file' => UploadedFile::fake()->image('x.jpg', 1200, 900), ...$changes]);
+    }
+
+    /** Fail palsu Laravel mempercayai namanya, jadi jenis fail di sini dikesan daripada isinya seperti muat naik sebenar. */
+    private function raw(string $content): UploadedFile
+    {
+        file_put_contents($path = tempnam(sys_get_temp_dir(), 'suara'), $content);
+
+        return new UploadedFile($path, 'suara', null, null, true);
+    }
+
+    private function sound(): UploadedFile
+    {
+        return $this->raw(hex2bin('1a45dfa39f4286810142f7810142f2810442f381084282847765626d42878104428581021853806701ffffffffffffff').str_repeat("\0", 200));
+    }
+
+    public function test_a_photo_is_kept_toned_and_original_without_location_data(): void
+    {
+        // JPEG dengan tanda EXIF: orientasi 6 (telefon menegak) dan teks yang mewakili lokasi.
+        $file = UploadedFile::fake()->image('x.jpg', 1200, 900);
+        $jpeg = $file->getContent();
+        $tiff = "II*\0\x08\0\0\0\x02\0\x0e\x01\x02\0\x0c\0\0\0\x26\0\0\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0LOKASIRAHSIA";
+        $exif = "Exif\0\0$tiff";
+        $marked = substr($jpeg, 0, 2)."\xff\xe1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+
+        $this->send(1, ['file' => UploadedFile::fake()->createWithContent('x.jpg', $marked)])->assertOk()->assertJson(['left' => 2, 'full' => false]);
+        $photo = $this->event->media()->sole();
+        $this->assertSame(['photo', 'local', 'Faiz', 'M4', 'mono', null], [$photo->kind, $photo->disk, $photo->guest, $photo->table_label, $photo->tone, $photo->hidden_at]);
+
+        foreach (['path', 'untoned', 'thumb'] as $which) {
+            $this->assertStringNotContainsString('LOKASIRAHSIA', Storage::disk('local')->get($photo->$which));
+        }
+
+        [$width, $height] = getimagesizefromstring(Storage::disk('local')->get($photo->untoned));
+        $this->assertSame([900, 1200], [$width, $height]);
+        $this->assertNotSame(Storage::disk('local')->get($photo->path), Storage::disk('local')->get($photo->untoned));
+
+        $photo->delete();
+        $this->assertSame([], Storage::disk('local')->allFiles('majlis'));
+    }
+
+    public function test_film_runs_out_per_phone_and_retries_do_not_count_twice(): void
+    {
+        $this->send(1)->assertOk();
+        $this->send(1)->assertOk()->assertJson(['left' => 2]);
+        $this->send(2)->assertOk();
+        $this->send(3)->assertOk()->assertJson(['left' => 0]);
+        $this->send(4)->assertStatus(409)->assertJson(['full' => true]);
+        $this->send(1, phone: 'b')->assertOk()->assertJson(['left' => 2]);
+        $this->assertSame(4, $this->event->media()->count());
+        $this->assertCount(12, Storage::disk('local')->allFiles('majlis'));
+
+        // Nota suara ada kiraannya sendiri.
+        $this->send(5, ['kind' => 'voice', 'file' => $this->sound(), 'seconds' => 99])->assertOk();
+        $voice = $this->event->media()->where('kind', 'voice')->sole();
+        $this->assertSame([30, 'audio/webm', null], [$voice->seconds, $voice->mime, $voice->tone]);
+
+        config(['site.camera.most' => 5]);
+        $this->send(1, phone: 'c')->assertStatus(409);
+    }
+
+    public function test_only_real_photos_and_sounds_are_taken(): void
+    {
+        $bad = [
+            ['file' => UploadedFile::fake()->createWithContent('x.jpg', '<?php echo 1;')],
+            ['file' => UploadedFile::fake()->createWithContent('x.jpg', '<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>')],
+            ['file' => UploadedFile::fake()->image('x.png', 500, 500)],
+            ['file' => UploadedFile::fake()->image('x.jpg', 3200, 200)],
+            ['kind' => 'voice', 'file' => $this->raw('<html><script>alert(1)</script></html>')],
+            ['kind' => 'video'], ['guest' => ''], ['device' => 'pendek'], ['key' => ['x']], ['file' => 'teks'], ['device' => ['x']],
+        ];
+
+        foreach ($bad as $changes) {
+            $this->send(1, $changes)->assertStatus(422);
+        }
+
+        $this->assertSame(0, Media::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('majlis'));
+        // Meja yang tidak wujud diabaikan, dan tona mesti salah satu yang dibenarkan tuan rumah.
+        $this->event->update(['film_tone' => 'plain']);
+        $this->send(1, ['table' => 'tiada'])->assertOk();
+        $photo = $this->event->media()->sole();
+        $this->assertSame([null, 'plain', null], [$photo->table_label, $photo->tone, $photo->untoned]);
+    }
+
+    public function test_the_camera_opens_on_the_day_and_late_photos_still_arrive(): void
+    {
+        $page = "$this->url/kamera";
+        $this->get("$page?m=t4")->assertOk()->assertSee('M4')->assertSee('Buka kamera')->assertCookieMissing(config('session.cookie'));
+        $this->get($this->url)->assertSee("$page", false);
+
+        $this->travel(-2)->days();
+        $this->get($page)->assertOk()->assertSee('Kamera dibuka pada')->assertDontSee('Buka kamera');
+        $this->send()->assertForbidden();
+
+        $this->travelBack();
+        $this->travel(3)->days();
+        $this->get($page)->assertOk()->assertSee('sudah ditutup')->assertDontSee('Buka kamera');
+        $this->send()->assertOk();
+        $this->travel(9)->days();
+        $this->send(2)->assertForbidden();
+
+        $this->travelBack();
+        $this->event->forceFill(['plan' => null])->save();
+        $this->get($page)->assertNotFound();
+        $this->send(3)->assertNotFound();
+        $this->get($this->url)->assertDontSee('/kamera', false);
+    }
+
+    public function test_guests_see_only_what_the_hosts_allow(): void
+    {
+        $this->send(1);
+        $this->send(2, ['kind' => 'voice', 'file' => $this->sound()]);
+        [$photo, $voice] = $this->event->media()->orderBy('id')->get();
+        $album = "$this->url/album";
+        $closed = fn () => $this->get("$album/$photo->id")->assertNotFound();
+
+        $this->get($album)->assertOk()->assertSee('hanya dibuka kepada tuan rumah');
+        $closed();
+
+        $this->event->update(['album_view' => 'later', 'album_at' => now()->addHour()]);
+        $this->get($album)->assertOk()->assertSee('Album dibuka pada');
+        $closed();
+        $this->travel(2)->hours();
+        $this->get("$album/$photo->id")->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->event->update(['album_view' => 'live']);
+        $this->get($album)->assertOk()->assertSee("$album/$photo->id", false)->assertDontSee("$album/$voice->id", false);
+        $this->get("$album/$voice->id")->assertNotFound();
+
+        $photo->update(['hidden_at' => now()]);
+        $this->get($album)->assertDontSee("$album/$photo->id", false);
+        $closed();
+        $photo->update(['hidden_at' => null]);
+
+        // Gambar majlis lain tidak boleh dibuka melalui album ini.
+        $other = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Lain', 'type' => 'resepsi', 'card' => 'melur']);
+        $theirs = $other->media()->create(['kind' => 'photo', 'disk' => 'local', 'path' => $photo->path, 'mime' => 'image/jpeg', 'size' => 1]);
+        $this->get("$album/$theirs->id")->assertNotFound();
+
+        $this->travel(100)->days();
+        $closed();
+
+        $this->travelBack();
+        $this->event->update(['album_review' => true]);
+        $this->send(3, phone: 'b');
+        $this->assertNotNull($this->event->media()->latest('id')->first()->hidden_at);
+    }
+
+    public function test_hosts_run_the_album(): void
+    {
+        $this->event->rsvps()->create(['name' => 'Aina', 'reply' => 'yes', 'wish' => 'Tahniah', 'answered_at' => now()]);
+        $this->send(1);
+        $this->send(2, ['kind' => 'voice', 'file' => $this->sound()]);
+        $photo = $this->event->media()->orderBy('id')->first();
+        $this->actingAs($this->customer, 'customer');
+        $home = "/majlis/{$this->event->id}";
+
+        foreach (['', '?papar=kegemaran', '?papar=ucapan', '?papar=tersorok', '?papar=karut'] as $tab) {
+            $this->get("$home/album$tab")->assertOk();
+        }
+        $this->get("$home/album?papar=ucapan")->assertSee('Tahniah');
+        $this->get($home)->assertOk()->assertSee("$home/album/$photo->id", false);
+        $this->get("$home/album/$photo->id?asal=1&muat=1")->assertOk()->assertDownload(sprintf('%04d-m4-faiz-asal.jpg', $photo->id));
+
+        $this->postJson("$home/album/$photo->id", ['starred' => true])->assertOk()->assertJson(['starred' => true, 'hidden' => false]);
+        $this->postJson("$home/album/$photo->id", ['hidden' => true])->assertJson(['starred' => true, 'hidden' => true]);
+
+        foreach (['' => 3, '?isi=asal' => 1, '?isi=kegemaran' => 1] as $what => $files) {
+            $path = tempnam(sys_get_temp_dir(), 'zip');
+            file_put_contents($path, $this->get("$home/album/semua.zip$what")->assertOk()->streamedContent());
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($path, ZipArchive::CHECKCONS));
+            $this->assertSame($files, $zip->numFiles);
+            unlink($path);
+        }
+
+        $this->deleteJson("$home/album/$photo->id")->assertOk();
+        $this->assertModelMissing($photo);
+
+        $settings = ['shots' => 20, 'film_tone' => 'classic', 'album_view' => 'later', 'album_at' => '2027-02-20T21:00', 'album_review' => 1];
+        $this->post("$home/album", $settings)->assertSessionHasNoErrors();
+        $this->assertSame('2027-02-20T13:00:00+00:00', $this->event->refresh()->album_at->toIso8601String());
+        $this->assertSame([20, 'classic', true], [$this->event->shots, $this->event->film_tone, $this->event->album_review]);
+        $this->post("$home/album", [...$settings, 'album_at' => ''])->assertSessionHasErrors('album_at');
+        $this->post("$home/album", [...$settings, 'shots' => 9999])->assertSessionHasErrors('shots');
+
+        $this->get("$home/kad-qr")->assertOk()->assertSee('M4')->assertSee('Rakan sekolah');
+        $this->event->update(['floor' => null]);
+        $this->get("$home/kad-qr?salinan=8")->assertOk();
+        $this->get("$home/cuba-kamera")->assertOk()->assertSee('Ini cubaan');
+    }
+
+    public function test_photos_move_to_r2_once_it_is_connected(): void
+    {
+        $this->assertSame('local', Album::disk());
+        config(['filesystems.disks.r2.secret' => 'rahsia']);
+        $this->assertSame('local', Album::disk());
+        $this->beforeApplicationDestroyed(fn () => File::delete(config('admin.settings_file')));
+        app(Settings::class)->recordTest('r2', true, null);
+        $this->assertSame('r2', Album::disk());
+
+        Storage::fake('r2');
+        $this->send(1)->assertOk();
+        $photo = $this->event->media()->sole();
+        Storage::disk('r2')->assertExists([$photo->path, $photo->untoned, $photo->thumb]);
+        $this->assertSame([], Storage::disk('local')->allFiles('majlis'));
+        $this->event->update(['album_view' => 'live']);
+        $this->get("$this->url/album/$photo->id")->assertRedirect();
+    }
+}

@@ -1,0 +1,79 @@
+@php($day = $event->localStart()?->locale(app()->getLocale()))
+<x-kamera.laman :$event :title="__('camera.name')">
+<main class="km-in" x-data="kamera(@js($setup))">
+    @if ($open)
+        <section class="km-gate" x-show="step === 'nama'">
+            <div class="km-prints" aria-hidden="true">@foreach (['kecil-tabur', 'kecil-jamuan', 'kecil-akad'] as $photo)<img src="{{ asset("images/$photo.webp") }}" alt="">@endforeach</div>
+            <div>
+                @if ($table)<p class="km-mu">{{ __('jemput.table') }}: <b>{{ $table }}</b></p>@endif
+                <h1>{{ $event->name }}</h1>
+            </div>
+            <p class="km-mu">{{ __('kamera.about', ['n' => $event->shots]) }} {{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}</p>
+            <form x-on:submit.prevent="enter">
+                <label>{{ __('jemput.your.name') }}<input type="text" x-model="name" maxlength="80" autocomplete="name" enterkeyhint="go" required></label>
+                <button class="km-btn">{{ __('kamera.open') }}</button>
+            </form>
+            @if ($preview)<p class="km-sm km-mu">{{ __('kamera.say.preview') }}</p>@endif
+            @if (! $preview && $event->guestsMayView())<a class="km-btn km-line" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
+        </section>
+
+        <section x-show="step === 'kamera'" x-cloak>
+            <header class="km-top">
+                <div><b>{{ $event->name }}</b><span class="km-sm km-mu"><span x-text="name"></span>@if ($table), {{ $table }}@endif</span></div>
+                <p class="km-film" role="status"><b x-text="left"></b>{{ __('kamera.say.left') }}</p>
+            </header>
+            <div class="km-view">
+                <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-label="{{ __('kamera.viewfinder') }}"></video>
+                <i x-ref="flash"></i>
+                <button type="button" class="km-flip" x-show="live" x-on:click="flip" aria-label="{{ __('kamera.flip') }}"><x-kamera.ikon name="flip" /></button>
+                <div class="km-msg" x-show="blocked && left"><p>{{ __('kamera.say.blocked') }}</p></div>
+                <div class="km-msg" x-show="! left"><p><b>{{ __('kamera.say.none') }}</b></p><p class="km-mu">{{ __('kamera.thanks') }}</p></div>
+            </div>
+            <div class="km-tones" role="group" aria-label="{{ __('album.tone') }}" x-show="tones.length > 1">
+                @foreach ($setup['tones'] as $tone)<button type="button" x-on:click="choose('{{ $tone }}')" x-bind:aria-pressed="tone === '{{ $tone }}'">{{ __("tone.$tone") }}</button>@endforeach
+            </div>
+            <div class="km-keys">
+                <button type="button" class="km-key" x-show="canRecord" x-on:click="openVoice" x-bind:disabled="! voiceLeft"><x-kamera.ikon name="mic" />{{ __('kamera.voice') }}</button>
+                <span x-show="! canRecord"></span>
+                <button type="button" class="km-shot" x-show="! blocked" x-on:click="shoot" x-bind:disabled="! live || busy || ! left" aria-label="{{ __('kamera.shoot') }}"></button>
+                <label class="km-shot" x-show="blocked" x-bind:aria-disabled="busy || ! left"><input type="file" accept="image/*" capture="environment" x-on:change="pick" x-bind:disabled="busy || ! left" aria-label="{{ __('kamera.shoot') }}"></label>
+                @if (! $preview && $event->guestsMayView())<a class="km-key" href="{{ route('kad.album', $event->slug) }}"><x-kamera.ikon name="album" />{{ __('urus.tab.urus.album') }}</a>@else<span></span>@endif
+            </div>
+            <p class="km-say" role="status" x-bind:class="note && 'km-warn'" x-text="note || status"></p>
+            <div class="km-roll" x-show="roll.length">
+                <template x-for="shot in roll" :key="shot.key"><button type="button" x-bind:data-state="shot.state" x-on:click="view = shot; $refs.besar.showModal()" aria-label="{{ __('kamera.see') }}"><img x-bind:src="shot.url" x-bind:data-tone="shot.tone" alt=""></button></template>
+            </div>
+        </section>
+
+        <dialog class="km-big" x-ref="besar" aria-label="{{ __('kamera.see') }}">
+            <button type="button" class="km-x" x-on:click="$refs.besar.close()" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
+            <img x-bind:src="view?.url" x-bind:data-tone="view?.tone" alt="">
+        </dialog>
+
+        <dialog class="km-sheet" x-ref="suara" x-on:close="recording && discard()" aria-labelledby="tajuk-suara">
+            <button type="button" class="km-x" x-on:click="discard(); $refs.suara.close()" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
+            <h2 id="tajuk-suara">{{ __('kamera.voice.title') }}</h2>
+            <p class="km-mu">{{ __('kamera.voice.about', ['n' => $setup['seconds']]) }}</p>
+            <p class="km-time" x-text="`0:${String(time).padStart(2, '0')}`"></p>
+            <button type="button" class="km-mic" x-show="! sound" x-on:click="record" x-bind:aria-pressed="recording" x-bind:aria-label="recording ? @js(__('kamera.voice.stop')) : @js(__('kamera.voice.start'))"><x-kamera.ikon name="mic" x-show="! recording" /><x-kamera.ikon name="stop" x-show="recording" /></button>
+            <template x-if="sound"><div>
+                <audio controls x-bind:src="sound"></audio>
+                <button type="button" class="km-btn mt-4" x-on:click="sendVoice">{{ __('kamera.voice.send') }}</button>
+                <button type="button" class="km-btn km-line mt-3" x-on:click="discard">{{ __('kamera.voice.again') }}</button>
+            </div></template>
+        </dialog>
+    @else
+        <section class="km-gate">
+            <h1>{{ $event->name }}</h1>
+            <p>{{ match (true) {
+                ! $day => __('kamera.undated'),
+                now()->lt($day->startOfDay()) => __('kamera.before', ['date' => $day->isoFormat('dddd, LL')]),
+                default => __('kamera.after'),
+            } }}</p>
+            <p class="km-say" role="status" x-text="note || status"></p>
+            @if ($event->guestsMayView())<a class="km-btn" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
+            <a class="km-btn km-line" href="{{ $event->url() }}">{{ __('kamera.card') }}</a>
+        </section>
+    @endif
+</main>
+</x-kamera.laman>

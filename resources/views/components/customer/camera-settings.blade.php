@@ -1,0 +1,22 @@
+@props(['event'])
+{{-- Tetapan kamera dan siapa yang melihat album. --}}
+<form method="post" action="{{ lroute('urus.album', ['event' => $event]) }}" x-data="{ view: @js(old('album_view', $event->album_view)) }" id="tetapan">
+    @csrf
+    <div class="d-fm">
+        <label class="d-f">{{ __('album.shots') }}
+            <select name="shots">@foreach (collect(config('site.camera.shots'))->push($event->shots)->unique()->sort() as $n)<option value="{{ $n }}" @selected((int) old('shots', $event->shots) === $n)>{{ __('album.shots.n', ['n' => $n]) }}</option>@endforeach</select>
+        </label>
+        <label class="d-f">{{ __('album.tone') }}
+            <select name="film_tone">@foreach (['choose', ...App\Support\Album::TONES] as $tone)<option value="{{ $tone }}" @selected(old('film_tone', $event->film_tone) === $tone)>{{ __($tone === 'choose' ? 'album.tone.choose' : "tone.$tone") }}</option>@endforeach</select>
+        </label>
+        <label class="d-f d-w">{{ __('album.view') }}
+            <select name="album_view" x-model="view">@foreach (App\Support\Album::VIEWS as $view)<option value="{{ $view }}">{{ __("album.view.$view") }}</option>@endforeach</select>
+        </label>
+        <label class="d-f d-w" x-show="view === 'later'" x-cloak>{{ __('album.at') }}
+            <input type="datetime-local" name="album_at" value="{{ old('album_at', ($event->album_at ?? $event->starts_at?->addDay())?->setTimezone(config('admin.timezone'))->format('Y-m-d\TH:i')) }}" x-bind:required="view === 'later'" @error('album_at') aria-invalid="true" @enderror>
+            <span class="d-err">{{ $errors->first('album_at') }}</span>
+        </label>
+        <div class="d-w"><x-customer.switch name="album_review" :on="old('album_review', $event->album_review)" :title="__('album.review')" :about="__('album.review.about')" /></div>
+    </div>
+    <button class="d-btn d-pri d-mt">{{ __('urus.save') }}</button>
+</form>

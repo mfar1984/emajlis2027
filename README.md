@@ -59,6 +59,9 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 | Tempahan dan akaun pelanggan | `routes/web.php`, `app/Http/Controllers/Customer/`, `resources/views/customer/` |
 | Dashboard pelanggan: rupa dan halaman | `resources/css/dash.css`, `resources/views/customer/`, `resources/views/components/customer/` |
 | Kad sebenar dan RSVP tetamu (`/k/...`) | `app/Http/Controllers/CardPageController.php`, `resources/views/kad/` |
+| Kamera tetamu (`/k/.../kamera`) dan album yang mereka lihat | `app/Http/Controllers/CameraController.php`, `resources/js/kamera.js`, `resources/css/kamera.css`, `resources/views/kad/` |
+| Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
+| Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
 | Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
 | Panel admin: skrin, rupa dan teks | `resources/js/admin/`, `resources/css/admin.css`, `lang/{en,ms}/admin.php` |
 
@@ -68,10 +71,12 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 
 - Panel admin: hanya Promotions belum dibina.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
-- Dashboard pelanggan: muat naik gambar tetamu ke album, kad QR meja dan urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
+- Dashboard pelanggan: urus bersama dan skrin dewan belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
 - E-mel pelanggan belum disahkan semasa mendaftar.
 - Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
-- Nota suara hanya paparan contoh. Rakaman sebenar belum ada.
+- Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
+- Kamera tetamu diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar.
+- Gambar tidak dipadam secara automatik selepas tempoh album tamat. Tetamu tidak lagi boleh melihatnya, tetapi tuan rumah masih boleh.
 - Babak hero ialah animasi, menunggu video sebenar.
 - Gambar ialah contoh daripada Flickr (CC BY 2.0, kredit di kaki laman). Ganti sebelum pelancaran.
 - Testimoni disembunyikan sehingga ada yang sebenar.
@@ -86,6 +91,10 @@ Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan 
 ```sh
 * * * * * cd /home/AKAUN/e-majlis && php artisan schedule:run >/dev/null 2>&1
 ```
+
+Kamera tetamu hanya terbuka pada alamat HTTPS, kerana pelayar menyekat kamera pada HTTP. Sambungan PHP `gd`, `exif` dan `fileinfo` diperlukan.
+
+Gambar tetamu disimpan dalam `storage/app/private/majlis/` sehingga R2 disambungkan dan lulus ujian dalam Integrations. Selepas itu gambar baharu terus ke R2, dan gambar lama kekal boleh dibuka di pelayan. Anggarkan 1 hingga 5 MB bagi setiap gambar. Telefon mengecilkan gambar mengikut `upload_max_filesize`, jadi naikkan had PHP kepada `upload_max_filesize=8M` dan `post_max_size=10M` untuk gambar yang lebih tajam.
 
 Selepas domain sudah HTTPS dan kunci CHIP disimpan, buka Transactions, tab CHIP webhook, dan tekan butang sambung. Satu tekan mendaftarkan webhook dengan CHIP.
 Jalankan `php artisan migrate --force` selepas setiap kemas kini, dan gunakan `SESSION_SECURE_COOKIE=true` apabila domain sudah HTTPS.

@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Event;
+use App\Support\Album;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+
+/**
+ * Kamera tetamu dan album yang boleh mereka lihat. Seperti kad, ia tanpa sesi dan log masuk.
+ */
+class CameraController extends Controller
+{
+    use FindsCards;
+
+    public function camera(Event $event, ?string $table = null, bool $preview = false): Response
+    {
+        return $this->guarded(response()->view('kad.kamera', [
+            'event' => $event,
+            'table' => $this->table($event, $table),
+            'open' => $preview || $event->cameraOpen(),
+            'preview' => $preview,
+            'setup' => [
+                'slug' => $preview ? "cuba-$event->id" : $event->slug,
+                'post' => $event->cameraUrl(),
+                'preview' => $preview,
+                'open' => $preview || $event->cameraOpen(),
+                'shots' => $event->shots,
+                'tones' => Album::tones($event),
+                'table' => $table,
+                'voices' => config('site.camera.voices'),
+                'seconds' => config('site.camera.seconds'),
+                // Ruang untuk medan borang yang lain dalam permintaan yang sama.
+                'bytes' => (int) (min(UploadedFile::getMaxFilesize(), 8 * 1024 * 1024) * .92),
+                'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")]),
+            ],
+        ]));
+    }
+
+    public function show(Request $request, string $slug): Response
+    {
+        $event = $this->withCamera($slug);
+
+        return $this->camera($event, is_string($request->query('m')) ? $request->query('m') : null);
+    }
+
+    /**
+     * Telefon menghantar semula apa-apa yang gagal, jadi kod jawapan penting: 4xx (selain 429) bermaksud jangan cuba lagi.
+     */
+    public function store(Request $request, string $slug): JsonResponse
+    {
+        // Tiada sesi untuk membawa ralat kembali ke borang, jadi jawapannya sentiasa JSON.
+        $request->headers->set('Accept', 'application/json');
+        $event = $this->withCamera($slug);
+        abort_unless($event->takesUploads(), 403);
+
+        $data = validator($request->all(), [
+            'kind' => ['required', 'string', Rule::in(['photo', 'voice'])],
+            'guest' => ['required', 'string', 'max:80'],
+            'device' => ['required', 'string', 'regex:/^[A-Za-z0-9]{32}$/'],
+            'key' => ['required', 'string', 'regex:/^[A-Za-z0-9]{20,40}$/'],
+            'tone' => ['nullable', 'string', Rule::in(Album::TONES)],
+            'seconds' => ['nullable', 'integer'],
+            'table' => ['nullable', 'string', 'max:12'],
+            'file' => ['required', 'file', 'max:'.($request->input('kind') === 'voice' ? 2048 : 8192), function (string $field, mixed $file, callable $fail) use ($request) {
+                if (! $file instanceof UploadedFile || ! Album::readable($file, (string) $request->input('kind'))) {
+                    $fail(__('kamera.say.failed'));
+                }
+            }],
+        ])->stopOnFirstFailure()->validate();
+
+        // Tona yang dipilih tuan rumah mengatasi apa yang dihantar oleh telefon.
+        $tone = in_array($data['tone'] ?? null, Album::tones($event), true) ? $data['tone'] : Album::tones($event)[0];
+        $photo = $data['kind'] === 'photo';
+        $media = Album::add($event, $data['file'], [
+            'kind' => $data['kind'], 'guest' => trim($data['guest']), 'device' => $data['device'], 'key' => $data['key'],
+            'tone' => $photo ? $tone : null, 'table' => $this->table($event, $data['table'] ?? null),
+            'seconds' => $photo ? null : max(1, min((int) ($data['seconds'] ?? 1), config('site.camera.seconds'))),
+        ]);
+
+        return response()->json(['left' => Album::left($event, $data['device'], $data['kind']), 'full' => ! $media], $media ? 200 : 409, ['Cache-Control' => 'no-store']);
+    }
+
+    public function album(string $slug): Response
+    {
+        $event = $this->withCamera($slug);
+        $open = $event->guestsMayView();
+
+        return $this->guarded(response()->view('kad.album', [
+            'event' => $event,
+            'open' => $open,
+            'photos' => $open ? $event->media()->where('kind', 'photo')->whereNull('hidden_at')->orderByDesc('id')->simplePaginate(60, pageName: 'halaman') : null,
+        ]));
+    }
+
+    public function photo(Request $request, string $slug, string $media): HttpResponse
+    {
+        $event = $this->withCamera($slug);
+        abort_unless($event->guestsMayView(), 404);
+        $photo = $event->media()->where('kind', 'photo')->whereNull('hidden_at')->findOrFail($media);
+
+        return Album::response($photo, $request->boolean('kecil') ? 'thumb' : 'path', $request->boolean('muat'));
+    }
+
+    private function withCamera(string $slug): Event
+    {
+        $event = $this->find($slug);
+        abort_unless((bool) $event->plan, 404);
+
+        return $event;
+    }
+
+    /**
+     * Label meja daripada id dalam kod QR. Id yang tidak dikenali diabaikan, supaya QR lama masih membuka kamera.
+     */
+    private function table(Event $event, ?string $id): ?string
+    {
+        return $id ? (collect($event->floor)->where('kind', 'table')->firstWhere('id', $id)['label'] ?? null) : null;
+    }
+
+    private function guarded(Response $response): Response
+    {
+        return $response->withHeaders(['Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex', 'X-Content-Type-Options' => 'nosniff', 'Referrer-Policy' => 'same-origin', 'X-Frame-Options' => 'DENY']);
+    }
+}

@@ -15,11 +15,13 @@ use Illuminate\Support\Str;
  * Satu majlis pelanggan.
  */
 #[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
-    'locale', 'hosts', 'address', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats'])]
+    'locale', 'hosts', 'address', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
+    'shots', 'film_tone', 'album_view', 'album_at', 'album_review'])]
 class Event extends Model
 {
     protected $attributes = ['active' => false, 'album_days' => 0, 'hall_display' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
-        'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4];
+        'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
+        'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false];
 
     protected static function booted(): void
     {
@@ -34,6 +36,7 @@ class Event extends Model
             'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'hall_display' => 'boolean',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
             'programme' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
+            'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean',
         ];
     }
 
@@ -131,6 +134,46 @@ class Event extends Model
     public function albumUntil(): ?CarbonImmutable
     {
         return $this->album_days ? $this->localStart()?->addDays($this->album_days) : null;
+    }
+
+    /**
+     * Kamera dibuka sepanjang hari majlis sehingga tengah hari esoknya, kerana ada majlis yang tamat lewat malam.
+     */
+    public function cameraOpen(): bool
+    {
+        $day = $this->localStart()?->startOfDay();
+
+        return $this->plan && $day && now()->between($day, $day->addDay()->addHours(12));
+    }
+
+    /**
+     * Gambar yang diambil tanpa talian masih diterima beberapa hari selepas kamera ditutup.
+     */
+    public function takesUploads(): bool
+    {
+        $day = $this->localStart()?->startOfDay();
+
+        return $this->plan && $day && now()->between($day, $day->addDays(1 + config('site.camera.late_days')));
+    }
+
+    /**
+     * Tetamu hanya melihat album jika tuan rumah membenarkannya, dan selagi tempoh album belum tamat.
+     */
+    public function guestsMayView(): bool
+    {
+        return $this->plan && $this->starts_at && now()->lte($this->albumUntil()->endOfDay()) && match ($this->album_view) {
+            'live' => true,
+            'later' => $this->album_at?->isPast() ?? false,
+            default => false,
+        };
+    }
+
+    /**
+     * Pautan kamera, dari kad QR sebuah meja atau dari kad digital.
+     */
+    public function cameraUrl(?string $table = null): string
+    {
+        return route('kad.kamera', [$this->slug, ...$table ? ['m' => $table] : []]);
     }
 
     /**

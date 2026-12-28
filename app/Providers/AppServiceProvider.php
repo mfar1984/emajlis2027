@@ -35,6 +35,12 @@ class AppServiceProvider extends ServiceProvider
             ? Limit::perMinutes(10, 30)->by('keluarga|'.$request->route('token'))
             : Limit::perMinutes(10, 60)->by("umum|{$request->route('slug')}|{$request->ip()}"));
 
+        // Satu telefon, dan semua telefon di belakang satu WiFi dewan.
+        RateLimiter::for('kamera', fn (Request $request) => [
+            Limit::perMinutes(10, 120)->by("kamera|{$request->route('slug')}|".sha1((string) json_encode($request->input('device')))),
+            Limit::perMinutes(10, 3000)->by("kamera-ip|{$request->ip()}"),
+        ]);
+
         // Cache config mesti kekal dengan nilai .env sahaja. Jika tidak, kunci rahsia tertulis di dalamnya
         // dan tetapan lama tetap hidup selepas ia ditukar dalam panel.
         if (! $this->app->runningConsoleCommand('config:cache', 'optimize')) {

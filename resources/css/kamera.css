@@ -1,0 +1,85 @@
+/*
+ | Kamera tetamu (/k/{slug}/kamera) dan album yang mereka lihat. Gelap seperti badan kamera, supaya gambar menonjol.
+ | Semua kelas bermula dengan "km-", kerana fail ini dimuatkan bersama app.css.
+ */
+[data-tone='warm'] { filter: sepia(.22) saturate(1.25) contrast(1.04) brightness(1.02); }
+.km { min-height: 100svh; background: #1d1310; color: #f6ece6; font-size: 16px; }
+html:has(> .km) { font-size: 16px; }
+.km :focus-visible { outline-color: #fff; }
+.km-in { display: flex; width: min(100%, 480px); min-height: 100svh; flex-direction: column; margin-inline: auto; padding: calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom)); }
+.km-top { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; }
+.km-top b { display: block; overflow: hidden; font-family: var(--font-serif); font-size: 19px; font-weight: 500; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.km-top > div { min-width: 0; }
+.km-mu { color: #cdb7ab; }
+.km-sm { font-size: 14px; }
+.km-film { flex: none; border-radius: 8px; background: #0f0907; padding: 5px 12px; text-align: center; font-size: 13px; line-height: 1.25; color: #cdb7ab; }
+.km-film b { display: block; font-family: var(--font-mono); font-size: 21px; color: #ffb38f; }
+.km-btn { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; gap: 10px; border-radius: 99px; background: #e58d6b; padding: 0 22px; font-weight: 700; color: #2a130a; text-align: center; }
+.km-btn:disabled { opacity: .45; }
+.km-line { border: 1px solid #6d5549; background: none; color: #f6ece6; }
+.km-ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Nama */
+.km-gate { display: grid; flex: 1; align-content: center; gap: 18px; padding-block: 28px; }
+.km-gate h1 { font-family: var(--font-serif); font-size: clamp(34px, 10vw, 46px); font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
+.km-gate form { display: grid; gap: 14px; }
+.km-gate label { font-weight: 600; }
+.km-gate input { display: block; width: 100%; height: 54px; margin-top: 8px; border: 1px solid #6d5549; border-radius: 12px; background: #2a1c17; padding: 0 16px; font-size: 18px; color: #fff; }
+.km-prints { position: relative; height: 170px; }
+.km-prints img { position: absolute; left: 50%; width: 118px; height: 148px; border: 6px solid #fff; border-bottom-width: 22px; object-fit: cover; box-shadow: 0 14px 30px rgb(0 0 0 / .45); }
+.km-prints img:nth-child(1) { margin-left: -146px; rotate: -8deg; }
+.km-prints img:nth-child(2) { margin-left: 26px; rotate: 7deg; }
+.km-prints img:nth-child(3) { margin-left: -59px; }
+
+/* Pemidang tilik */
+.km-view { position: relative; width: 100%; max-height: calc(100svh - 330px); aspect-ratio: 3 / 4; margin-top: 12px; overflow: hidden; border-radius: 14px; background: #0f0907; }
+.km-view video { width: 100%; height: 100%; object-fit: cover; }
+.km-view video[data-flip='true'] { transform: scaleX(-1); }
+.km-view > i { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.km-flip { position: absolute; right: 10px; bottom: 10px; display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: rgb(15 9 7 / .6); }
+.km-msg { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+.km-tones { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.km-tones button { min-height: 44px; border-radius: 99px; padding: 0 16px; font-weight: 600; color: #cdb7ab; }
+.km-tones [aria-pressed='true'] { background: #f6ece6; color: #2a130a; }
+.km-keys { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 12px; }
+.km-shot { position: relative; display: block; width: 78px; height: 78px; border: 4px solid #fff; border-radius: 50%; background: #e58d6b; box-shadow: inset 0 0 0 4px #1d1310; cursor: pointer; transition: scale .12s; }
+.km-shot:active { scale: .92; }
+.km-shot[aria-disabled='true'], .km-shot:disabled { opacity: .35; }
+.km-shot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.km-shot:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
+.km-key { display: grid; justify-items: center; justify-self: center; gap: 4px; min-width: 64px; min-height: 60px; align-content: center; font-size: 13px; color: #cdb7ab; }
+.km-key .km-ic { width: 26px; height: 26px; color: #fff; }
+.km-say { min-height: 22px; margin-top: 12px; text-align: center; font-size: 14px; color: #cdb7ab; }
+.km-warn { color: #ffc3a8; }
+.km-roll { display: flex; gap: 8px; margin: 12px -16px 0; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
+.km-roll button { position: relative; flex: none; border: 4px solid #fff; border-bottom-width: 14px; background: #fff; }
+.km-roll img { width: 62px; height: 78px; object-fit: cover; }
+.km-roll [data-state='waiting'] img { opacity: .55; }
+.km-roll [data-state='lost'] { border-color: #b3261e; }
+
+/* Helaian */
+.km-sheet { width: min(100%, 480px); max-width: none; max-height: 92dvh; margin: auto auto 0; border: 0; border-radius: 22px 22px 0 0; background: #2a1c17; padding: 26px 22px calc(26px + env(safe-area-inset-bottom)); color: #f6ece6; text-align: center; }
+.km-sheet::backdrop { background: rgb(8 4 3 / .78); }
+.km-big::backdrop { background: rgb(8 4 3 / .95); }
+.km-sheet h2 { font-family: var(--font-serif); font-size: 26px; font-weight: 500; }
+.km-sheet > * + * { margin-top: 14px; }
+.km-x { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; width: 48px; height: 48px; margin: 0; place-items: center; border-radius: 50%; background: rgb(15 9 7 / .55); color: #fff; }
+.km-time { font-family: var(--font-mono); font-size: 44px; }
+.km-mic { display: grid; width: 88px; height: 88px; margin-inline: auto; place-items: center; border-radius: 50%; background: #e58d6b; color: #2a130a; }
+.km-mic[aria-pressed='true'] { background: #d5392e; color: #fff; }
+.km-mic .km-ic { width: 34px; height: 34px; }
+.km-sheet audio { width: 100%; }
+
+/* Album */
+.km-wide { width: min(100%, 1240px); }
+.km-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(31%, 220px), 1fr)); gap: 6px; margin-top: 18px; }
+.km-grid button { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 6px; background: #2a1c17; }
+.km-grid img { width: 100%; height: 100%; object-fit: cover; }
+.km-big { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; background: none; padding: 0; color: #fff; }
+.km-big[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.km-big > img { width: 100%; height: 100%; object-fit: contain; }
+.km-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+.km-bar p { min-width: 0; flex: 1; text-align: center; overflow-wrap: anywhere; }
+.km-ib { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 50%; }
+.km-pages { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
+.km-pages a { width: auto; }

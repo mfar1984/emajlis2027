@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Customer\AccountController;
+use App\Http\Controllers\Customer\AlbumController;
 use App\Http\Controllers\Customer\CardController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\EventController;
@@ -50,11 +51,21 @@ foreach (config('site.locales') as $locale => $options) {
                 Route::middleware('own.event')->prefix('majlis/{event}')->whereNumber('event')->scopeBindings()->group(function () {
                     Route::controller(EventController::class)->group(function () {
                         Route::get('/', 'show')->name('urus');
-                        Route::get('/album', 'album')->name('urus.album');
                         Route::get('/lagi', 'more')->name('urus.lagi');
                         Route::get('/bayaran', 'payments')->name('urus.bayaran');
                         Route::get('/kamera', 'camera')->name('urus.kamera');
                         Route::post('/kamera', 'addCamera')->middleware('throttle:20,10')->block(30, 30);
+                    });
+
+                    Route::controller(AlbumController::class)->group(function () {
+                        Route::get('/album', 'index')->name('urus.album');
+                        Route::post('/album', 'settings');
+                        Route::get('/album/semua.zip', 'zip')->name('urus.album.zip');
+                        Route::get('/album/{media}', 'file')->whereNumber('media')->name('urus.album.fail');
+                        Route::post('/album/{media}', 'mark')->whereNumber('media');
+                        Route::delete('/album/{media}', 'destroy')->whereNumber('media');
+                        Route::get('/kad-qr', 'cards')->name('urus.kad-qr');
+                        Route::get('/cuba-kamera', 'preview')->name('urus.cuba-kamera');
                     });
 
                     Route::controller(CardController::class)->group(function () {

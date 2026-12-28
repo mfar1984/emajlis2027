@@ -1,0 +1,301 @@
+/** Kamera tetamu. Gambar disimpan dalam telefon dahulu, kemudian dihantar sendiri apabila ada talian. */
+
+const EDGE = 2560;
+const random = (length) => {
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    return Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => letters[byte % letters.length]).join('');
+};
+const remember = {
+    get(key) { try { return JSON.parse(localStorage.getItem(`kamera:${key}`)); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(`kamera:${key}`, JSON.stringify(value)); } catch { /* Mod peribadi */ } },
+};
+
+/** Giliran gambar dalam IndexedDB. Jika pelayar tidak membenarkannya, giliran kekal dalam ingatan sehingga halaman ditutup. */
+const store = (() => {
+    const memory = new Map();
+    let opening;
+    const open = () => opening ??= new Promise((done, fail) => {
+        const request = indexedDB.open('e-majlis-kamera', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('giliran', { keyPath: 'key' });
+        request.onsuccess = () => done(request.result);
+        request.onerror = () => fail(request.error);
+    });
+    const run = async (mode, work) => {
+        const db = await open();
+        return new Promise((done, fail) => {
+            const change = db.transaction('giliran', mode);
+            const request = work(change.objectStore('giliran'));
+            change.oncomplete = () => done(request.result);
+            change.onerror = change.onabort = () => fail(change.error);
+        });
+    };
+    return {
+        async all(slug) {
+            const saved = await run('readonly', (box) => box.getAll()).catch(() => []);
+            return [...saved, ...memory.values()].filter((item) => item.slug === slug).sort((a, b) => a.at - b.at);
+        },
+        async put(item) {
+            // Safari lama gagal menyimpan Blob, jadi baitnya yang disimpan.
+            try { await run('readwrite', (box) => box.put(item)); } catch { memory.set(item.key, item); }
+        },
+        async drop(key) {
+            memory.delete(key);
+            await run('readwrite', (box) => box.delete(key)).catch(() => {});
+        },
+    };
+})();
+
+const toBlob = (canvas, quality) => new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('canvas'))), 'image/jpeg', quality));
+
+/** Lukis gambar pada saiz yang diterima pelayan. Kualiti diturunkan sehingga fail muat dalam had muat naik hosting. */
+async function squeeze(source, width, height, limit) {
+    let edge = Math.min(EDGE, Math.max(width, height));
+    for (;;) {
+        const scale = edge / Math.max(width, height);
+        const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(width * scale), height: Math.round(height * scale) });
+        canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+        for (const quality of [.9, .82, .72]) {
+            const blob = await toBlob(canvas, quality);
+            if (blob.size <= limit) return { blob, canvas };
+        }
+        edge = Math.round(edge * .75);
+    }
+}
+
+export default (setup) => {
+    // Di luar data Alpine: strim dan perakam tidak boleh dibungkus sebagai proxy.
+    let stream = null, recorder = null, chunks = [], timer = 0, retry = 0, sending = false, wait = 4000, clip = null;
+    const { slug, text } = setup;
+    const device = remember.get('telefon') ?? random(32);
+    remember.set('telefon', device);
+    const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
+
+    return {
+        step: 'nama', name: '', tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
+        used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', roll: [], view: null,
+        recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
+
+        get left() { return Math.max(0, setup.shots - this.used); },
+        get voiceLeft() { return Math.max(0, setup.voices - this.spoken); },
+        get status() {
+            if (setup.preview) return text.preview;
+            if (this.pending) return text[this.offline ? 'waiting' : 'sending'].replace(':n', this.pending);
+            return this.roll.some((shot) => shot.state === 'sent') ? text.sent : '';
+        },
+
+        async init() {
+            if (! setup.open && setup.preview) return;
+            const hash = new URLSearchParams(location.hash.slice(1));
+            this.name = remember.get(`${slug}:nama`) ?? (hash.get('nama') ?? '').slice(0, 80);
+            const tone = remember.get(`${slug}:tona`);
+            if (setup.tones.includes(tone)) this.tone = tone;
+
+            if (! setup.preview) {
+                const waiting = await store.all(slug);
+                this.pending = waiting.length;
+                waiting.filter((item) => item.kind === 'photo').forEach((item) => this.keep(item, 'waiting'));
+                addEventListener('online', () => { this.offline = false; wait = 4000; this.send(); });
+                addEventListener('offline', () => { this.offline = true; });
+                this.send();
+            }
+            document.addEventListener('visibilitychange', () => {
+                if (this.step !== 'kamera') return;
+                // iPhone membekukan kamera apabila tetamu bertukar aplikasi.
+                document.hidden ? this.close() : this.start();
+                if (! document.hidden) this.send();
+            });
+        },
+
+        enter() {
+            this.name = this.name.trim();
+            if (! this.name) return void (this.note = text.name);
+            this.note = '';
+            remember.set(`${slug}:nama`, this.name);
+            this.step = 'kamera';
+            this.start();
+        },
+
+        async start() {
+            this.close();
+            if (! navigator.mediaDevices?.getUserMedia) return void (this.blocked = true);
+            try {
+                const next = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: this.back ? 'environment' : 'user', width: { ideal: 2560 }, height: { ideal: 1920 } } });
+                if (this.step !== 'kamera' || document.hidden) return void next.getTracks().forEach((track) => track.stop());
+                stream = next;
+                this.$refs.video.srcObject = stream;
+                await this.$refs.video.play().catch(() => {});
+                this.live = true;
+                this.blocked = false;
+            } catch {
+                this.blocked = true;
+            }
+        },
+        close() {
+            stream?.getTracks().forEach((track) => track.stop());
+            stream = null;
+            this.live = false;
+        },
+        flip() {
+            this.back = ! this.back;
+            this.start();
+        },
+        choose(tone) {
+            this.tone = tone;
+            remember.set(`${slug}:tona`, tone);
+        },
+
+        async shoot() {
+            const { video, flash } = this.$refs;
+            if (! this.live || this.busy || ! this.left || ! video.videoWidth) return;
+            this.busy = true;
+            if (! matchMedia('(prefers-reduced-motion: reduce)').matches) flash.animate([{ opacity: .9 }, { opacity: 0 }], 380);
+            navigator.vibrate?.(12);
+            // Bingkai dibekukan sekarang, kerana memampatkannya mengambil masa sedikit.
+            const frame = Object.assign(document.createElement('canvas'), { width: video.videoWidth, height: video.videoHeight });
+            const pen = frame.getContext('2d');
+            if (! this.back) {
+                pen.translate(frame.width, 0);
+                pen.scale(-1, 1);
+            }
+            pen.drawImage(video, 0, 0);
+            await this.save(frame, frame.width, frame.height);
+        },
+        /** Pelayar dalam WhatsApp atau TikTok kadang-kadang menyekat kamera. Aplikasi kamera telefon dipakai sebagai ganti. */
+        async pick({ target }) {
+            const [file] = target.files;
+            if (! file || this.busy || ! this.left) return;
+            this.busy = true;
+            const url = URL.createObjectURL(file);
+            try {
+                const image = Object.assign(new Image(), { src: url });
+                await image.decode();
+                await this.save(image, image.naturalWidth, image.naturalHeight);
+            } catch {
+                this.busy = false;
+                this.note = text.failed;
+            }
+            URL.revokeObjectURL(url);
+            target.value = '';
+        },
+        async save(source, width, height) {
+            try {
+                const { blob } = await squeeze(source, width, height, setup.bytes);
+                this.used++;
+                remember.set(`${slug}:photo`, this.used);
+                this.note = '';
+                await this.queue({ kind: 'photo', tone: this.tone, bytes: await blob.arrayBuffer(), type: 'image/jpeg' });
+            } catch {
+                this.note = text.failed;
+            }
+            this.busy = false;
+        },
+
+        async queue(item) {
+            const full = { ...item, key: random(24), slug, at: Date.now(), guest: this.name, table: setup.table };
+            if (item.kind === 'photo') this.keep(full, setup.preview ? 'sent' : 'waiting');
+            if (setup.preview) return;
+            this.pending++;
+            await store.put(full);
+            this.send();
+        },
+        keep(item, state) {
+            this.roll.unshift({ key: item.key, tone: item.tone, state, url: URL.createObjectURL(new Blob([item.bytes], { type: item.type })) });
+        },
+        async send() {
+            if (sending || setup.preview) return;
+            sending = true;
+            clearTimeout(retry);
+            for (const item of await store.all(slug)) {
+                const body = new FormData();
+                Object.entries({ kind: item.kind, guest: item.guest, device, key: item.key, tone: item.tone, seconds: item.seconds, table: item.table })
+                    .forEach(([field, value]) => { if (value !== undefined && value !== null) body.append(field, value); });
+                body.append('file', new Blob([item.bytes], { type: item.type }), item.kind === 'photo' ? 'gambar.jpg' : 'suara');
+                let reply = null;
+                try {
+                    reply = await fetch(setup.post, { method: 'POST', body, credentials: 'omit', headers: { Accept: 'application/json' } });
+                } catch { /* Tiada talian */ }
+                // Masalah talian atau pelayan: cuba lagi kemudian. Selain itu, menghantar semula tidak akan membantu.
+                if (! reply || reply.status === 429 || reply.status >= 500) {
+                    this.offline = ! reply;
+                    retry = setTimeout(() => this.send(), wait);
+                    wait = Math.min(wait * 2, 60000);
+                    sending = false;
+                    return;
+                }
+                wait = 4000;
+                this.offline = false;
+                await store.drop(item.key);
+                this.pending = Math.max(0, this.pending - 1);
+                const answer = await reply.json().catch(() => ({}));
+                const shot = this.roll.find((each) => each.key === item.key);
+                if (shot) shot.state = reply.ok ? 'sent' : 'lost';
+                if (! reply.ok) this.note = answer.full ? text.full : text.failed;
+                if (answer.left !== undefined) this.recount(item.kind, answer.left);
+            }
+            sending = false;
+            if ((await store.all(slug)).length) this.send();
+        },
+        /** Pelayan memegang kiraan sebenar, contohnya selepas tuan rumah mengubah bilangan gambar. */
+        async recount(kind, left) {
+            const queued = (await store.all(slug)).filter((item) => item.kind === kind).length;
+            const used = Math.max(0, (kind === 'photo' ? setup.shots : setup.voices) - left + queued);
+            this[kind === 'photo' ? 'used' : 'spoken'] = used;
+            remember.set(`${slug}:${kind}`, used);
+        },
+
+        openVoice() {
+            this.discard();
+            this.$refs.suara.showModal();
+        },
+        async record() {
+            if (this.recording) return void recorder?.stop();
+            this.discard();
+            try {
+                const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((each) => MediaRecorder.isTypeSupported(each));
+                recorder = new MediaRecorder(mic, { ...type ? { mimeType: type } : {}, audioBitsPerSecond: 64000 });
+                chunks = [];
+                const began = Date.now();
+                recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+                recorder.onstop = () => {
+                    clearInterval(timer);
+                    mic.getTracks().forEach((track) => track.stop());
+                    this.recording = false;
+                    clip = { blob: new Blob(chunks, { type: recorder.mimeType }), seconds: Math.max(1, Math.min(setup.seconds, Math.round((Date.now() - began) / 1000))) };
+                    if (! clip.blob.size) return void this.discard();
+                    this.time = clip.seconds;
+                    this.sound = URL.createObjectURL(clip.blob);
+                };
+                recorder.start();
+                this.recording = true;
+                timer = setInterval(() => {
+                    this.time = Math.min(setup.seconds, Math.floor((Date.now() - began) / 1000));
+                    if (Date.now() - began >= setup.seconds * 1000) recorder.stop();
+                }, 200);
+            } catch {
+                this.note = text.nomic;
+                this.$refs.suara.close();
+            }
+        },
+        discard() {
+            if (this.recording) {
+                recorder.onstop = () => recorder.stream.getTracks().forEach((track) => track.stop());
+                recorder.stop();
+                clearInterval(timer);
+                this.recording = false;
+            }
+            if (this.sound) URL.revokeObjectURL(this.sound);
+            clip = null;
+            this.sound = '';
+            this.time = 0;
+        },
+        async sendVoice() {
+            if (! clip || ! this.voiceLeft) return;
+            const { blob, seconds } = clip;
+            this.spoken++;
+            remember.set(`${slug}:voice`, this.spoken);
+            this.$refs.suara.close();
+            await this.queue({ kind: 'voice', bytes: await blob.arrayBuffer(), type: blob.type.split(';')[0], seconds });
+        },
+    };
+};
