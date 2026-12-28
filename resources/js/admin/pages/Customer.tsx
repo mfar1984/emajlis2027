@@ -10,7 +10,7 @@ import type { TicketRow } from '../tickets';
 import { Card, Chip, Icon, Sheet, State, TextArea } from '../ui';
 
 type Props = {
-    customer: Contact & { note: string | null; blocked: string | null; joined: string; spent: number };
+    customer: Contact & { note: string | null; verified: boolean; blocked: string | null; joined: string; spent: number };
     events: EventBrief[] | null;
     orders: OrderRow[] | null;
     tickets: TicketRow[] | null;
@@ -67,7 +67,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                     {tickets && tickets.length > 0 && <Card title={t('modules.tickets.name')} icon="tick"><TicketLines tickets={tickets} /></Card>}
                 </div>
                 <div className="stack">
-                    <Card title={t('customers.details')} icon="user">
+                    <Card title={t('customers.details')} icon="user" aside={customer.email && <State kind={customer.verified ? 'ok' : 'wait'}>{t(customer.verified ? 'customers.verified' : 'customers.unverified')}</State>}>
                         <form
                             className="box fields narrow"
                             onSubmit={(event) => {

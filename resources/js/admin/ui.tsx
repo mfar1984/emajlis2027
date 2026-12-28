@@ -196,7 +196,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 /** Panel tepi di komputer, helaian bawah di telefon. Esc dan klik di luar menutupnya. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, popup, children }: { title: string; onClose: () => void; popup?: boolean; children: ReactNode }) {
     const { t } = useText();
     const ref = useRef<HTMLDialogElement>(null);
     const id = useId();
@@ -212,6 +212,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     return (
         <dialog
             ref={ref}
+            className={popup ? 'popup' : undefined}
             aria-labelledby={id}
             onCancel={(event) => {
                 event.preventDefault();

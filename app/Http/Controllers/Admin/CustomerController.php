@@ -68,6 +68,7 @@ class CustomerController extends Controller
             'customer' => [
                 ...People::contact($customer),
                 'note' => $customer->note,
+                'verified' => $customer->email_verified_at !== null,
                 'blocked' => $customer->blocked_at?->toIso8601String(),
                 'joined' => $customer->created_at->toIso8601String(),
                 'spent' => $this->spent($query->first()),

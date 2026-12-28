@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Notifications\CustomerLink;
+use App\Support\EmailVerification;
 use App\Support\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,7 @@ class AccountController extends Controller
 
         $customer = new Customer([...collect($data)->except('password')->all(), 'locale' => app()->getLocale()]);
         $customer->forceFill(['password' => $data['password'], 'last_seen_at' => now()])->save();
+        EmailVerification::sendLater($customer);
 
         return $this->enter($request, $customer);
     }
@@ -105,7 +107,7 @@ class AccountController extends Controller
         $email = $request->validate(['email' => ['required', 'string', 'email', 'max:255']], $this->messages())['email'];
 
         if (($customer = Customer::query()->where('email', $email)->first()) && RateLimiter::attempt("customer-reset:$customer->id", self::RESET_LIMIT, fn () => true, 60 * 60)) {
-            defer(fn () => Post::send($customer, new CustomerLink($customer->issueLink(self::RESET_HOURS), self::RESET_HOURS)));
+            defer(fn () => Post::send($customer, new CustomerLink($customer->issueLink(self::RESET_HOURS, emailed: true), self::RESET_HOURS)));
         }
 
         return redirect()->to(lroute('lupa-kata-laluan'))->with('sent', true);
@@ -163,6 +165,10 @@ class AccountController extends Controller
 
         $customer->save();
         Auth::guard('customer')->login($customer, true);
+
+        if ($customer->wasChanged('email')) {
+            EmailVerification::sendLater($customer);
+        }
 
         return redirect()->to(lroute('akaun', [], $customer->preferredLocale()))->with('done', __('urus.saved', locale: $customer->preferredLocale()));
     }

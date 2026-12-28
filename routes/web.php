@@ -8,6 +8,7 @@ use App\Http\Controllers\Customer\EventController;
 use App\Http\Controllers\Customer\GuestController;
 use App\Http\Controllers\Customer\ScreenController;
 use App\Http\Controllers\Customer\SeatingController;
+use App\Http\Controllers\Customer\VerificationController;
 use App\Http\Middleware\OwnLanguage;
 use App\Http\Middleware\SeatingPanel;
 use Illuminate\Support\Facades\Route;
@@ -39,10 +40,17 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                 Route::post('/password/{token}', 'updatePassword');
             });
 
+            // Pautan dalam e-mel boleh dibuka pada peranti yang belum log masuk.
+            Route::middleware('throttle:20,1,sah')->controller(VerificationController::class)->group(function () {
+                Route::get('/verify-email/{token}', 'show')->name('sah-emel');
+                Route::post('/verify-email/{token}', 'confirm');
+            });
+
             Route::post('/language', [AccountController::class, 'language'])->middleware(['auth:customer', 'auth.session'])->name('bahasa');
 
             Route::middleware(['auth:customer', 'auth.session', OwnLanguage::class])->group(function () {
                 Route::post('/logout', [AccountController::class, 'logout'])->name('log-keluar');
+                Route::post('/verify-email', [VerificationController::class, 'send'])->middleware('throttle:10,10,sah-hantar')->name('sah-hantar');
                 Route::get('/events', [EventController::class, 'index'])->name('majlis');
                 Route::get('/book/package', [CheckoutController::class, 'plan'])->name('tempah.pakej');
                 // Sesi dikunci supaya butang yang ditekan dua kali tidak membuat dua tempahan.

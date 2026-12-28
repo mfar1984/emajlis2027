@@ -2,20 +2,22 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import { inShell, Page } from '../layout';
 import { useMe, useText } from '../lib';
+import { MailTest } from '../mail-test';
+import type { ConnectionState, Status } from '../types';
 import { Card, Field, Icon, Sheet, State, Tabs } from '../ui';
 
 const TABS = ['chip', 'r2', 'smtp', 'whatsapp'] as const;
 
 type Service = (typeof TABS)[number];
-type ConnectionState = 'off' | 'untested' | 'connected' | 'failed';
 type Values = Record<string, string | number | null>;
 
 type Props = {
     tab: Service;
     values: Values;
     hasSecret: boolean;
-    status: { state: ConnectionState; detail: string | null; at: string | null };
+    status: Status;
     states: Record<Service, ConnectionState>;
+    sender: string | null;
     webhook: { connected: boolean; byHand: boolean; url: string } | null;
 };
 
@@ -115,11 +117,12 @@ function Webhook({ webhook, ready, locked }: { webhook: NonNullable<Props['webho
     );
 }
 
-export default function Integrations({ tab, values, hasSecret, status, states, webhook }: Props) {
+export default function Integrations({ tab, values, hasSecret, status, states, sender, webhook }: Props) {
     const { t, day, time } = useText();
     const me = useMe();
     const [testing, setTesting] = useState(false);
     const [leaving, setLeaving] = useState(false);
+    const [mailing, setMailing] = useState(false);
     const mayEdit = me.may('integrations.edit');
     const name = t(`integrations.tabs.${tab}`);
 
@@ -144,13 +147,14 @@ export default function Integrations({ tab, values, hasSecret, status, states, w
 
                 <Card title={t('integrations.test')} icon="shield">
                     <div className="box">
-                        <p className="note" style={{ margin: 0 }}>{hasSecret ? t(`integrations.test_about.${tab}`, { email: me.email }) : t('integrations.test_first')}</p>
+                        <p className="note" style={{ margin: 0 }}>{hasSecret ? t(`integrations.test_about.${tab}`) : t('integrations.test_first')}</p>
                         {hasSecret && (
                             <div className="reply">
                                 {status.at ? (
                                     <>
                                         <small>{t(status.state === 'connected' ? `integrations.result.${tab}` : 'integrations.problem')}</small>
                                         {status.detail}
+                                        {status.reason && <p style={{ margin: '8px 0 0' }}>{t(`integrations.reasons.${status.reason}`)}</p>}
                                         <small style={{ margin: '8px 0 0' }}>{t('integrations.tested', { time: `${day(status.at)}, ${time(status.at)}` })}</small>
                                     </>
                                 ) : (
@@ -164,10 +168,10 @@ export default function Integrations({ tab, values, hasSecret, status, states, w
                                     type="button"
                                     className="button"
                                     disabled={testing}
-                                    onClick={() => router.post(`/integrations/${tab}/test`, {}, { preserveScroll: true, onStart: () => setTesting(true), onFinish: () => setTesting(false) })}
+                                    onClick={() => tab === 'smtp' ? setMailing(true) : router.post(`/integrations/${tab}/test`, {}, { preserveScroll: true, onStart: () => setTesting(true), onFinish: () => setTesting(false) })}
                                 >
-                                    <Icon name="plug" />
-                                    {t(testing ? 'integrations.testing' : 'integrations.test_now')}
+                                    <Icon name={tab === 'smtp' ? 'mail' : 'plug'} />
+                                    {t(tab === 'smtp' ? 'integrations.mail.open' : testing ? 'integrations.testing' : 'integrations.test_now')}
                                 </button>
                                 <button type="button" className="button danger" onClick={() => setLeaving(true)}>
                                     {t('integrations.disconnect')}
@@ -178,6 +182,8 @@ export default function Integrations({ tab, values, hasSecret, status, states, w
                 </Card>
                 {webhook && <Webhook webhook={webhook} ready={hasSecret && Boolean(values.brand_id)} locked={!mayEdit} />}
             </div>
+
+            {mailing && tab === 'smtp' && <MailTest status={status} host={String(values.host ?? '')} sender={sender ?? ''} onClose={() => setMailing(false)} />}
 
             {leaving && (
                 <Sheet title={t('integrations.disconnect')} onClose={() => setLeaving(false)}>

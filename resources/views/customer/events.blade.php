@@ -6,6 +6,7 @@
             <div><h1 class="d-h1">{{ __('majlis.title') }}</h1><p>{{ $customer->name }}</p></div>
             <a href="{{ lroute('kad-digital') }}" class="d-btn d-pri"><x-customer.icon name="plus" />{{ __('nav.create') }}</a>
         </div>
+        <x-customer.verify />
         @if ($draft)
             <p class="d-ban"><span><b class="font-semibold">{{ $draft['name'] }}</b> {{ __('majlis.draft') }}</span><a href="{{ lroute('tempah.pakej') }}" class="d-btn d-pri">{{ __('majlis.continue') }}</a></p>
         @endif
