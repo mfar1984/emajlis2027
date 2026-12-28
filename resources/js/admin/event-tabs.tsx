@@ -1,5 +1,5 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { FloorEditor, FloorSketch } from './floor';
 import type { FloorDefaults, FloorItem, Table } from './floor';
@@ -326,7 +326,7 @@ export function Album({ event, data }: { event: EventHead; data: AlbumData | nul
 }
 
 /* Meja */
-export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDefaults; expected: number | null; tableSeats: number | null; layouts: { id: number; name: string; items: FloorItem[] }[] };
+export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDefaults; expected: number | null; tableSeats: number | null; stamp: string; layouts: { id: number; name: string; items: FloorItem[] }[] };
 
 export function Seating({ event, data }: { event: EventHead; data: SeatingData }) {
     return <SeatingPlan url={`/events/${event.id}/seating`} locked={!useMe().may('events.edit')} data={data} />;
@@ -339,7 +339,18 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
     const [notice, setNotice] = useState('');
     const [choosing, setChoosing] = useState(false);
     const [query, setQuery] = useState('');
-    const form = useForm<{ items: FloorItem[]; expected: number | null; table_seats: number | null; seats: Record<number, string | null> }>({ items: data.items, expected: data.expected, table_seats: data.tableSeats, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) });
+    const fresh = () => ({ items: data.items, expected: data.expected, table_seats: data.tableSeats, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) as Record<number, string | null> });
+    const form = useForm(fresh());
+    // Pelan yang terakhir diterima daripada pelayan, untuk membezakan perubahan di sini daripada perubahan orang lain.
+    const [base, setBase] = useState(() => ({ ...fresh(), stamp: data.stamp }));
+    const [saves, setSaves] = useState(0);
+    useEffect(() => {
+        if (!saves) return;
+        form.setDefaults(fresh());
+        form.setData(fresh());
+        setBase({ ...fresh(), stamp: data.stamp });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [saves]);
     const errors = form.errors as Record<string, string | undefined>;
     const { items, seats } = form.data;
     const tables = useMemo(() => new Map(items.filter((item): item is Table => item.kind === 'table').map((table) => [table.id, table])), [items]);
@@ -403,7 +414,8 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
             style={{ display: 'contents' }}
             onSubmit={(submit) => {
                 submit.preventDefault();
-                form.put(url, { preserveScroll: true });
+                form.transform((values) => ({ ...values, before: { stamp: base.stamp, moved: JSON.stringify(values.items) !== JSON.stringify(base.items), seats: base.seats } }));
+                form.put(url, { preserveScroll: true, onSuccess: () => setSaves((count) => count + 1) });
             }}
         >
             {errors.seats && <p className="alert" role="alert"><Icon name="alert" />{errors.seats}</p>}
@@ -433,7 +445,7 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
                             ))}
                         </div>
                         <p className="note" role="status" style={{ margin: waiting.length ? '12px 0 0' : 0 }}>
-                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
+                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (locked && waiting.length ? '' : chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
                         </p>
                     </div>
                 </Card>

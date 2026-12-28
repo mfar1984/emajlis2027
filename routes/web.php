@@ -6,6 +6,7 @@ use App\Http\Controllers\Customer\CardController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\EventController;
 use App\Http\Controllers\Customer\GuestController;
+use App\Http\Controllers\Customer\HelperController;
 use App\Http\Controllers\Customer\ScreenController;
 use App\Http\Controllers\Customer\SeatingController;
 use App\Http\Middleware\OwnLanguage;
@@ -39,6 +40,12 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                 Route::post('/password/{token}', 'updatePassword');
             });
 
+            // Jemputan untuk mengurus majlis bersama. Pautannya boleh dibuka sebelum log masuk.
+            Route::middleware('throttle:30,1,jemputan')->controller(HelperController::class)->prefix('invitations/{token}')->group(function () {
+                Route::get('/', 'invitation')->name('jemputan');
+                Route::post('/', 'accept')->middleware(['auth:customer', 'auth.session']);
+            });
+
             Route::post('/language', [AccountController::class, 'language'])->middleware(['auth:customer', 'auth.session'])->name('bahasa');
 
             Route::middleware(['auth:customer', 'auth.session', OwnLanguage::class])->group(function () {
@@ -51,7 +58,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                 Route::post('/account', [AccountController::class, 'updateSettings']);
                 Route::get('/songs/{song}', [CardController::class, 'song'])->whereNumber('song')->name('lagu');
 
-                // Dashboard satu majlis, untuk pemiliknya sahaja.
+                // Dashboard satu majlis, untuk pemiliknya dan orang yang dijemputnya. Had setiap peranan berada dalam EventHelper.
                 Route::middleware('own.event')->prefix('events/{event}')->whereNumber('event')->scopeBindings()->group(function () {
                     Route::controller(EventController::class)->group(function () {
                         Route::get('/', 'show')->name('urus');
@@ -59,6 +66,15 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                         Route::get('/payments', 'payments')->name('urus.bayaran');
                         Route::get('/camera', 'camera')->name('urus.kamera');
                         Route::post('/camera', 'addCamera')->middleware('throttle:20,10')->block(30, 30);
+                    });
+
+                    Route::controller(HelperController::class)->group(function () {
+                        Route::post('/leave', 'leave')->name('urus.keluar');
+                        Route::get('/helpers', 'index')->name('urus.bersama');
+                        Route::post('/helpers', 'store')->middleware('throttle:15,10,bersama');
+                        Route::put('/helpers/{helper}', 'update')->name('urus.bersama.satu');
+                        Route::delete('/helpers/{helper}', 'destroy');
+                        Route::post('/helpers/{helper}/link', 'renew')->name('urus.bersama.pautan');
                     });
 
                     Route::controller(AlbumController::class)->group(function () {

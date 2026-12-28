@@ -92,12 +92,19 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Gambar yang disorok atau dipadam hilang dari skrin pada pertanyaan seterusnya. Nota suara tidak dipaparkan.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
 
+## Urus bersama
+
+- Pemilik menjemput pasangan atau keluarga di halaman Manage together. Pautan jemputan sah 7 hari, sekali guna, dan dihantar sendiri melalui WhatsApp. Ruang e-mel muncul apabila SMTP disambungkan.
+- Tiga peranan: semua, tetamu dan meja, atau lihat sahaja. Halaman bagi setiap peranan disenaraikan dalam `app/Models/EventHelper.php`; laluan baharu di bawah `events/{event}` tertutup kepada pembantu sehingga ditambah di situ.
+- Bayaran, pembelian dan senarai pembantu hanya untuk pemilik. Akses disemak pada setiap permintaan oleh `OwnEvent`, jadi pembantu yang dibuang terus terkeluar.
+- Aktiviti terkini direkodkan selagi majlis ada pembantu, dan dipadam selepas 6 bulan.
+
 ## Belum siap
 
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
 - Panel admin: hanya Promotions belum dibina.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
-- Dashboard pelanggan: urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
+- Dashboard pelanggan: tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
 - E-mel pelanggan belum disahkan semasa mendaftar.
 - Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.

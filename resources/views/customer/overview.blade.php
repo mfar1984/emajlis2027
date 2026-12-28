@@ -21,24 +21,25 @@
                     @if ($event->venue)<div><dt>{{ __('urus.fact.venue') }}</dt><dd>{{ $event->venue }}</dd>@if ($event->address)<dd>{{ $event->address }}</dd>@endif</div>@endif
                     @if ($event->hosts)<div><dt>{{ __('urus.fact.hosts') }}</dt><dd>{{ $event->hosts }}</dd></div>@endif
                 </dl>
-                @if ($design)<a href="{{ lroute('urus.kad', ['event' => $event]) }}" aria-label="{{ __('urus.edit.card') }}"><x-marketing.kad-thumb :card="$design" :samples="collect([$content])" /></a>@endif
+                @if ($design)<a href="{{ $event->may('card') ? lroute('urus.kad', ['event' => $event]) : $card }}" aria-label="{{ $event->may('card') ? __('urus.edit.card') : __('urus.view') }}"><x-marketing.kad-thumb :card="$design" :samples="collect([$content])" /></a>@endif
             </div>
         </div>
         <x-customer.share :$event :$message />
     </div>
     <div class="d-in">
         @unless ($event->active)<div class="d-ban"><span>{{ __('urus.unpaid') }}</span>@if ($pending)<a class="d-btn d-pri" href="{{ $pending->url() }}">{{ __('majlis.pay') }}</a>@endif</div>@endunless
-        @php($first = ! $over || (! $event->plan && $event->active))
+        @php($offer = ! $event->viewer && ! $event->plan && $event->active && ! $over)
+        @php($first = ! $over && $steps || $offer)
         <div @class(['d-two', 'd-solo' => ! $first])>
             @if ($first)<div>
-                @unless ($over)
+                @if (! $over && $steps)
                     <section class="d-box">
                         <div class="d-hd"><h2 class="d-h2">{{ __('urus.steps') }}</h2><span class="d-num">{{ __('urus.steps.count', ['n' => $done, 'all' => count($steps)]) }}</span></div>
                         <div class="d-pg"><i style="width:{{ $done / count($steps) * 100 }}%"></i></div>
                         @foreach ($steps as $step)<a @class(['d-li', 'd-done' => $step['done']]) href="{{ $step['url'] }}"><span class="d-tk"><x-customer.icon name="tick" /></span><span><b>{{ __("urus.step.{$step['key']}") }}</b><small>{{ $step['about'] }}</small></span><x-customer.icon name="go" /></a>@endforeach
                     </section>
-                @endunless
-                @if (! $event->plan && $event->active && ! $over)<div @class(['d-mt' => ! $over])><x-customer.offer :$event /></div>@endif
+                @endif
+                @if ($offer)<div class="d-mt"><x-customer.offer :$event /></div>@endif
             </div>@endif
             <div>
                 <section class="d-box">
@@ -75,7 +76,7 @@
                 @endif
                 @if ($content['programme'])
                     <section class="d-box">
-                        <div class="d-hd"><h2 class="d-h2">{{ __('urus.part.programme') }}</h2><a class="d-lk" href="{{ lroute('urus.kad', ['event' => $event]) }}#programme">{{ __('urus.change') }}</a></div>
+                        <div class="d-hd"><h2 class="d-h2">{{ __('urus.part.programme') }}</h2>@if ($event->may('card'))<a class="d-lk" href="{{ lroute('urus.kad', ['event' => $event]) }}#programme">{{ __('urus.change') }}</a>@endif</div>
                         @foreach ($content['programme'] as $row)<div class="d-kv"><span class="d-mu">{{ $row['time'] }}</span><b>{{ $row['what'] }}</b></div>@endforeach
                     </section>
                 @endif

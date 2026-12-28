@@ -28,6 +28,7 @@ class Seating
             // Permulaan kiraan meja: jangkaan yang disimpan, kemudian had tetamu, kemudian semua yang dijemput.
             'expected' => $event->expected ?? $event->guest_limit ?? ((int) $event->rsvps()->where('reply', '!=', Rsvp::NO)->sum('max') ?: null),
             'tableSeats' => $event->table_seats,
+            'stamp' => self::stamp($event),
             'layouts' => FloorPlan::query()->where('published', true)->orderBy('name')->get(['id', 'name', 'items']),
         ];
     }
@@ -70,23 +71,40 @@ class Seating
             ->sortByDesc('seats')->take(8);
     }
 
+    private static function stamp(Event $event): string
+    {
+        return md5((string) json_encode($event->floor ?? []));
+    }
+
     public static function save(Request $request, Event $event): void
     {
         $items = FloorItems::validate($request);
         $data = $request->validate([
+            // Keadaan semasa halaman dibuka, supaya perubahan orang lain yang mengurus majlis ini tidak hilang.
+            'before' => ['sometimes', 'array'], 'before.stamp' => ['required_with:before', 'string'], 'before.moved' => ['required_with:before', 'boolean'], 'before.seats' => ['sometimes', 'array'],
             'seats' => ['present', 'array'], 'seats.*' => ['nullable', 'string'],
             'expected' => ['sometimes', 'nullable', 'integer', 'between:1,20000'], 'table_seats' => ['sometimes', 'nullable', 'integer', 'between:1,30'],
         ]);
         $seats = $data['seats'];
-        $tables = collect($items)->where('kind', 'table')->keyBy('id');
+        $before = $data['before'] ?? null;
 
-        DB::transaction(function () use ($event, $items, $seats, $tables, $data) {
-            Event::query()->lockForUpdate()->find($event->id);
+        DB::transaction(function () use ($event, $items, $seats, $before, $data) {
+            $now = Event::query()->lockForUpdate()->findOrFail($event->id);
+
+            if ($before && ! $before['moved']) {
+                $items = $now->floor ?? [];
+            } elseif ($before && $before['stamp'] !== self::stamp($now)) {
+                throw ValidationException::withMessages(['seats' => __('admin.events.floor_changed')]);
+            }
+
+            $tables = collect($items)->where('kind', 'table')->keyBy('id');
             $parties = $event->rsvps()->get()->keyBy('id');
             $taken = [];
 
             foreach ($parties as $party) {
-                $table = in_array($party->reply, Rsvp::SEATED, true) ? $tables->get($seats[$party->id] ?? '') : null;
+                $wanted = $seats[$party->id] ?? null;
+                $same = $before && $wanted === ($before['seats'][$party->id] ?? null);
+                $table = in_array($party->reply, Rsvp::SEATED, true) ? $tables->get(($same ? $party->seat_table : $wanted) ?? '') : null;
                 $party->seat_table = $table['id'] ?? null;
 
                 if ($table) {

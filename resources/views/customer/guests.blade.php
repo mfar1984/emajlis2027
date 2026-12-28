@@ -1,5 +1,6 @@
 @use('App\Models\Rsvp')
 @php
+    $edit = $event->may('guests', true);
     $left = $totals['limit'] ? max(0, $totals['limit'] - $totals['yes']) : null;
     // Borang yang ditolak oleh pelayan dibuka semula dengan apa yang sudah ditaip.
     $wrong = $errors->isNotEmpty() && ! $errors->hasAny(['guest_limit', 'open_max']);
@@ -7,16 +8,16 @@
 @endphp
 <x-customer.dash :title="__('urus.tab.urus.tetamu')" :event="$event" at="urus.tetamu">
     <div class="d-in d-guests" x-data="tetamu(@js($rows), @js($again), @js(['store' => lroute('urus.tetamu', ['event' => $event]), 'member' => __('jemput.member')]))">
-        <div class="d-hd"><h1 class="d-h1"><span class="d-tel">{{ __('urus.tab.urus.tetamu') }}</span><span class="d-pc">{{ __('urus.guest.list') }}</span></h1><button type="button" class="d-btn d-pri" x-on:click="add"><x-customer.icon name="plus" />{{ __('urus.guest.add') }}</button></div>
+        <div class="d-hd"><h1 class="d-h1"><span class="d-tel">{{ __('urus.tab.urus.tetamu') }}</span><span class="d-pc">{{ __('urus.guest.list') }}</span></h1>@if ($edit)<button type="button" class="d-btn d-pri" x-on:click="add"><x-customer.icon name="plus" />{{ __('urus.guest.add') }}</button>@endif</div>
         <x-customer.guest-tabs :$event at="list" />
         <div class="d-sum">
             <p class="d-big">{{ $totals['yes'] }} <small>{{ __('urus.rsvp.coming') }}</small></p>
-            <button type="button" class="d-lk" x-on:click="$refs.had.showModal()">{{ $totals['limit'] ? __('urus.limit.change', ['n' => $totals['limit']]) : __('urus.limit.set') }}</button>
+            @if ($edit)<button type="button" class="d-lk" x-on:click="$refs.had.showModal()">{{ $totals['limit'] ? __('urus.limit.change', ['n' => $totals['limit']]) : __('urus.limit.set') }}</button>@endif
             @if ($totals['limit'])<div class="d-bar" aria-hidden="true"><i class="yes" style="flex:{{ $totals['yes'] }}"></i><i style="flex:{{ $left }}"></i></div>@endif
             <div class="d-lg d-mu">@if ($left !== null)<span>{{ __('urus.limit.left', ['n' => $left]) }}</span>@endif<span>{{ __('urus.families', ['n' => $totals['families']]) }}</span>@if ($totals['waiting'])<span>{{ __('urus.waiting', ['n' => $totals['waiting']]) }}</span>@endif</div>
         </div>
         @if ($rows->isEmpty())
-            <div class="d-box d-nil"><h2 class="d-h2">{{ __('urus.guest.none') }}</h2><p>{{ __('urus.guest.none.about') }}</p></div>
+            <div class="d-box d-nil"><h2 class="d-h2">{{ __('urus.guest.none') }}</h2>@if ($edit)<p>{{ __('urus.guest.none.about') }}</p>@endif</div>
         @else
             <div class="d-tl"><input class="d-q" type="search" x-model="find" placeholder="{{ __('urus.find') }}" aria-label="{{ __('urus.find') }}"><a class="d-btn" href="{{ lroute('urus.tetamu.csv', ['event' => $event]) }}"><x-customer.icon name="down" />Excel</a></div>
             <div class="d-chips">
@@ -26,22 +27,23 @@
             <div class="d-gt">
                 <template x-for="row in shown" x-bind:key="row.id">
                     <div>
-                        <button type="button" x-on:click="edit(row)">
+                        <button type="button" x-on:click="edit(row)" @disabled(! $edit)>
                             <b x-text="row.name"></b>
                             <small x-text="row.pax ? row.people.filter((p) => p.coming).map((p) => p.name).join(', ') : @js(__('urus.guest.upto')).replace(':n', row.max)"></small>
                             <small x-text="row.table ? @js(__('urus.table')).replace(':name', row.table) : (row.pax ? @js(__('urus.people')).replace(':n', row.pax) : '')"></small>
                             <span class="d-st" x-bind:data-state="row.state" x-text="@js(collect(['yes', 'maybe', 'no', 'wait', 'unsent'])->mapWithKeys(fn ($state) => [$state => __("urus.state.$state")]))[row.state]"></span>
                         </button>
-                        <form method="post" x-bind:action="row.send" target="_blank" x-on:submit="sent(row)">
+                        @if ($edit)<form method="post" x-bind:action="row.send" target="_blank" x-on:submit="sent(row)">
                             @csrf
                             @if ($event->active)<button class="d-btn" x-bind:class="row.state === 'unsent' && 'd-pri'" x-show="['wait', 'unsent'].includes(row.state)" x-bind:aria-label="`${row.state === 'unsent' ? @js(__('urus.send')) : @js(__('urus.remind'))} ${row.name}`"><x-customer.icon name="share" /><span x-text="row.state === 'unsent' ? @js(__('urus.send')) : @js(__('urus.remind'))"></span></button>@endif
-                        </form>
+                        </form>@endif
                     </div>
                 </template>
                 <p class="d-nil" x-show="! shown.length" x-cloak>{{ __('urus.guest.nomatch') }}</p>
             </div>
         @endif
 
+        @if ($edit)
         <dialog class="d-sheet" x-ref="borang" x-on:click.self="$el.close()" aria-labelledby="tajuk-borang">
             <button type="button" class="d-ib d-close" x-on:click="$refs.borang.close()" aria-label="{{ __('urus.close') }}"><x-customer.icon name="x" /></button>
             <h2 id="tajuk-borang" x-text="form.id ? form.name : @js(__('urus.guest.add'))">{{ __('urus.guest.add') }}</h2>
@@ -86,5 +88,6 @@
                 <button class="d-btn d-pri d-wide d-mt">{{ __('urus.save') }}</button>
             </form>
         </dialog>
+        @endif
     </div>
 </x-customer.dash>

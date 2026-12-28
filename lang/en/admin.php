@@ -889,6 +889,7 @@ return [
         'is_reserved' => 'Table :name is reserved.',
         'too_small' => ':party needs :need seats, but table :name has only :left left.',
         'table_full' => 'Table :name has :taken guests but only :seats seats.',
+        'floor_changed' => 'Someone else has just changed the table plan. Reload this page, then make your change again.',
         'seated' => ':party seated at table :name.',
         'taken' => ':n taken',
         'tap_name' => 'Tap a name, then a table.',

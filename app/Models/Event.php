@@ -23,6 +23,9 @@ class Event extends Model
         'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
         'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true];
 
+    /** Pembantu yang sedang membuka majlis ini, atau null jika pemiliknya. Ditetapkan oleh OwnEvent. */
+    public ?EventHelper $viewer = null;
+
     protected static function booted(): void
     {
         // Pautan kekal walaupun nama majlis diubah, kerana ia mungkin sudah dihantar kepada tetamu.
@@ -58,6 +61,24 @@ class Event extends Model
     public function rsvps(): HasMany
     {
         return $this->hasMany(Rsvp::class);
+    }
+
+    public function helpers(): HasMany
+    {
+        return $this->hasMany(EventHelper::class);
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(EventActivity::class);
+    }
+
+    /**
+     * Sama ada orang yang membuka dashboard ini boleh melihat atau mengubah satu halaman, contohnya "album".
+     */
+    public function may(string $page, bool $change = false): bool
+    {
+        return ! $this->viewer || $this->viewer->may($page, $change);
     }
 
     public function media(): HasMany

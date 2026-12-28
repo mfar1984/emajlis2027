@@ -1,7 +1,11 @@
 @props(['title', 'event' => null, 'at' => null, 'head' => null, 'seating' => false])
 {{-- Rangka dashboard pelanggan. Halaman susun meja memuatkan pelan React, jadi ia tidak memakai app.css. --}}
 @php
-    $tabs = $event ? ['urus' => 'home', 'urus.kad' => 'card', 'urus.tetamu' => 'users', 'urus.album' => 'cam', 'urus.lagi' => 'more'] : [];
+    // Halaman yang tidak boleh dibuka oleh pembantu tidak disenaraikan, termasuk yang hanya menawarkan pembelian.
+    $pages = ['urus.kad' => 'card', 'urus.tetamu' => 'guests', 'urus.meja' => 'tables', 'urus.album' => 'album', 'urus.skrin' => 'screen', 'urus.kad-qr' => 'qr-cards', 'urus.bayaran' => 'payments', 'urus.bersama' => 'helpers'];
+    $locked = fn (string $name) => $event && (! $event->plan && in_array($name, ['urus.meja', 'urus.album'], true) || ! $event->hall_display && $name === 'urus.skrin');
+    $open = fn (string $name) => ! $event || ! isset($pages[$name]) || $event->may($pages[$name]) && ! ($event->viewer && $locked($name));
+    $tabs = $event ? array_filter(['urus' => 'home', 'urus.kad' => 'card', 'urus.tetamu' => 'users', 'urus.album' => 'cam', 'urus.lagi' => 'more'], $open, ARRAY_FILTER_USE_KEY) : [];
     $me = auth('customer')->user();
     // Menu sisi pada komputer menunjukkan setiap halaman. Telefon memakai lima tab di bawah.
     $side = [
@@ -10,9 +14,10 @@
             [__('urus.tab.urus.tetamu'), [['urus.tetamu', 'users', __('urus.guest.list')], ['urus.meja', 'plan', __('urus.seats')]]],
             [__('urus.side.day'), [['urus.album', 'cam', __('urus.tab.urus.album')], ['urus.skrin', 'screen', __('menu.wall')], ...$event->plan ? [['urus.kad-qr', 'print', __('menu.table')]] : []]],
         ] : [],
-        [__('urus.account'), [...$event ? [['urus.bayaran', 'pay', __('urus.payments')]] : [], ['majlis', 'cal', __('majlis.title')], ['tiket', 'help', __('urus.help')], ['akaun', 'user', __('urus.account')]]],
+        [__('urus.account'), [...$event ? [['urus.bersama', 'team', __('bantu.title')], ['urus.bayaran', 'pay', __('urus.payments')]] : [], ['majlis', 'cal', __('majlis.title')], ['tiket', 'help', __('urus.help')], ['akaun', 'user', __('urus.account')]]],
     ];
-    $tab = ['urus.meja' => 'urus.tetamu', 'urus.bayaran' => 'urus.lagi', 'urus.kad-qr' => 'urus.album', 'urus.skrin' => 'urus.lagi'][$at] ?? $at;
+    $side = array_filter(array_map(fn (array $group) => [$group[0], array_filter($group[1], fn (array $link) => $open($link[0]))], $side), fn (array $group) => $group[1]);
+    $tab = ['urus.bersama' => 'urus.lagi', 'urus.meja' => 'urus.tetamu', 'urus.bayaran' => 'urus.lagi', 'urus.kad-qr' => 'urus.album', 'urus.skrin' => 'urus.lagi'][$at] ?? $at;
     $days = $event?->daysLeft();
 @endphp
 <!DOCTYPE html>
@@ -39,7 +44,7 @@
         <nav aria-label="{{ __('nav.menu') }}">
             @foreach ($side as [$group, $links])
                 @if ($group)<h2>{{ $group }}</h2>@endif
-                @foreach ($links as [$name, $icon, $label])<a href="{{ lroute($name, $event && str_starts_with($name, 'urus') ? ['event' => $event] : []) }}" title="{{ $label }}" @if ($name === $at) aria-current="page" @endif><x-customer.icon :name="$icon" /><span>{{ $label }}</span>@if ($event && (! $event->plan && in_array($name, ['urus.meja', 'urus.album'], true) || ! $event->hall_display && $name === 'urus.skrin'))<x-customer.icon name="lock" />@endif</a>@endforeach
+                @foreach ($links as [$name, $icon, $label])<a href="{{ lroute($name, $event && str_starts_with($name, 'urus') ? ['event' => $event] : []) }}" title="{{ $label }}" @if ($name === $at) aria-current="page" @endif><x-customer.icon :name="$icon" /><span>{{ $label }}</span>@if ($locked($name))<x-customer.icon name="lock" />@endif</a>@endforeach
             @endforeach
         </nav>
     </aside>
@@ -54,7 +59,7 @@
     </header>
     <main class="d-main" id="content">{{ $slot }}</main>
     </div>
-    @if ($tabs)<nav class="d-btm" aria-label="{{ __('nav.menu') }}">@foreach ($tabs as $name => $icon)<a href="{{ lroute($name, ['event' => $event]) }}" @if ($name === $tab) aria-current="page" @endif><x-customer.icon :name="$icon" />{{ __("urus.tab.$name") }}</a>@endforeach</nav>@endif
+    @if ($tabs)<nav class="d-btm" style="--n:{{ count($tabs) }}" aria-label="{{ __('nav.menu') }}">@foreach ($tabs as $name => $icon)<a href="{{ lroute($name, ['event' => $event]) }}" @if ($name === $tab) aria-current="page" @endif><x-customer.icon :name="$icon" />{{ __("urus.tab.$name") }}</a>@endforeach</nav>@endif
     @if (session('done'))<p class="d-toast" role="status" x-data="{ on: true }" x-init="setTimeout(() => { on = false }, 3000)" x-show="on" x-transition.opacity>{{ session('done') }}</p>@endif
 </body>
 </html>
