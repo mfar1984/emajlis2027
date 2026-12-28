@@ -65,6 +65,8 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 | Perkara | Fail |
 | :--- | :--- |
 | Teks tiga bahasa | `lang/ms.json`, `lang/en.json`, `lang/zh.json` |
+| Terma, polisi privasi dan bayaran balik | `lang/{ms,en,zh}/polisi.php`. Tempoh bayaran balik: `refund_days` dan `claim_days` dalam `config/site.php` |
+| Halaman hubungi, korporat, rakan niaga dan semakan tempahan | `resources/views/marketing/` |
 | Kad digital: reka bentuk, harga dan warna | `public/koleksi-kad/`, lihat [README](public/koleksi-kad/README.md) |
 | Nama sistem kamera | `camera.name` dalam `lang/*.json` |
 | Harga pakej kamera, kaedah bayaran, testimoni | `config/site.php` |
@@ -99,7 +101,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
 - Dashboard pelanggan: urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
 - E-mel pelanggan belum disahkan semasa mendaftar.
-- Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
+- Terma, polisi privasi dan polisi bayaran balik ialah draf yang belum disemak oleh pemilik atau peguam.
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
 - Kamera tetamu diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar.
 - Gambar tidak dipadam secara automatik selepas tempoh album tamat. Tetamu tidak lagi boleh melihatnya, tetapi tuan rumah masih boleh.

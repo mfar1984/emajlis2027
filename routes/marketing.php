@@ -7,6 +7,8 @@ use App\Http\Controllers\ChipSimulatorController;
 use App\Http\Controllers\ChipWebhookController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderLookupController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\ScreenController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -43,9 +45,17 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
             Route::get('/tickets/{token}', [TicketController::class, 'show'])->middleware('throttle:30,1,tiket')->name('tiket.papar');
             Route::post('/tickets/{token}', [TicketController::class, 'reply'])->middleware('throttle:10,10,tiket-balas');
 
-            foreach (config('site.upcoming') as $page => [$path]) {
-                Route::get("/$path", [LandingController::class, 'upcoming'])->defaults('page', $page)->name($page);
-            }
+            Route::controller(PageController::class)->group(function () {
+                Route::get('/contact', 'contact')->name('hubungi');
+                Route::get('/corporate', 'corporate')->name('korporat');
+                Route::get('/partners', 'partners')->name('rakan-niaga');
+                Route::get('/terms', 'policy')->defaults('policy', 'terms')->name('terma-syarat');
+                Route::get('/privacy', 'policy')->defaults('policy', 'privacy')->name('polisi-privasi');
+                Route::get('/refunds', 'policy')->defaults('policy', 'refunds')->name('polisi-bayaran-balik');
+            });
+
+            Route::get('/find-order', [OrderLookupController::class, 'show'])->name('semak-tempahan');
+            Route::post('/find-order', [OrderLookupController::class, 'send'])->middleware('throttle:6,10,semak-tempahan');
         });
 }
 

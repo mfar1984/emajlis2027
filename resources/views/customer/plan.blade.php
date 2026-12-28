@@ -27,6 +27,7 @@
                     <x-marketing.sum :price="$card['price']" />
                     <button class="btn btn-primary mt-5 w-full">{{ __('order.pay') }}</button>
                     <p class="mt-3 t-small text-muted">{{ __('receipt.methods', ['methods' => implode(', ', config('site.payments'))]) }}</p>
+                    <x-marketing.agree text="order" class="mt-2" />
                 </div>
             </aside>
         </form>

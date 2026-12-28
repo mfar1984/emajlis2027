@@ -6,6 +6,7 @@
         <x-customer.field name="email" type="email" :label="__('akaun.email')" :hint="__('akaun.email.hint')" required maxlength="255" autocomplete="email" />
         <x-customer.field name="password" type="password" :label="__('akaun.password')" :hint="__('akaun.password.hint')" required minlength="8" maxlength="72" autocomplete="new-password" />
         <button class="btn btn-primary mt-1 w-full">{{ __('akaun.register.go') }}</button>
+        <x-marketing.agree text="register" />
     </form>
     <p class="mt-5 text-center text-muted">{{ __('akaun.have') }} <a href="{{ lroute('log-masuk') }}" class="link-terra">{{ __('nav.login') }}</a></p>
 </x-customer.account>
