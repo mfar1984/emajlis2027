@@ -45,6 +45,8 @@ return [
         'price' => 'harga',
         'was' => 'harga lama',
         'days' => 'tempoh',
+        'until' => 'tarikh',
+        'album_grace' => 'bilangan hari',
         'title' => 'tajuk',
         'audio' => 'fail audio',
         'company' => 'nama berdaftar',

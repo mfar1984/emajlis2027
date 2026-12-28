@@ -92,6 +92,13 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Gambar yang disorok atau dipadam hilang dari skrin pada pertanyaan seterusnya. Nota suara tidak dipaparkan.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
 
+## Penghujung album
+
+- Apabila tempoh album tamat, tetamu tidak lagi boleh melihatnya. Gambar disimpan sekurang-kurangnya 30 hari lagi untuk tuan rumah, kemudian gambar dan nota suara dipadam terus. Kad, RSVP dan ucapan bertulis kekal.
+- Tuan rumah menerima dua e-mel: 14 hari sebelum tempoh album tamat, dan sekurang-kurangnya 7 hari sebelum pemadaman. Jika e-mel tidak dapat dihantar, tiada apa-apa dipadam.
+- Ubah 30 hari itu, atau matikan pemadaman, dalam Settings, tab Albums. Untuk satu majlis sahaja, lanjutkan album atau pilih Never delete the photos pada halaman majlis itu.
+- Dijalankan oleh `php artisan album:expire` pada 10 pagi dan 4 petang melalui cron job di bawah. Peraturannya dalam `app/Support/AlbumLife.php`.
+
 ## Belum siap
 
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
@@ -102,7 +109,6 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
 - Kamera tetamu diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar.
-- Gambar tidak dipadam secara automatik selepas tempoh album tamat. Tetamu tidak lagi boleh melihatnya, tetapi tuan rumah masih boleh.
 - Babak hero ialah animasi, menunggu video sebenar.
 - Gambar ialah contoh daripada Flickr (CC BY 2.0, kredit di kaki laman). Ganti sebelum pelancaran.
 - Testimoni disembunyikan sehingga ada yang sebenar.
@@ -112,7 +118,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 Tetapkan document root kedua-dua domain kepada folder `public` yang sama. `public/build` tidak disimpan dalam Git, jadi jalankan `npm run build` di pelayan atau muat naik folder itu selepas membinanya.
 Tetapkan `APP_URL` kepada alamat sebenar laman, iaitu `https://www.emajlis.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
 Selepas mengubah `.env`, jalankan `php artisan optimize`.
-Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, rekod webhook lama dibuang dan fail album yang tertinggal dibersihkan:
+Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, rekod webhook lama dibuang, album lama dipadam selepas amaran dan fail album yang tertinggal dibersihkan:
 
 ```sh
 * * * * * cd /home/AKAUN/e-majlis && php artisan schedule:run >/dev/null 2>&1

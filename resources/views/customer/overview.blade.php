@@ -28,6 +28,7 @@
     </div>
     <div class="d-in">
         @unless ($event->active)<div class="d-ban"><span>{{ __('urus.unpaid') }}</span>@if ($pending)<a class="d-btn d-pri" href="{{ $pending->url() }}">{{ __('majlis.pay') }}</a>@endif</div>@endunless
+        <x-customer.album-ends :$event><a class="d-btn d-pri" href="{{ lroute('urus.album', ['event' => $event]) }}">{{ __('album.see') }}</a></x-customer.album-ends>
         @php($first = ! $over || (! $event->plan && $event->active))
         <div @class(['d-two', 'd-solo' => ! $first])>
             @if ($first)<div>

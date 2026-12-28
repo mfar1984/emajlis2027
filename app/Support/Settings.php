@@ -21,6 +21,7 @@ class Settings
         'general' => ['name' => 'site.name', 'whatsapp' => 'site.whatsapp', 'tiktok' => 'site.tiktok', 'instagram' => 'site.instagram', 'maintenance' => 'site.maintenance'],
         'company' => ['company' => 'site.company', 'ssm' => 'site.ssm', 'address' => 'site.address', 'email' => 'site.email', 'hours' => 'site.hours'],
         'languages' => ['default_locale' => 'admin.default_locale', 'site_locale' => 'site.default_locale', 'hidden_locales' => 'site.hidden_locales'],
+        'albums' => ['delete_albums' => 'site.album.delete', 'album_grace' => 'site.album.grace'],
         'email' => ['from_name' => 'mail.from.name', 'from_address' => 'mail.from.address', 'reply_to' => 'mail.reply_to.address'],
         'packages' => [
             'basic_price' => 'site.plans.basic.price', 'basic_was' => 'site.plans.basic.was', 'basic_days' => 'site.plans.basic.days',

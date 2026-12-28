@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AlbumLife;
 use App\Support\Audit;
+use App\Support\Post;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +15,7 @@ use Inertia\Response;
 
 class SettingsController extends Controller
 {
-    private const TABS = ['general', 'company', 'languages', 'email'];
+    private const TABS = ['general', 'company', 'languages', 'albums', 'email'];
 
     public function index(Request $request, Settings $settings): Response
     {
@@ -22,6 +24,7 @@ class SettingsController extends Controller
         return Inertia::render('Settings', [
             'tab' => $tab,
             'values' => $settings->values($tab),
+            'album' => $tab === 'albums' ? ['mail' => Post::ready(), 'waiting' => AlbumLife::waiting(), 'notice' => AlbumLife::NOTICE, 'last' => AlbumLife::LAST] : null,
             'siteLocales' => collect(config('site.locales'))->map(fn (array $locale) => $locale['name']),
         ]);
     }
@@ -38,6 +41,10 @@ class SettingsController extends Controller
 
         if ($changes) {
             Audit::activity('settings_updated', $tab, $changes);
+        }
+
+        if ($tab === 'albums' && ! config('site.album.delete')) {
+            AlbumLife::forget();
         }
 
         Inertia::flash('done', 'saved');
@@ -70,6 +77,10 @@ class SettingsController extends Controller
                 'site_locale' => ['required', Rule::in(array_keys(config('site.locales')))],
                 'hidden_locales' => ['present', 'array'],
                 'hidden_locales.*' => ['string', 'distinct', Rule::in(array_keys(config('site.locales'))), 'different:site_locale'],
+            ],
+            'albums' => [
+                'delete_albums' => ['required', 'boolean:strict'],
+                'album_grace' => ['required', 'integer:strict', 'between:14,365'],
             ],
             'email' => [
                 'from_name' => ['required', 'string', 'max:80'],

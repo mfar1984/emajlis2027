@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\AlbumLife;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,12 +20,18 @@ use Illuminate\Support\Str;
     'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes'])]
 class Event extends Model
 {
-    protected $attributes = ['active' => false, 'album_days' => 0, 'hall_display' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
+    protected $attributes = ['active' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
         'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
         'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true];
 
     protected static function booted(): void
     {
+        // Tarikh pemadaman yang diberitahu kepada tuan rumah hanya benar bagi tempoh album yang lama, jadi amaran bermula semula.
+        static::updating(function (self $event) {
+            if ($event->isDirty(['starts_at', 'album_days', 'album_extra', 'album_keep'])) {
+                $event->forceFill(AlbumLife::PROMISE);
+            }
+        });
         // Pautan kekal walaupun nama majlis diubah, kerana ia mungkin sudah dihantar kepada tetamu.
         static::creating(fn (self $event) => $event->slug ??= ltrim(Str::limit(Str::slug($event->name), 30, '').'-'.Str::lower(Str::random(6)), '-'));
         static::deleted(fn (self $event) => Storage::disk('local')->delete(array_filter([$event->photo, $event->gift_qr])));
@@ -36,7 +43,7 @@ class Event extends Model
             'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'hall_display' => 'boolean',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
             'programme' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
-            'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
+            'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
         ];
     }
 
@@ -129,11 +136,11 @@ class Event extends Model
     }
 
     /**
-     * Hari terakhir album dibuka, atau null jika majlis ini tiada kamera atau belum bertarikh.
+     * Hari terakhir album dibuka, termasuk hari yang ditambah oleh staf, atau null jika majlis ini tiada kamera atau belum bertarikh.
      */
     public function albumUntil(): ?CarbonImmutable
     {
-        return $this->album_days ? $this->localStart()?->addDays($this->album_days) : null;
+        return $this->album_days ? $this->localStart()?->addDays($this->album_days + $this->album_extra) : null;
     }
 
     /**

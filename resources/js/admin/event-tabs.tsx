@@ -23,12 +23,71 @@ const REPLY_KIND = { yes: 'ok', maybe: 'wait', no: 'off', wait: 'wait' } as cons
 export type DetailsData = {
     values: NewEvent & { guest_limit: number | null };
     types: EventType[];
-    rights: { albumUntil: string | null; albumDays: number; hall: boolean; order: { id: number; number: string } | null };
+    rights: { hall: boolean; order: { id: number; number: string } | null };
+    album: AlbumPeriod | null;
     deletable: boolean;
 };
 
-export function Details({ event, customer, data }: { event: EventHead; customer: Contact; data: DetailsData }) {
+type AlbumPeriod = {
+    first: string | null; until: string | null; keep: boolean; on: boolean; any: boolean; grace: number;
+    keptUntil: string | null; warnedAt: string | null; lastWarnedAt: string | null; deletedAt: string | null;
+    obstacle: 'mail' | 'email' | 'blocked' | null;
+};
+
+const LONG = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+
+/** Bila album tamat, bila gambarnya dipadam, dan sama ada tuan rumah sudah diberi amaran. */
+function AlbumPeriodCard({ event, album }: { event: EventHead; album: AlbumPeriod }) {
     const { t, format } = useText();
+    const me = useMe();
+    const [open, setOpen] = useState(false);
+    const { data, setData, put, processing, errors } = useForm({ until: album.until, keep: album.keep });
+    const gone = album.deletedAt !== null && !album.any;
+    const deletes = album.on && !album.keep && album.until !== null;
+    const kept = gone ? t('events.album_deleted', { date: format(album.deletedAt!, LONG) })
+        : !deletes ? t('events.album_no_end')
+        : album.keptUntil ? format(album.keptUntil, LONG)
+        : t('events.album_waiting', { n: album.grace });
+    const notes = [
+        album.warnedAt && t('events.album_warned', { date: format(album.warnedAt, LONG) }),
+        album.lastWarnedAt && t('events.album_last_warned', { date: format(album.lastWarnedAt, LONG) }),
+        deletes && album.any && album.obstacle && (album.obstacle === 'blocked' || !album.lastWarnedAt) && t(`events.album_obstacle.${album.obstacle}`),
+    ].filter(Boolean);
+
+    return (
+        <Card title={t('events.album_period')} icon="cam">
+            <div className="lines">
+                <div><Chip icon="cal" /><span className="words"><small>{t('events.album_open')}</small><b>{album.until ? format(album.until, LONG) : t('events.undated')}</b></span></div>
+                <div><Chip icon="trash" /><span className="words"><small>{t('events.album_kept')}</small><b style={{ whiteSpace: 'normal' }}>{kept}</b></span></div>
+            </div>
+            {(notes.length > 0 || me.may('events.edit')) && (
+                <div className="box divided">
+                    {notes.map((note) => <p key={String(note)} className="note">{note}</p>)}
+                    {me.may('events.edit') && !gone && <button type="button" className="button" onClick={() => setOpen(true)}>{t('events.album_change')}</button>}
+                </div>
+            )}
+            {open && (
+                <Sheet title={t('events.album_period')} onClose={() => setOpen(false)}>
+                    <p>{t('events.album_change_about')}</p>
+                    <form
+                        className="fields"
+                        onSubmit={(submit) => {
+                            submit.preventDefault();
+                            put(`/events/${event.id}/album`, { preserveScroll: true, onSuccess: () => setOpen(false) });
+                        }}
+                    >
+                        <Field label={t('events.album_open')} type="date" required={album.first !== null} disabled={album.first === null} min={album.first ?? undefined} hint={album.first ? t('events.album_first', { date: format(album.first, LONG) }) : t('events.album_undated')} value={data.until ?? ''} error={errors.until} onChange={(change) => setData('until', change.target.value)} />
+                        <Switch label={t('events.album_keep')} about={t('events.album_keep_about')} checked={data.keep} onChange={(on) => setData('keep', on)} />
+                        <div className="row"><button className="button primary" disabled={processing}>{t('common.save')}</button></div>
+                    </form>
+                </Sheet>
+            )}
+        </Card>
+    );
+}
+
+export function Details({ event, customer, data }: { event: EventHead; customer: Contact; data: DetailsData }) {
+    const { t } = useText();
     const me = useMe();
     const locked = !me.may('events.edit');
     const { errors: pageErrors } = usePage().props;
@@ -39,7 +98,7 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
 
     const facts: [IconName, string, string][] = [
         ['cam', t('orders.package'), event.plan ? t(`orders.plans.${event.plan}`) : t(event.active ? 'events.card_only' : 'events.unpaid')],
-        ['cal', t('events.album_until'), !event.plan ? t('events.no_album') : rights.albumUntil ? format(rights.albumUntil, { day: 'numeric', month: 'long', year: 'numeric' }) : t('events.album_days', { n: rights.albumDays })],
+        ...(data.album ? [] : [['cal', t('events.album_until'), t('events.no_album')] as [IconName, string, string]]),
         ['eye', t('packages.hall.name'), t(rights.hall ? 'events.included' : 'events.not_included')],
     ];
 
@@ -69,6 +128,7 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
                     </div>
                     {rights.order && <div className="box divided"><p className="note">{t('events.covered', { number: rights.order.number })}</p></div>}
                 </Card>
+                {data.album && <AlbumPeriodCard key={`${data.album.until}${data.album.keep}`} event={event} album={data.album} />}
                 <Card title={t('orders.customer')} icon="user">
                     <div className="box">
                         <b>{customer.name}</b>

@@ -116,6 +116,10 @@ return [
     // Had kamera tetamu. 'most' ialah jumlah fail satu majlis, supaya pautan yang tersebar tidak memenuhi storan.
     'camera' => ['shots' => [5, 10, 15, 20, 30], 'voices' => 3, 'seconds' => 30, 'most' => 10000, 'late_days' => 7],
 
+    // Selepas tempoh album tamat, gambar disimpan 'grace' hari lagi sebelum dipadam. Tuan rumah diberi amaran melalui e-mel
+    // dahulu, lihat app/Support/AlbumLife.php. Boleh diubah dalam panel admin, Settings.
+    'album' => ['delete' => true, 'grace' => 30],
+
     // Nilai permulaan pelan dewan: kerusi bagi setiap jenis meja, penanda yang ditawarkan dan peraturan meja VIP.
     'floor' => [
         'round_seats' => 10,
