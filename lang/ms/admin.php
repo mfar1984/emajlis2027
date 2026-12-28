@@ -762,6 +762,7 @@ return [
         'amount' => 'Jumlah (RM)',
         'reference' => 'Rujukan',
         'too_much' => 'Jumlah ini melebihi ganjaran yang belum dibayar.',
+        'already' => 'Ganjaran untuk kod ini baru sahaja direkodkan. Semak semula jumlahnya.',
         'delete_confirm' => 'Padam :name? Tindakan ini tidak boleh dibatalkan.',
         'keep' => 'Kod ini pernah digunakan, jadi ia disimpan sebagai rekod. Matikan sahaja.',
     ],

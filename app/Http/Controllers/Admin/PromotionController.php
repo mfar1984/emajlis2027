@@ -95,11 +95,16 @@ class PromotionController extends Controller
      */
     public function payout(Request $request, Promotion $promotion): RedirectResponse
     {
-        $data = $request->validate(['amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'], 'reference' => ['nullable', 'string', 'max:120']]);
+        $data = $request->validate(['amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'], 'reference' => ['nullable', 'string', 'max:120'], 'paid' => ['required', 'integer']]);
         $amount = (int) round($data['amount'] * 100);
 
         DB::transaction(function () use ($request, $promotion, $data, $amount) {
             Promotion::query()->lockForUpdate()->findOrFail($promotion->id);
+
+            // Borang yang dihantar dua kali, atau rekod oleh staf lain sementara borang ini terbuka.
+            if ((int) $data['paid'] !== (int) $promotion->payouts()->sum('amount')) {
+                throw ValidationException::withMessages(['amount' => __('admin.promotions.already')]);
+            }
 
             if ($amount > (int) $promotion->earning()->sum('reward') - (int) $promotion->payouts()->sum('amount')) {
                 throw ValidationException::withMessages(['amount' => __('admin.promotions.too_much')]);

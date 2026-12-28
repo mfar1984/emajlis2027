@@ -132,6 +132,8 @@ class ScreenController extends Controller
                 return Codes::pay($sales, $order, $code);
             }
 
+            Codes::check($order, $lines, $code);
+
             try {
                 $sales->cancel($order);
             } catch (SalesError) {

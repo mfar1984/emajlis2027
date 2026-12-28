@@ -26,6 +26,12 @@ class Sales
 
     private const ENDED_STATES = ['cancelled', 'expired', 'error', 'blocked'];
 
+    /** Dua tempahan serentak dengan kod yang sama boleh berebut kunci pangkalan data. */
+    private const ATTEMPTS = 3;
+
+    /** Lebih lama daripada dua panggilan CHIP yang tamat masa (20 saat setiap satu). */
+    private const LOCK_SECONDS = 60;
+
     public function __construct(private readonly Chip $chip, private readonly CardCatalog $catalog, private readonly Promotions $promotions) {}
 
     /**
@@ -80,7 +86,7 @@ class Sales
             }
 
             return $order;
-        });
+        }, self::ATTEMPTS);
     }
 
     /**
@@ -92,7 +98,7 @@ class Sales
      */
     public function applyCode(Order $order, string $code): void
     {
-        Cache::lock("checkout-$order->id", 40)->block(20, function () use ($order, $code) {
+        Cache::lock("checkout-$order->id", self::LOCK_SECONDS)->block(20, function () use ($order, $code) {
             $this->quote($order, $code);
             $this->close($order);
 
@@ -104,7 +110,7 @@ class Sales
                 if ($order->total === 0) {
                     $this->settle($order);
                 }
-            });
+            }, self::ATTEMPTS);
         });
 
         $order->refresh();
@@ -142,7 +148,7 @@ class Sales
      */
     public function checkout(Order $order): ?string
     {
-        return Cache::lock("checkout-$order->id", 40)->block(20, function () use ($order) {
+        return Cache::lock("checkout-$order->id", self::LOCK_SECONDS)->block(20, function () use ($order) {
             $payment = $this->openPayment($order);
 
             if ($payment) {

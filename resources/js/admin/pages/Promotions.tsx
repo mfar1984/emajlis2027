@@ -25,7 +25,7 @@ type Props = { tab: Tab; query: string; counts: Record<Tab, number>; promotions:
 
 function Payout({ promotion, onDone }: { promotion: Promotion; onDone: () => void }) {
     const { t } = useText();
-    const { data, setData, post, processing, errors } = useForm({ amount: String(promotion.owed / 100), reference: '' });
+    const { data, setData, post, processing, errors } = useForm({ amount: String(promotion.owed / 100), reference: '', paid: promotion.paid });
 
     return (
         <form
@@ -91,7 +91,7 @@ function PromotionSheet({ promotion, referral, occasions, days, onClose }: { pro
             {promotion && referral && (
                 <>
                     <p>{t('promotions.owed_about', { owed: money(promotion.owed), paid: money(promotion.paid) })} {t('promotions.test_note')}</p>
-                    {promotion.owed > 0 && !locked && <><Payout key={promotion.owed} promotion={promotion} onDone={onClose} /><hr /></>}
+                    {promotion.owed > 0 && !locked && <><Payout key={promotion.paid} promotion={promotion} onDone={onClose} /><hr /></>}
                 </>
             )}
             <form

@@ -168,6 +168,33 @@ class PromotionTest extends TestCase
         $this->assertSame([$order->id, 6920], [$this->last()->id, $this->last()->total]);
     }
 
+    public function test_a_wrong_code_keeps_the_unpaid_order_and_refunds_lower_the_card_credit(): void
+    {
+        $this->post($this->book('', null)->headers->get('Location'), ['jawapan' => 'bayar']);
+        $event = $this->last()->event;
+        $this->post("/events/$event->id/camera", ['plan' => 'basic']);
+        $order = $this->last();
+        $this->post("/events/$event->id/camera", ['plan' => 'double', 'code' => 'SALAH'])->assertSessionHasErrors('code');
+        $this->assertSame([$order->id, Order::PENDING], [$this->last()->id, $order->refresh()->status]);
+
+        app(Sales::class)->refund(Payment::query()->where('status', Payment::DONE)->sole(), 1000, 'Ujian', Staff::factory()->administrator()->create());
+        $this->assertSame(1500, $event->cardPaid());
+    }
+
+    public function test_the_customer_returns_to_the_order_when_chip_does_not_answer(): void
+    {
+        $this->code();
+        $event = $this->customer->events()->create(['name' => 'Majlis', 'type' => 'resepsi', 'card' => 'songket']);
+        $event->forceFill(['active' => true])->save();
+        $this->post("/events/$event->id/camera", ['plan' => 'basic']);
+        $order = $this->last();
+        $order->payments()->update(['reference' => 'sebenar-1']);
+        config(['services.chip.secret' => 'x', 'services.chip.brand_id' => 'y']);
+        Http::fake(['*' => Http::response([], 503)]);
+        $this->post("/events/$event->id/camera", ['plan' => 'basic', 'code' => 'RAYA20'])->assertRedirect($order->url().'?error=1');
+        $this->assertSame([9900, null], [$order->refresh()->total, $order->promo_code]);
+    }
+
     public function test_the_hall_screen_takes_a_code_and_keeps_one_order(): void
     {
         config(['site.addons.hall' => ['price' => 50, 'on' => true]]);
@@ -314,12 +341,13 @@ class PromotionTest extends TestCase
         $second = $order('b@contoh.my');
         $owed(6500);
 
-        $this->post(self::PANEL."/$promotion->id/payouts", ['amount' => '65.01'])->assertSessionHasErrors('amount');
-        $this->post(self::PANEL."/$promotion->id/payouts", ['amount' => '15', 'reference' => 'DuitNow 1'])->assertSessionHasNoErrors();
+        $this->post(self::PANEL."/$promotion->id/payouts", ['amount' => '65.01', 'paid' => 0])->assertSessionHasErrors('amount');
+        $this->post(self::PANEL."/$promotion->id/payouts", ['amount' => '15', 'reference' => 'DuitNow 1', 'paid' => 0])->assertSessionHasNoErrors();
+        $this->post(self::PANEL."/$promotion->id/payouts", ['amount' => '15', 'reference' => 'DuitNow 1', 'paid' => 0])->assertSessionHasErrors('amount');
         $owed(5000);
         $sales->refund($second->payments()->sole(), $second->total, 'Batal', $staff);
         $owed(0);
-        $this->post(self::PANEL."/$promotion->id/payouts", ['amount' => '1'])->assertSessionHasErrors('amount');
+        $this->post(self::PANEL."/$promotion->id/payouts", ['amount' => '1', 'paid' => 1500])->assertSessionHasErrors('amount');
 
         // Kod rujukan tidak boleh bertukar menjadi kod biasa.
         $this->put(self::PANEL."/$promotion->id", $this->form(['code' => 'BUTIKSERI']))->assertSessionHasErrors('partner_kind');

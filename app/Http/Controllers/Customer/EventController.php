@@ -99,6 +99,8 @@ class EventController extends Controller
                 return redirect()->away(Codes::pay($sales, $order, $code));
             }
 
+            Codes::check($order, $lines, $code, $discount);
+
             try {
                 $sales->cancel($order);
             } catch (SalesError) {

@@ -763,6 +763,7 @@ return [
         'amount' => 'Amount (RM)',
         'reference' => 'Reference',
         'too_much' => 'This is more than the reward owed.',
+        'already' => 'A reward was just recorded for this code. Check the amounts again.',
         'delete_confirm' => 'Delete :name? This cannot be undone.',
         'keep' => 'This code has been used, so it is kept as a record. Turn it off instead.',
     ],
