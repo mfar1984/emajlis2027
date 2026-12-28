@@ -66,3 +66,27 @@ if (! function_exists('lcurrent')) {
         return lroute(substr($name, strlen($group) + 1), $query && request()->isMethodSafe() ? [...request()->query(), ...$parameters] : $parameters, $locale);
     }
 }
+
+if (! function_exists('site_image')) {
+    /**
+     * Logo, ikon atau gambar perkongsian yang dimuat naik dalam panel admin, atau gambar asal. Logo asal dilukis dalam Blade, jadi ia null.
+     */
+    function site_image(string $kind): ?string
+    {
+        $file = config("site.images.$kind") ?: ['logo' => null, 'icon' => 'favicon.svg', 'share' => 'images/og-cover.jpg'][$kind];
+
+        return $file ? asset($file) : null;
+    }
+}
+
+if (! function_exists('site_description')) {
+    /**
+     * Penerangan laman untuk Google. Ayat yang ditulis dalam panel admin hanya untuk bahasa asal; bahasa lain memakai terjemahannya sendiri.
+     */
+    function site_description(): string
+    {
+        $own = app()->getLocale() === config('site.default_locale') ? config('site.description') : null;
+
+        return $own ?: __('meta.description', ['price' => config('site.plans.basic.price')]);
+    }
+}

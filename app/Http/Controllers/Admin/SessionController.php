@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureStaffIsActive;
 use App\Models\Staff;
 use App\Support\Audit;
+use App\Support\Firewall;
 use App\Support\TwoFactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -182,6 +183,7 @@ class SessionController extends Controller
      */
     private function countFailure(array $limits, string $field, string $email): void
     {
+        app(Firewall::class)->record(request(), Firewall::PASSWORD);
         $full = null;
 
         foreach ($limits as $key => [$attempts, $seconds]) {

@@ -8,7 +8,7 @@
     <title>{{ $title }}, {{ $event->name }}</title>
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#1d1310">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ site_image('icon') }}">
     @vite(['resources/css/app.css', 'resources/css/kamera.css', 'resources/js/app.js', ...(app()->getLocale() === 'zh' ? ['resources/css/zh.css'] : [])])
 </head>
 <body class="km font-sans antialiased">{{ $slot }}</body>

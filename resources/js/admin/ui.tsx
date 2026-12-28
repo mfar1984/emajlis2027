@@ -121,21 +121,23 @@ export function Select({ label, error, hint, value, onChange, children, disabled
     );
 }
 
-export function TextArea({ label, error, value, rows = 3, onChange, disabled }: { label: string; error?: string; value: string; rows?: number; onChange: (value: string) => void; disabled?: boolean }) {
+export function TextArea({ label, error, hint, value, rows = 3, onChange, ...input }: { label: string; error?: string; hint?: string; value: string; rows?: number; onChange: (value: string) => void; disabled?: boolean; maxLength?: number; placeholder?: string }) {
     const id = useId();
 
     return (
         <div className="field">
             <label htmlFor={id}>{label}</label>
-            <textarea id={id} rows={rows} value={value} disabled={disabled} aria-invalid={Boolean(error)} onChange={(event) => onChange(event.target.value)} />
-            {error && <p className="error">{error}</p>}
+            <textarea id={id} rows={rows} value={value} aria-invalid={Boolean(error)} {...input} onChange={(event) => onChange(event.target.value)} />
+            {error ? <p className="error">{error}</p> : hint && <small>{hint}</small>}
         </div>
     );
 }
 
 export function Switch({ label, about, checked, disabled, onChange }: { label: string; about?: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+    const { t } = useText();
+
     return (
-        <label className="switch">
+        <label className="switch" data-state={t(checked ? 'logs.fields.yes' : 'logs.fields.no')}>
             <span>
                 <b>{label}</b>
                 {about && <small>{about}</small>}
@@ -163,7 +165,7 @@ export function Pager({ page }: { page: Omit<Paged<unknown>, 'rows'> }) {
 }
 
 /** Carian di pelayan, kerana senarai jualan boleh menjadi panjang. */
-export function Search({ url, tab, query, label }: { url: string; tab?: string; query: string; label: string }) {
+export function Search({ url, tab, with: extra, query, label }: { url: string; tab?: string; with?: Record<string, string>; query: string; label: string }) {
     const [text, setText] = useState(query);
     const sent = useRef(query);
 
@@ -172,7 +174,7 @@ export function Search({ url, tab, query, label }: { url: string; tab?: string; 
 
         const wait = setTimeout(() => {
             sent.current = text.trim();
-            router.get(url, { ...(tab ? { tab } : {}), ...(sent.current ? { q: sent.current } : {}) }, { preserveState: true, preserveScroll: true, replace: true });
+            router.get(url, { ...(tab ? { tab } : {}), ...extra, ...(sent.current ? { q: sent.current } : {}) }, { preserveState: true, preserveScroll: true, replace: true });
         }, 300);
 
         return () => clearTimeout(wait);
@@ -236,8 +238,16 @@ export function Sheet({ title, onClose, popup, children }: { title: string; onCl
 }
 
 export function Tabs({ items, current }: { items: { key: string; label: string; href: string; count?: number; mark?: ReactNode }[]; current: string }) {
+    const bar = useRef<HTMLElement>(null);
+
+    // Pada telefon, tab yang dibuka mungkin berada di luar skrin.
+    useEffect(() => {
+        const tab = bar.current?.querySelector<HTMLElement>('[aria-current]');
+        if (bar.current && tab) bar.current.scrollLeft = tab.offsetLeft - (bar.current.clientWidth - tab.offsetWidth) / 2;
+    }, [current]);
+
     return (
-        <nav className="tabs">
+        <nav className="tabs" ref={bar}>
             {items.map((item) => (
                 <Link key={item.key} href={item.href} preserveScroll aria-current={item.key === current ? 'page' : undefined}>
                     {item.mark}

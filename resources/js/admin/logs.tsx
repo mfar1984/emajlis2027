@@ -19,6 +19,7 @@ const EVENT_ICONS: Record<string, IconName> = {
     event_created: 'ring', event_updated: 'ring', event_deleted: 'trash', event_rsvp_added: 'users', event_rsvp_updated: 'users', event_rsvp_deleted: 'users', event_seating_updated: 'plan',
     event_album_updated: 'cam', event_album_warned: 'mail', event_album_last_warned: 'mail', event_album_deleted: 'trash', event_media_hidden: 'eye', event_media_shown: 'eye', event_media_deleted: 'trash', customer_deleted: 'trash', customer_blocked: 'cross', customers_exported: 'down',
     ticket_created: 'tick', ticket_replied: 'chat', ticket_resolved: 'check', ticket_reopened: 'undo', ticket_deleted: 'trash',
+    attack_injection: 'shield', attack_probe: 'find', attack_webhook: 'alert', address_blocked: 'lock', address_opened: 'check',
     settings_updated: 'cog', integration_saved: 'plug', integration_tested: 'plug', payment_tested: 'pay', integration_removed: 'plug',
 };
 
@@ -29,7 +30,7 @@ export const toneOf = (log: LogRow): Tone => (log.status === 'bad' ? 'red' : '')
 export function useLogText() {
     const { t } = useText();
 
-    const actor = (log: LogRow) => log.actor ?? t(log.event.startsWith('login') ? 'logs.unknown' : 'logs.system');
+    const actor = (log: LogRow) => log.actor ?? t(/^(login|attack_)/.test(log.event) ? 'logs.unknown' : 'logs.system');
     // Bagi tetapan dan integrasi, subjek ialah kunci tab. Bagi yang lain, ia nama staf atau kumpulan.
     const subject = (log: LogRow) => {
         if (log.event.startsWith('settings_')) return t(`settings.tabs.${log.subject}`);
@@ -64,7 +65,7 @@ export function useLogText() {
         const content = change[side];
 
         if (change.field === 'hidden_locales') return (content as string[] | null)?.length ? `${t('logs.fields.no')}: ${(content as string[]).join(', ')}` : t('logs.fields.yes');
-        if (change.field === 'idle_minutes' && content === 0) return t('logs.fields.no');
+        if (['idle_minutes', 'remind_months'].includes(change.field) && content === 0) return t('logs.fields.no');
         if (typeof content === 'boolean') return t(content ? 'logs.fields.yes' : 'logs.fields.no');
 
         if (change.field === 'tones' || change.field === 'markers') return (content as string[]).join(', ') || t('logs.empty');

@@ -200,16 +200,22 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
 
     Route::controller(SettingsController::class)->prefix('settings')->group(function () {
         Route::get('/', 'index')->middleware('can.do:settings.view')->name('settings');
-        Route::put('/{tab}', 'update')->middleware('can.do:settings.edit')->name('settings.update');
+        Route::post('/images/{kind}', 'image')->middleware(['can.do:settings.edit', 'throttle:20,1'])->name('settings.image');
+        Route::delete('/images/{kind}', 'resetImage')->middleware('can.do:settings.edit');
+        Route::post('/blocked', 'block')->middleware('can.do:settings.edit')->name('settings.block');
+        Route::delete('/blocked/{blocked}', 'open')->middleware('can.do:settings.edit')->name('settings.open');
+        Route::put('/{tab}', 'update')->middleware(['can.do:settings.edit', 'throttle:30,1,tetapan'])->name('settings.update');
     });
 
     Route::post('/integrations/chip/payment', PaymentTestController::class)->middleware(['can.do:integrations.edit', 'throttle:10,1'])->name('integrations.payment');
     Route::controller(IntegrationController::class)->prefix('integrations')->group(function () {
         Route::get('/', 'index')->middleware('can.do:integrations.view')->name('integrations');
-        Route::put('/chip/webhook', 'webhook')->middleware('can.do:integrations.edit')->name('integrations.webhook');
-        Route::put('/{service}', 'update')->middleware('can.do:integrations.edit')->name('integrations.update');
+        // Had ini turut menahan percubaan meneka kata laluan staf melalui borang kunci.
+        Route::put('/chip/webhook', 'webhook')->middleware(['can.do:integrations.edit', 'throttle:20,1,kunci'])->name('integrations.webhook');
+        Route::post('/check', 'check')->middleware(['can.do:integrations.edit', 'throttle:10,1,semak'])->name('integrations.check');
+        Route::put('/{service}', 'update')->middleware(['can.do:integrations.edit', 'throttle:20,1,kunci'])->name('integrations.update');
         Route::post('/{service}/test', 'test')->middleware(['can.do:integrations.edit', 'throttle:10,1'])->name('integrations.test');
-        Route::delete('/{service}', 'destroy')->middleware('can.do:integrations.edit');
+        Route::delete('/{service}', 'destroy')->middleware(['can.do:integrations.edit', 'throttle:20,1,kunci']);
     });
 
 });

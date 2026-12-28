@@ -37,6 +37,33 @@ return [
         'password_symbols' => false,
     ],
 
+    // Nilai permulaan bagi Settings, tab API keys.
+    'keys' => [
+        'confirm_password' => true,
+        'mail_changes' => true,
+        'daily_check' => true,
+        // 0 bermaksud tiada peringatan.
+        'remind_months' => 12,
+    ],
+
+    'remind_choices' => [0, 6, 12],
+
+    // Nilai permulaan bagi Settings, tab Attacks. Kerjanya dalam app/Support/Firewall.php.
+    'attacks' => [
+        'auto_block' => true,
+        'block_after' => 10,
+        'block_hours' => 24,
+        'trap' => true,
+        'alarm' => true,
+    ],
+
+    'block_after_choices' => [5, 10, 20],
+
+    'block_hours_choices' => [1, 24, 168],
+
+    // Salinan alamat yang disekat, supaya setiap permintaan tidak perlu bertanya kepada pangkalan data.
+    'firewall_file' => env('FIREWALL_FILE', storage_path('app/private/firewall.json')),
+
     'lock_choices' => [5, 15, 30, 60],
 
     // Tidak boleh melebihi SESSION_LIFETIME, kerana sesi itu sendiri tamat pada masa itu.

@@ -55,6 +55,7 @@ class OverviewController extends Controller
             'attention' => [
                 'webhooks' => $me->allows('transactions.view') ? WebhookCall::query()->where('status', WebhookCall::FAILED)->count() : 0,
                 'signins' => $logs ? AuditLog::query()->whereIn('event', ['login_failed', 'login_suspended', 'login_locked'])->where('created_at', '>=', now()->subDay())->count() : 0,
+                'connections' => $me->allows('integrations.view') ? $this->connections() : ['failed' => [], 'old' => []],
             ],
             'staff' => $me->allows('users.view') ? Staff::query()->with('role')->whereNotNull('last_seen_at')->orderByDesc('last_seen_at')->limit(6)->get()
                 ->map(fn (Staff $staff) => ['id' => $staff->id, 'name' => $staff->name, 'role' => $staff->role->name, 'seen' => $staff->last_seen_at->toIso8601String()]) : null,
@@ -138,6 +139,21 @@ class OverviewController extends Controller
     }
 
     /**
+     * Sambungan yang gagal dalam ujian terakhir, dan yang kuncinya sudah lama.
+     *
+     * @return array{failed: array<int, string>, old: array<int, string>}
+     */
+    private function connections(): array
+    {
+        $settings = app(Settings::class);
+
+        return [
+            'failed' => array_values(array_filter(array_keys(Settings::SECRETS), fn (string $service) => $settings->status($service)['state'] === 'failed')),
+            'old' => array_keys(array_filter($settings->dueAt(), fn (CarbonImmutable $due) => $due->isPast())),
+        ];
+    }
+
+    /**
      * Perkara yang mesti siap sebelum sistem dibuka kepada pelanggan.
      *
      * @return array<int, array{key: string, done: bool, link: string}>
@@ -150,10 +166,10 @@ class OverviewController extends Controller
 
         return [
             ['key' => 'cards', 'done' => $hasCards, 'link' => 'cards'],
-            ['key' => 'company', 'done' => $company, 'link' => 'settings?tab=company'],
+            ['key' => 'company', 'done' => $company, 'link' => 'settings'],
             ['key' => 'https', 'done' => str_starts_with((string) config('app.url'), 'https://'), 'link' => 'settings'],
             ['key' => 'email', 'done' => $ok('smtp'), 'link' => 'integrations?tab=smtp'],
-            ['key' => 'chip', 'done' => $ok('chip'), 'link' => 'integrations'],
+            ['key' => 'chip', 'done' => $ok('chip'), 'link' => 'integrations?tab=chip'],
             ['key' => 'storage', 'done' => $ok('r2'), 'link' => 'integrations?tab=r2'],
         ];
     }

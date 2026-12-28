@@ -137,7 +137,7 @@ class CardPageController extends Controller
      */
     public function image(string $slug): BinaryFileResponse
     {
-        return response()->file($this->invitation->shareImage($this->find($slug)) ?? public_path('images/og-cover.jpg'), ['Cache-Control' => 'public, max-age=86400']);
+        return response()->file($this->invitation->shareImage($this->find($slug)) ?? public_path(config('site.images.share') ?: 'images/og-cover.jpg'), ['Cache-Control' => 'public, max-age=86400']);
     }
 
     /**

@@ -4,9 +4,9 @@
     <div class="wrap">
         <div class="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-[1.8fr_1fr_1fr_1fr_1.3fr]">
             <div class="sm:col-span-2 lg:col-span-1">
-                <x-marketing.logo class="!text-2xl" />
+                <x-marketing.logo class="!text-2xl" dark />
                 <p class="mt-4 max-w-xs text-white/75">{{ __('footer.tagline') }}</p>
-                <address class="mt-7 grid gap-1 t-small text-white/75 not-italic"><span>{{ $detail('company') }}</span><span>{{ $detail('ssm') }}</span><span class="whitespace-pre-line">{{ $detail('address') }}</span><span class="mt-3">{{ $detail('email') }}</span><span>{{ $detail('whatsapp') }}</span><span>{{ $detail('hours') }}</span>@foreach (['tiktok' => 'TikTok', 'instagram' => 'Instagram'] as $key => $label)@if ($site[$key])<a href="{{ $site[$key] }}" class="underline">{{ $label }}</a>@endif @endforeach</address>
+                <address class="mt-7 grid gap-1 t-small text-white/75 not-italic"><span>{{ $detail('company') }}</span><span>{{ $detail('ssm') }}</span><span class="whitespace-pre-line">{{ $detail('address') }}</span><span class="mt-3">{{ $detail('email') }}</span><span>{{ $detail('whatsapp') }}</span><span>{{ $detail('hours') }}</span>@foreach (['tiktok' => 'TikTok', 'instagram' => 'Instagram', 'facebook' => 'Facebook'] as $key => $label)@if ($site[$key])<a href="{{ $site[$key] }}" class="underline">{{ $label }}</a>@endif @endforeach</address>
             </div>
             @foreach ([
                 'product' => ['nav.card' => 'kad-digital', 'menu.features' => '#features', 'nav.pricing' => '#pricing', 'nav.demo' => '#demo'],

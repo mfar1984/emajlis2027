@@ -184,7 +184,7 @@ class LanguageTest extends TestCase
         $event = Event::query()->create(['customer_id' => $this->customer('ms')->id, 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'mawar-senja']);
         $staff = Staff::factory()->can(['integrations.view', 'integrations.edit'])->create();
 
-        $this->actingAs($staff, 'staff')->get('https://portal.localhost/integrations')->assertOk()
+        $this->actingAs($staff, 'staff')->get('https://portal.localhost/integrations?tab=chip')->assertOk()
             ->assertInertia(fn ($page) => $page->where('webhook.url', 'https://www.contoh.my/chip/webhook')->where('site.url', 'https://www.contoh.my'));
         $this->assertSame("https://www.contoh.my/k/$event->slug", $event->url());
         $this->assertStringStartsWith('https://www.contoh.my/ms/password/', $event->customer->issueLink(2));

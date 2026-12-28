@@ -30,7 +30,7 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="{{ $design['colours']['door'] }}">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ site_image('icon') }}">
     <style>{!! $catalog->css([$design]) !!}</style>
     <script>document.documentElement.classList.add('js')</script>
     <noscript><style>.kad-door, .kad-seal { display: none !important; } .gerak-lapisan img, .kad-words *, .kad-cover * { opacity: 1 !important; transform: none !important; mask: none !important; }</style></noscript>

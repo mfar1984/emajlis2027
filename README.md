@@ -55,12 +55,16 @@ php artisan admin:reset-2fa nama@contoh.my
 
 - Bahasa lalai ialah English. Setiap staf boleh memilih BM.
 - Akaun staf (`staff`) berasingan daripada akaun pelanggan (`customers`). Pelanggan yang didaftarkan oleh staf mendapat kata laluan melalui butang Login link pada halamannya.
-- Settings, tab Security menetapkan had cubaan log masuk, log keluar automatik dan peraturan kata laluan staf. Setiap staf menghidupkan pengesahan dua langkah sendiri dalam My account. Kodnya dalam `app/Support/TwoFactor.php`.
+- Settings, tab Staff sign-in menetapkan had cubaan log masuk, log keluar automatik dan peraturan kata laluan staf. Setiap staf menghidupkan pengesahan dua langkah sendiri dalam My account. Kodnya dalam `app/Support/TwoFactor.php`.
+- Settings, tab API security: kata laluan staf diminta sebelum kunci API diubah, Administrator diberitahu melalui e-mel, dan semua sambungan disemak setiap hari (`php artisan integrations:check`).
+- Settings, tab Attacks: `app/Http/Middleware/Guard.php` mengenali suntikan, skrip dan pencarian pintu belakang, dan `app/Support/Firewall.php` mengira serta menyekat alamatnya. Senarai sekatan dibaca daripada `storage/app/private` pada setiap permintaan, bukan pangkalan data. Ini lapisan tambahan; pertanyaan yang diikat, paparan yang dilepaskan dan CSRF tetap perlindungan sebenar.
+- Sekatan automatik tidak mengenai alamat yang digunakan staf untuk log masuk dalam 30 hari lepas, alamat dalaman dan Cloudflare. `/chip/webhook` tidak pernah disekat. Jika anda sendiri tersekat, jalankan `php artisan firewall:open ALAMAT`, atau tanpa alamat untuk membuka semuanya.
 - Menu, tab dan matrix kebenaran datang daripada `config/admin.php`.
 - Settings dan Integrations disimpan dalam jadual `settings` dan mengatasi nilai `.env` melalui `app/Support/Settings.php`. Kod lain hanya membaca `config()`.
 - Kunci CHIP, R2, SMTP dan WhatsApp disulitkan dengan `APP_KEY`. Jika `APP_KEY` ditukar, kunci itu perlu dimasukkan semula.
 - `storage/app/private/settings.json` ialah salinan jadual `settings` supaya laman utama tidak memerlukan pangkalan data. Padam fail itu selepas memulihkan pangkalan data daripada sandaran, dan ia dibina semula.
 - Kad dan tema yang diubah dalam panel disimpan dalam `public/koleksi-kad-panel/` (tidak masuk git) dan mengatasi `public/koleksi-kad/`. Folder ini perlu disandarkan bersama pangkalan data.
+- Logo, ikon tab dan gambar perkongsian dimuat naik dalam Settings, tab General. Ia dilukis semula dan disimpan dalam `public/jenama/` (tidak masuk git), jadi sandarkan folder ini juga. SVG tidak diterima kerana ia boleh membawa skrip.
 - Wang disimpan dalam sen. Semua perubahan status tempahan dan bayaran melalui `app/Support/Sales.php`.
 - Hak sesuatu majlis (kamera, tempoh album, skrin dewan) dikira semula daripada tempahan berbayar oleh `Event::refreshRights()`.
 - Bayaran ujian CHIP ditanda `is_test` dan tidak dikira dalam angka jualan di Overview.
@@ -114,7 +118,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 ## E-mel
 
 - E-mel hanya keluar melalui SMTP yang diisi dalam Integrations, tab SMTP. Selagi ia kosong, tiada e-mel dihantar.
-- Butang Send a test email di tab itu menghantar e-mel sebenar ke alamat yang ditaip, dan menunjukkan sebabnya jika gagal. Penerimanya direkodkan dalam Logs.
+- Butang Send a test email di tab itu menghantar e-mel sebenar ke alamat yang ditaip, dan menunjukkan sebabnya jika gagal. Penerimanya direkodkan dalam Logs. Test now hanya log masuk ke pelayan e-mel tanpa menghantar apa-apa.
 - Pelanggan menerima pautan pengesahan semasa mendaftar dan selepas menukar e-mel. Pautan itu sah selama 3 hari.
 - Pengesahan ini hanya peringatan. Pelanggan yang belum mengesahkan e-mel masih boleh membayar dan mengurus majlis, dan peringatan tidak muncul selagi SMTP belum disambungkan.
 
@@ -149,7 +153,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 Tetapkan document root kedua-dua domain kepada folder `public` yang sama. `public/build` tidak disimpan dalam Git, jadi jalankan `npm run build` di pelayan atau muat naik folder itu selepas membinanya.
 Tetapkan `APP_URL` kepada alamat sebenar laman, iaitu `https://www.emajlis.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
 Selepas mengubah `.env`, jalankan `php artisan optimize`.
-Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, rekod webhook lama dibuang, album lama dipadam selepas amaran dan fail album yang tertinggal dibersihkan:
+Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, sambungan API disemak setiap hari, sekatan alamat yang tamat dibuang, rekod webhook lama dibuang, album lama dipadam selepas amaran dan fail album yang tertinggal dibersihkan:
 
 ```sh
 * * * * * cd /home/AKAUN/e-majlis && php artisan schedule:run >/dev/null 2>&1
@@ -161,4 +165,4 @@ Gambar tetamu disimpan dalam `storage/app/private/majlis/` sehingga R2 disambung
 
 Selepas domain sudah HTTPS, buka Integrations, tab CHIP. Isi API key dan Brand ID, uji sambungan, kemudian tekan Connect now dalam kotak Webhook. Satu tekan mendaftarkan webhook dengan CHIP. Webhook yang dicipta sendiri dalam portal CHIP boleh dipakai dengan menampal Public Key-nya. Ulang langkah webhook apabila bertukar daripada kunci ujian kepada kunci sebenar.
 Jalankan `php artisan migrate --force` selepas setiap kemas kini, dan gunakan `SESSION_SECURE_COOKIE=true` apabila domain sudah HTTPS.
-Jika domain melalui proksi Cloudflare, tetapkan proksi dipercayai dahulu (`trustProxies` dalam `bootstrap/app.php`), supaya log dan had log masuk melihat IP sebenar.
+Proksi Cloudflare sudah dikenali (`config/proxies.php`), jadi log dan sekatan melihat IP sebenar pelawat. Jika Cloudflare menukar senarai alamatnya, kemas kini fail itu daripada https://www.cloudflare.com/ips/.

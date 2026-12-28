@@ -418,6 +418,7 @@
     "agree.guest": "Cara kami menggunakan nama dan gambar anda",
     "agree.reply": "Cara kami menggunakan maklumat anda",
     "error.404": "Halaman ini tidak dijumpai",
+    "error.blocked": "Capaian dari sambungan internet ini disekat buat sementara. Jika ini satu kesilapan, cuba sambungan lain atau hubungi kami.",
     "error.503": "Kami sedang mengemas kini laman ini",
     "error.503.body": "Cuba lagi sebentar nanti.",
     "camera.name": "Kamera Tetamu",

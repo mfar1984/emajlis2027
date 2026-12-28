@@ -1,4 +1,4 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { useText } from './lib';
 import { Card, CopyButton, Field, Icon, Sheet, State } from './ui';
@@ -123,20 +123,5 @@ export function TwoFactorCard({ state }: { state: TwoFactorState }) {
             {!asking && state.setup && <SetupSheet setup={state.setup} />}
             {!asking && codes && <CodesSheet key={codes[0]} codes={codes} onClose={() => setClosed(codes[0])} />}
         </Card>
-    );
-}
-
-/** Untuk Settings, tab Security: keadaan akaun sendiri dan bilangan staf yang dilindungi. */
-export function TwoFactorSummary({ mine, protectedStaff, staff }: { mine: boolean; protectedStaff: number; staff: number }) {
-    const { t } = useText();
-
-    return (
-        <>
-            <State kind={mine ? 'ok' : 'off'}>{t(mine ? 'two_factor.mine_on' : 'two_factor.mine_off')}</State>
-            <p className="note">{t('two_factor.coverage', { on: protectedStaff, total: staff })}</p>
-            <div className="row">
-                <Link className="button" href="/account">{t(mine ? 'two_factor.manage' : 'two_factor.start')}</Link>
-            </div>
-        </>
     );
 }

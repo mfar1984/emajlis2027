@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#1c1c1f">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/{{ config('site.images.icon') ?: 'favicon.svg' }}">
     @viteReactRefresh
     @vite(['resources/css/admin.css', 'resources/js/admin/app.tsx'])
     <x-inertia::head>

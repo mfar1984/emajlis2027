@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $event->name }}, {{ __('menu.wall') }}</title>
     <meta name="robots" content="noindex">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ site_image('icon') }}">
     @if ($design)<style>{!! $catalog->css([$design]) !!}</style>@endif
     @vite(['resources/css/app.css', 'resources/css/skrin.css', 'resources/js/skrin.js', ...(app()->getLocale() === 'zh' ? ['resources/css/zh.css'] : [])])
 </head>

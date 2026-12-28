@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Notifications\CustomerLink;
 use App\Support\EmailVerification;
+use App\Support\Firewall;
 use App\Support\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,7 +73,10 @@ class AccountController extends Controller
         // Pelanggan yang didaftarkan oleh staf belum ada kata laluan, jadi mereka tidak boleh masuk di sini.
         if (! Auth::guard('customer')->attempt($data, true)) {
             foreach ($keys as $i => $key) {
-                RateLimiter::hit($key, self::LIMITS[$i][1]);
+                // Pelanggan yang tersalah taip beberapa kali bukan serangan. Yang dikira ialah akaun yang sampai dikunci.
+                if (RateLimiter::hit($key, self::LIMITS[$i][1]) === self::LIMITS[$i][0]) {
+                    app(Firewall::class)->record($request, Firewall::PASSWORD);
+                }
             }
 
             throw ValidationException::withMessages(['email' => __('akaun.error.login')]);

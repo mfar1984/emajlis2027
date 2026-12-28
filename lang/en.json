@@ -418,6 +418,7 @@
     "agree.guest": "How we use your name and photos",
     "agree.reply": "How we use your details",
     "error.404": "We can’t find this page",
+    "error.blocked": "Access from this internet connection is blocked for now. If this is a mistake, try another connection or contact us.",
     "error.503": "We are updating this site",
     "error.503.body": "Please try again shortly.",
     "camera.name": "Guest Camera",

@@ -1,4 +1,4 @@
-@props(['title' => __('meta.title'), 'description' => __('meta.description', ['price' => config('site.plans.basic.price')]), 'index' => true, 'image' => asset('images/og-cover.jpg')])
+@props(['title' => __('meta.title'), 'description' => site_description(), 'index' => true, 'image' => site_image('share')])
 @php($locales = config('site.locales'))
 @php($current = $locales[app()->getLocale()])
 <!DOCTYPE html>
@@ -27,7 +27,7 @@
     <meta property="og:locale" content="{{ $current['og'] }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#FAF8F5">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ site_image('icon') }}">
     {{ $head ?? '' }}
     <script>document.documentElement.classList.add('js')</script>
     @vite(['resources/css/app.css', 'resources/js/app.js', ...(app()->getLocale() === 'zh' ? ['resources/css/zh.css'] : [])])

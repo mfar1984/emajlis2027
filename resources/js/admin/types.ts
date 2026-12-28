@@ -14,6 +14,8 @@ export type LogRow = {
     subject: string | null;
     changes: Change[];
     ip: string | null;
+    /** Alamat seperti dalam senarai sekatan: IPv4, atau rangkaian /64 bagi IPv6. */
+    address: string | null;
     device: string | null;
     at: string;
 };

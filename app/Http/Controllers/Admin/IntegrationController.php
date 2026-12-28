@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ChipTest;
 use App\Support\Audit;
+use App\Support\ConfirmPassword;
+use App\Support\ConnectionCheck;
 use App\Support\IntegrationTester;
 use App\Support\PaymentTester;
 use App\Support\Settings;
+use App\Support\StaffAlert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,21 +25,30 @@ class IntegrationController extends Controller
 
     public function index(Request $request, Settings $settings): Response
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : 'chip';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : null;
+        $common = [
+            'tab' => $tab ?? 'all',
+            'services' => array_map(fn (string $service) => ['key' => $service, 'saved' => $settings->hasSecret($service), 'ending' => $settings->ending($service), ...$settings->status($service)], self::TABS),
+        ];
+
+        if (! $tab) {
+            return Inertia::render('Integrations', $common);
+        }
 
         return Inertia::render('Integrations', [
-            'tab' => $tab,
+            ...$common,
+            'confirm' => ConfirmPassword::wanted(),
             'values' => $settings->values($tab),
             'hasSecret' => $settings->hasSecret($tab),
+            'ending' => $settings->ending($tab),
             'status' => $settings->status($tab),
-            'sender' => $tab === 'smtp' ? config('mail.from.address') : null,
+            'sender' => $tab === 'smtp' ? ['name' => config('mail.from.name'), 'address' => config('mail.from.address')] : null,
             'webhook' => $tab === 'chip' ? [
                 'connected' => filled(config('services.chip.webhook_key')),
                 'byHand' => filled(config('services.chip.webhook_key')) && blank(config('services.chip.webhook_id')),
                 'url' => route('chip.webhook'),
             ] : null,
             'payment' => $tab === 'chip' ? $this->payment($request) : null,
-            'states' => collect(self::TABS)->mapWithKeys(fn (string $service) => [$service => $settings->status($service)['state']]),
         ]);
     }
 
@@ -58,11 +71,23 @@ class IntegrationController extends Controller
             }
         }
 
+        ConfirmPassword::check($request);
         $chipSecret = config('services.chip.secret');
+        $changed = isset($data[$secret]) || $data !== Arr::only($settings->values($service), array_keys($data));
+
+        // Selepas SMTP berubah, amaran akan melalui pelayan yang baharu. Jika bukan pemilik yang mengubahnya, amaran itu tidak akan sampai.
+        if ($changed && $service === 'smtp') {
+            $this->alert($request, 'key_changed', $service);
+        }
+
         $changes = $settings->save($service, $data);
 
         if ($changes) {
             Audit::security('integration_saved', $service, $changes);
+
+            if ($service !== 'smtp') {
+                $this->alert($request, 'key_changed', $service);
+            }
 
             // Webhook milik akaun lama tidak berguna untuk akaun baharu.
             if ($service === 'chip') {
@@ -73,7 +98,8 @@ class IntegrationController extends Controller
 
         Inertia::flash('done', 'saved');
 
-        return back();
+        // Bukan back(), supaya "change=1" dalam alamat tidak membuka medan kunci sekali lagi.
+        return to_route('admin.integrations', ['tab' => $service]);
     }
 
     public function test(Request $request, Settings $settings, IntegrationTester $tester, string $service): RedirectResponse
@@ -93,6 +119,25 @@ class IntegrationController extends Controller
     }
 
     /**
+     * Semak semua sambungan, atau satu sahaja selepas kuncinya disimpan. Tiada e-mel dan bayaran dihantar.
+     */
+    public function check(Request $request, ConnectionCheck $check): RedirectResponse
+    {
+        $only = $request->validate(['only' => ['nullable', 'string', Rule::in(self::TABS)]])['only'] ?? null;
+        $results = $check->run($only ? [$only] : self::TABS);
+
+        foreach ($results as $service => $ok) {
+            Audit::security('integration_tested', $service, status: $ok ? 'ok' : 'bad');
+        }
+
+        if ($results) {
+            Inertia::flash('done', in_array(false, $results, true) ? 'test_failed' : 'test_ok');
+        }
+
+        return back();
+    }
+
+    /**
      * Kunci awam webhook yang dicipta sendiri dalam portal CHIP. Tanpa ID, panel ini tidak akan memadam webhook itu di CHIP.
      */
     public function webhook(Request $request, Settings $settings): RedirectResponse
@@ -104,16 +149,20 @@ class IntegrationController extends Controller
             throw ValidationException::withMessages(['public_key' => __('admin.integrations.webhook.invalid')]);
         }
 
+        ConfirmPassword::check($request);
         $settings->save('chip_webhook', ['id' => null, 'key' => $key]);
         Audit::security('webhook_connected', 'chip');
+        $this->alert($request, 'key_changed', 'chip');
         Inertia::flash('done', 'webhook');
 
         return back();
     }
 
-    public function destroy(Settings $settings, string $service): RedirectResponse
+    public function destroy(Request $request, Settings $settings, string $service): RedirectResponse
     {
         $this->known($service);
+        ConfirmPassword::check($request);
+        $this->alert($request, 'key_removed', $service);
 
         $chipSecret = config('services.chip.secret');
         $settings->forget($service);
@@ -126,7 +175,7 @@ class IntegrationController extends Controller
         Audit::security('integration_removed', $service, status: 'bad');
         Inertia::flash('done', 'disconnected');
 
-        return back();
+        return to_route('admin.integrations', ['tab' => $service]);
     }
 
     /**
@@ -157,6 +206,17 @@ class IntegrationController extends Controller
             'url' => $request->user('staff')->allows('integrations.edit') ? $test->checkout_url : null,
             'at' => ($test->paid_at ?? $test->created_at)->toIso8601String(),
         ];
+    }
+
+    /**
+     * SMTP dihantar terus kerana sambungan yang menghantarnya akan berubah. Yang lain menunggu halaman dijawab.
+     */
+    private function alert(Request $request, string $kind, string $service): void
+    {
+        if (config('admin.keys.mail_changes')) {
+            $values = ['service' => $service, 'staff' => $request->user('staff')->name, 'ip' => (string) $request->ip()];
+            $service === 'smtp' ? StaffAlert::send($kind, $values, '/logs?tab=security&kind=access') : StaffAlert::later($kind, $values, '/logs?tab=security&kind=access');
+        }
     }
 
     private function known(string $service): void

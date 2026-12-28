@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -24,9 +25,16 @@ class AdminSettingsTest extends TestCase
 
     private const SMTP = ['host' => 'mail.contoh.my', 'port' => 465, 'username' => 'hello@contoh.my', 'password' => 'kata-laluan-emel'];
 
+    private const GENERAL = [
+        'name' => 'e-majlis', 'whatsapp' => null, 'tiktok' => null, 'instagram' => null, 'facebook' => null, 'description' => null, 'maintenance' => false, 'notice' => null,
+        'company' => null, 'ssm' => null, 'address' => null, 'email' => null, 'hours' => null,
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
+        // Pengesahan kata laluan diuji dalam AdminKeysTest.
+        config(['admin.keys.confirm_password' => false]);
         $this->withoutVite();
         Http::preventStrayRequests();
         File::delete(config('admin.settings_file'));
@@ -50,9 +58,8 @@ class AdminSettingsTest extends TestCase
 
     public function test_company_details_appear_on_the_public_site_without_a_database(): void
     {
-        $data = ['company' => 'Contoh Sdn Bhd', 'ssm' => '202601000001', 'address' => "Jalan Satu\nShah Alam", 'email' => 'hello@contoh.my', 'hours' => null];
-        $this->put('http://portal.localhost/settings/company', $data)->assertSessionHasNoErrors();
-        $this->put('http://portal.localhost/settings/general', ['name' => 'e-majlis', 'whatsapp' => '012-345 6789', 'tiktok' => null, 'instagram' => null, 'maintenance' => false])->assertSessionHasNoErrors();
+        $data = ['company' => 'Contoh Sdn Bhd', 'ssm' => '202601000001', 'address' => "Jalan Satu\nShah Alam", 'email' => 'hello@contoh.my', 'whatsapp' => '012-345 6789', 'facebook' => 'https://facebook.com/contoh', 'description' => 'Kad kahwin contoh.'];
+        $this->put('http://portal.localhost/settings/general', [...self::GENERAL, ...$data])->assertSessionHasNoErrors();
 
         $log = AuditLog::query()->where('event', 'settings_updated')->first();
         $this->assertContains(['field' => 'company', 'old' => null, 'new' => 'Contoh Sdn Bhd'], $log->changes);
@@ -62,7 +69,7 @@ class AdminSettingsTest extends TestCase
         $this->assertSame('0600', substr(sprintf('%o', fileperms($file)), -4));
         $this->restart();
         DB::enableQueryLog();
-        $this->get('/')->assertOk()->assertSee('Contoh Sdn Bhd')->assertSee('https://wa.me/60123456789', false);
+        $this->get('/')->assertOk()->assertSee('Contoh Sdn Bhd')->assertSee('https://wa.me/60123456789', false)->assertSee('https://facebook.com/contoh', false);
         $this->assertSame([], DB::getQueryLog());
     }
 
@@ -75,17 +82,47 @@ class AdminSettingsTest extends TestCase
 
     public function test_links_must_be_https(): void
     {
-        $this->put('http://portal.localhost/settings/general', ['name' => 'e-majlis', 'whatsapp' => 'abc', 'tiktok' => 'javascript:alert(1)', 'instagram' => 'http://contoh.my', 'maintenance' => false])
-            ->assertSessionHasErrors(['whatsapp', 'tiktok', 'instagram']);
+        $this->put('http://portal.localhost/settings/general', [...self::GENERAL, 'whatsapp' => 'abc', 'tiktok' => 'javascript:alert(1)', 'instagram' => 'http://contoh.my', 'facebook' => 'facebook.com/x'])
+            ->assertSessionHasErrors(['whatsapp', 'tiktok', 'instagram', 'facebook']);
     }
 
     public function test_maintenance_mode_closes_the_public_site_but_not_the_panel(): void
     {
-        $this->put('http://portal.localhost/settings/general', ['name' => 'e-majlis', 'whatsapp' => null, 'tiktok' => null, 'instagram' => null, 'maintenance' => true])->assertSessionHasNoErrors();
+        $this->put('http://portal.localhost/settings/general', [...self::GENERAL, 'maintenance' => true, 'notice' => 'Kembali jam 3 petang.'])->assertSessionHasNoErrors();
 
-        $this->get('/')->assertServiceUnavailable()->assertHeader('Retry-After');
+        $this->get('/')->assertServiceUnavailable()->assertHeader('Retry-After')->assertSee('Kembali jam 3 petang.');
         $this->get('/en/cards')->assertServiceUnavailable();
         $this->get('http://portal.localhost/settings')->assertOk();
+    }
+
+    public function test_brand_images_replace_the_built_in_ones_and_can_be_reset(): void
+    {
+        $url = 'http://portal.localhost/settings/images/logo';
+        $folder = public_path('jenama');
+        $before = File::isDirectory($folder) ? File::files($folder) : [];
+        $original = site_image('logo');
+
+        foreach ([UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'), UploadedFile::fake()->createWithContent('logo.png', '<?php echo 1;')] as $bad) {
+            $this->post($url, ['image' => $bad])->assertSessionHasErrors('image');
+        }
+        $this->post('http://portal.localhost/settings/images/lain', ['image' => UploadedFile::fake()->image('a.png', 300, 100)])->assertNotFound();
+        $this->post('http://portal.localhost/settings/images/icon', ['image' => UploadedFile::fake()->image('a.png', 60, 60)])->assertSessionHasErrors('image');
+
+        try {
+            $this->post($url, ['image' => UploadedFile::fake()->image('logo.png', 300, 100)])->assertSessionHasNoErrors();
+            $path = config('site.images.logo');
+            $this->assertFileExists(public_path($path));
+            $this->get('/')->assertOk()->assertSee($path, false);
+
+            $this->delete($url)->assertSessionHasNoErrors();
+            $this->assertFileDoesNotExist(public_path($path));
+            $this->assertSame($original, site_image('logo'));
+            $this->get('/')->assertOk()->assertDontSee($path, false);
+        } finally {
+            foreach (File::isDirectory($folder) ? File::files($folder) : [] as $file) {
+                in_array($file->getPathname(), array_map(fn ($old) => $old->getPathname(), $before), true) || File::delete($file->getPathname());
+            }
+        }
     }
 
     public function test_a_hidden_language_goes_to_malay_and_leaves_the_language_menu(): void
@@ -217,7 +254,10 @@ class AdminSettingsTest extends TestCase
 
         $this->get('http://portal.localhost/settings')->assertOk();
         $this->get('http://portal.localhost/integrations')->assertOk();
-        $this->put('http://portal.localhost/settings/company', [])->assertForbidden();
+        $this->put('http://portal.localhost/settings/general', self::GENERAL)->assertForbidden();
+        $this->post('http://portal.localhost/settings/blocked', ['ip' => '45.148.10.72'])->assertForbidden();
+        $this->delete('http://portal.localhost/settings/images/logo')->assertForbidden();
+        $this->post('http://portal.localhost/integrations/check')->assertForbidden();
         $this->put('http://portal.localhost/integrations/chip', self::CHIP)->assertForbidden();
         $this->post('http://portal.localhost/integrations/chip/test')->assertForbidden();
         $this->delete('http://portal.localhost/integrations/chip')->assertForbidden();
