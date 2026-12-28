@@ -22,6 +22,10 @@ class Settings
         'company' => ['company' => 'site.company', 'ssm' => 'site.ssm', 'address' => 'site.address', 'email' => 'site.email', 'hours' => 'site.hours'],
         'languages' => ['default_locale' => 'admin.default_locale', 'site_locale' => 'site.default_locale', 'hidden_locales' => 'site.hidden_locales'],
         'albums' => ['delete_albums' => 'site.album.delete', 'album_grace' => 'site.album.grace'],
+        'security' => [
+            'require_two_factor' => 'admin.security.require_two_factor', 'login_attempts' => 'admin.security.login_attempts', 'lock_minutes' => 'admin.security.lock_minutes', 'idle_minutes' => 'admin.security.idle_minutes',
+            'password_min' => 'admin.security.password_min', 'password_mixed' => 'admin.security.password_mixed', 'password_numbers' => 'admin.security.password_numbers', 'password_symbols' => 'admin.security.password_symbols',
+        ],
         'email' => ['from_name' => 'mail.from.name', 'from_address' => 'mail.from.address', 'reply_to' => 'mail.reply_to.address'],
         'packages' => [
             'basic_price' => 'site.plans.basic.price', 'basic_was' => 'site.plans.basic.was', 'basic_days' => 'site.plans.basic.days',

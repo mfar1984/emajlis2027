@@ -24,6 +24,24 @@ return [
 
     'invitation_days' => 7,
 
+    // Nilai permulaan bagi Settings, tab Security.
+    'security' => [
+        'require_two_factor' => false,
+        'login_attempts' => 5,
+        'lock_minutes' => 15,
+        // 0 bermaksud tiada log keluar automatik selain tempoh sesi biasa.
+        'idle_minutes' => 0,
+        'password_min' => 10,
+        'password_mixed' => false,
+        'password_numbers' => false,
+        'password_symbols' => false,
+    ],
+
+    'lock_choices' => [5, 15, 30, 60],
+
+    // Tidak boleh melebihi SESSION_LIFETIME, kerana sesi itu sendiri tamat pada masa itu.
+    'idle_choices' => [0, 15, 30, 60, 120],
+
     'actions' => $all,
 
     'groups' => [

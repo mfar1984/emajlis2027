@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\SongController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Admin\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest:staff')->group(function () {
     Route::get('/login', [SessionController::class, 'create'])->name('login');
     Route::post('/login', [SessionController::class, 'store']);
+    Route::get('/login/code', [SessionController::class, 'code'])->name('login.code');
+    Route::post('/login/code', [SessionController::class, 'verify']);
 });
 
 Route::post('/language', [SessionController::class, 'language'])->name('language');
@@ -41,10 +44,19 @@ Route::middleware('throttle:20,1')->group(function () {
 Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(function () {
     Route::get('/', OverviewController::class)->name('overview');
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
+    Route::get('/active', [SessionController::class, 'active'])->name('active');
 
     Route::get('/account', [AccountController::class, 'edit'])->name('account');
     Route::put('/account', [AccountController::class, 'update']);
     Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:10,1')->name('account.password');
+
+    Route::controller(TwoFactorController::class)->prefix('account/two-factor')->middleware('throttle:10,1')->group(function () {
+        Route::post('/', 'store')->name('account.two-factor');
+        Route::post('/confirm', 'confirm')->name('account.two-factor.confirm');
+        Route::post('/cancel', 'cancel')->name('account.two-factor.cancel');
+        Route::post('/codes', 'codes')->name('account.two-factor.codes');
+        Route::delete('/', 'destroy');
+    });
 
     Route::controller(StaffController::class)->prefix('users')->group(function () {
         Route::get('/', 'index')->middleware('can.do:users.view')->name('users');
@@ -53,6 +65,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::post('/{staff}/suspend', 'suspend')->middleware('can.do:users.edit')->name('users.suspend');
         Route::post('/{staff}/activate', 'activate')->middleware('can.do:users.edit')->name('users.activate');
         Route::post('/{staff}/link', 'link')->middleware('can.do:users.edit')->name('users.link');
+        Route::post('/{staff}/reset-two-factor', 'resetTwoFactor')->middleware('can.do:users.edit')->name('users.two-factor');
         Route::delete('/{staff}', 'destroy')->middleware('can.do:users.delete');
     });
 

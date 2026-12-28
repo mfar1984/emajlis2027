@@ -47,8 +47,15 @@ php artisan admin:create
 
 Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terlupa kata laluan.
 
+Jika telefon dan kod pemulihan hilang, matikan pengesahan dua langkah akaun itu dari Terminal, kemudian log masuk dengan kata laluan sahaja:
+
+```sh
+php artisan admin:reset-2fa nama@contoh.my
+```
+
 - Bahasa lalai ialah English. Setiap staf boleh memilih BM.
 - Akaun staf (`staff`) berasingan daripada akaun pelanggan (`customers`). Pelanggan yang didaftarkan oleh staf mendapat kata laluan melalui butang Login link pada halamannya.
+- Settings, tab Security menetapkan had cubaan log masuk, log keluar automatik dan peraturan kata laluan staf. Setiap staf menghidupkan pengesahan dua langkah sendiri dalam My account. Kodnya dalam `app/Support/TwoFactor.php`.
 - Menu, tab dan matrix kebenaran datang daripada `config/admin.php`.
 - Settings dan Integrations disimpan dalam jadual `settings` dan mengatasi nilai `.env` melalui `app/Support/Settings.php`. Kod lain hanya membaca `config()`.
 - Kunci CHIP, R2, SMTP dan WhatsApp disulitkan dengan `APP_KEY`. Jika `APP_KEY` ditukar, kunci itu perlu dimasukkan semula.

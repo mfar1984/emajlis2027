@@ -1,12 +1,14 @@
 import { Link, useForm } from '@inertiajs/react';
 import { Gate } from '../layout';
-import { useText } from '../lib';
+import { usePasswordHint, useText } from '../lib';
+import type { PasswordRule } from '../types';
 import { Field } from '../ui';
 
-type Props = { token: string; staff: { name: string; email: string; isNew: boolean } | null };
+type Props = { token: string; rule: PasswordRule; staff: { name: string; email: string; isNew: boolean } | null };
 
-export default function Invitation({ token, staff }: Props) {
+export default function Invitation({ token, rule, staff }: Props) {
     const { t } = useText();
+    const hint = usePasswordHint(rule);
     const { data, setData, post, processing, errors } = useForm({ password: '', password_confirmation: '' });
 
     if (!staff) {
@@ -29,7 +31,7 @@ export default function Invitation({ token, staff }: Props) {
                 }}
             >
                 <input type="email" className="sr" autoComplete="username" tabIndex={-1} aria-hidden="true" readOnly value={staff.email} />
-                <Field label={t('invitation.password')} type="password" autoComplete="new-password" autoFocus required minLength={10} hint={t('invitation.rule')} value={data.password} error={errors.password} onChange={(event) => setData('password', event.target.value)} />
+                <Field label={t('invitation.password')} type="password" autoComplete="new-password" autoFocus required minLength={rule.min} hint={hint} value={data.password} error={errors.password} onChange={(event) => setData('password', event.target.value)} />
                 <Field label={t('invitation.confirm')} type="password" autoComplete="new-password" required value={data.password_confirmation} onChange={(event) => setData('password_confirmation', event.target.value)} />
                 <button className="button primary" disabled={processing}>
                     {t('invitation.submit')}

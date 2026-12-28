@@ -4,8 +4,9 @@ import type { Change, LogRow } from './types';
 import type { Tone } from './ui';
 
 const EVENT_ICONS: Record<string, IconName> = {
-    login: 'shield', login_failed: 'alert', login_suspended: 'alert', login_locked: 'lock', logout: 'out',
+    login: 'shield', login_failed: 'alert', login_suspended: 'alert', login_locked: 'lock', login_code_failed: 'alert', login_recovery: 'shield', login_idle: 'out', logout: 'out',
     password_changed: 'lock', password_reset: 'lock', link_created: 'link', invitation_accepted: 'check',
+    two_factor_on: 'shield', two_factor_off: 'shield', two_factor_reset: 'shield', two_factor_codes: 'shield',
     role_created: 'grid', role_updated: 'grid', role_deleted: 'trash', role_changed: 'grid',
     staff_deleted: 'trash', staff_suspended: 'cross', logs_exported: 'down',
     card_created: 'card', card_updated: 'card', card_deleted: 'trash', card_theme_created: 'tag', card_theme_updated: 'tag', card_theme_deleted: 'trash',
@@ -63,6 +64,7 @@ export function useLogText() {
         const content = change[side];
 
         if (change.field === 'hidden_locales') return (content as string[] | null)?.length ? `${t('logs.fields.no')}: ${(content as string[]).join(', ')}` : t('logs.fields.yes');
+        if (change.field === 'idle_minutes' && content === 0) return t('logs.fields.no');
         if (typeof content === 'boolean') return t(content ? 'logs.fields.yes' : 'logs.fields.no');
 
         if (change.field === 'tones' || change.field === 'markers') return (content as string[]).join(', ') || t('logs.empty');

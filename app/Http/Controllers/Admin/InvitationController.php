@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Staff;
 use App\Support\Audit;
+use App\Support\StaffPassword;
+use App\Support\TwoFactor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,6 +25,7 @@ class InvitationController extends Controller
 
         return Inertia::render('Invitation', [
             'token' => $token,
+            'rule' => StaffPassword::facts(),
             'staff' => $staff ? ['name' => $staff->name, 'email' => $staff->email, 'isNew' => $staff->status === Staff::INVITED] : null,
         ]);
     }
@@ -36,7 +38,7 @@ class InvitationController extends Controller
             return redirect()->route('admin.invitation', $token);
         }
 
-        $data = $request->validate(['password' => ['required', 'confirmed', Password::min(10), 'max:72']]);
+        $data = $request->validate(['password' => ['required', 'confirmed', StaffPassword::rule(), 'max:72']]);
         $isNew = $staff->status === Staff::INVITED;
 
         $staff->forceFill([
@@ -46,6 +48,14 @@ class InvitationController extends Controller
             'invite_expires_at' => null,
             'remember_token' => Str::random(60),
         ])->save();
+
+        // Pautan hanya menggantikan kata laluan, bukan langkah kedua.
+        if ($staff->hasTwoFactor()) {
+            Audit::security('password_reset', staff: $staff);
+            TwoFactor::ask($request, $staff);
+
+            return redirect()->route('admin.login.code');
+        }
 
         Auth::guard('staff')->login($staff);
         $request->session()->regenerate();

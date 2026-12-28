@@ -492,10 +492,15 @@ dialog h2 { padding-right: 44px; margin-bottom: 4px; font-size: 18px; }
 dialog > .icon-button { position: absolute; top: 14px; right: 14px; }
 dialog p { color: var(--mute); }
 dialog form, dialog .after { margin-top: 18px; }
-dialog hr { margin: 22px 0 14px; border: 0; border-top: 1px solid var(--line); }
+dialog hr, .box hr { margin: 22px 0 14px; border: 0; border-top: 1px solid var(--line); }
 dialog .menu a, dialog .menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; border-top: 1px solid var(--line); font-weight: 500; }
 dialog .menu .icon { color: var(--mute); }
 .private { margin: 16px 0 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--soft); font: 13px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
+.private.codes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.steps { display: grid; gap: 12px; margin: 14px 0; padding-left: 20px; list-style: decimal; }
+.steps .private { margin: 6px 0 0; }
+.steps small { display: block; }
+.qr { display: block; width: 184px; margin: 10px 0; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; }
 @keyframes slide { from { transform: translateX(24px); opacity: 0; } }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 .toast { position: fixed; z-index: 40; left: 50%; bottom: 24px; translate: -50% 0; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 500; box-shadow: var(--shadow-pop); animation: rise .18s ease-out; }

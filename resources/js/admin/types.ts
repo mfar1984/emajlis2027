@@ -20,6 +20,9 @@ export type LogRow = {
 
 export type PrivateLink = { url: string; name: string; sent: boolean; isNew: boolean };
 
+/** Peraturan kata laluan staf semasa. */
+export type PasswordRule = { min: number; needs: ('mixed' | 'numbers' | 'symbols')[] };
+
 export type ConnectionState = 'off' | 'untested' | 'connected' | 'failed';
 /** Keputusan ujian terakhir satu sambungan. "reason" hanya untuk SMTP yang gagal. */
 export type Status = { state: ConnectionState; detail: string | null; reason: string | null; at: string | null };
@@ -31,12 +34,14 @@ export type Shared = {
     timezone: string;
     text: Text;
     me: { id: number; name: string; email: string; role: string; can: string[] } | null;
+    /** Minit sebelum log keluar automatik. 0 bermaksud tidak dihidupkan. */
+    idle: number;
     nav: { group: string; items: { key: string; icon: IconName }[] }[];
 };
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: Shared;
-        flashDataType: { done?: string; link?: PrivateLink };
+        flashDataType: { done?: string; link?: PrivateLink; codes?: string[] };
     }
 }

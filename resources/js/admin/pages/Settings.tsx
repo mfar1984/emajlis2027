@@ -2,10 +2,11 @@ import { useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { inShell, Page } from '../layout';
 import { useMe, useText } from '../lib';
+import { TwoFactorSummary } from '../two-factor';
 import type { Shared } from '../types';
 import { Avatar, Card, Chip, Field, Icon, Select, Switch, Tabs, TextArea } from '../ui';
 
-const TABS = ['general', 'company', 'languages', 'albums', 'email'] as const;
+const TABS = ['general', 'security', 'company', 'languages', 'albums', 'email'] as const;
 
 type Tab = (typeof TABS)[number];
 type General = { name: string; whatsapp: string | null; tiktok: string | null; instagram: string | null; maintenance: boolean };
@@ -14,7 +15,9 @@ type Languages = { default_locale: string; site_locale: string; hidden_locales: 
 type Email = { from_name: string | null; from_address: string | null; reply_to: string | null };
 type Albums = { delete_albums: boolean; album_grace: number };
 type AlbumFacts = { mail: boolean; waiting: number; notice: number; last: number };
-type Values = General | Company | Languages | Albums | Email;
+type Security = { require_two_factor: boolean; login_attempts: number; lock_minutes: number; idle_minutes: number; password_min: number; password_mixed: boolean; password_numbers: boolean; password_symbols: boolean };
+type SecurityFacts = { mine: boolean; protected: number; staff: number; lockChoices: number[]; idleChoices: number[] };
+type Values = General | Security | Company | Languages | Albums | Email;
 
 /** Borang di kiri, kesan atau pratontonnya di kanan. */
 function Frame({ tab, processing, main, side, submit }: { tab: Tab; processing: boolean; main: ReactNode; side: ReactNode; submit: () => void }) {
@@ -69,6 +72,54 @@ function GeneralTab({ values }: { values: General }) {
                 <Card title={t('settings.public')} icon="globe">
                     <div className="box">
                         <Switch label={t('settings.maintenance')} about={t('settings.maintenance_about')} disabled={locked} checked={data.maintenance} onChange={(on) => setData('maintenance', on)} />
+                    </div>
+                </Card>
+            }
+        />
+    );
+}
+
+function SecurityTab({ values, facts }: { values: Security; facts: SecurityFacts }) {
+    const { t } = useText();
+    const locked = useLocked();
+    const { data, setData, put, processing, errors } = useForm(values);
+
+    return (
+        <Frame
+            tab="security"
+            processing={processing}
+            submit={() => put('/settings/security', { preserveScroll: true, preserveState: 'errors' })}
+            main={
+                <>
+                    <h2>{t('settings.sign_in')}</h2>
+                    <div className="fields columns-2 after-field">
+                        <Field label={t('settings.login_attempts')} type="number" min={3} max={20} required disabled={locked} hint={t('settings.login_attempts_hint')} value={data.login_attempts || ''} error={errors.login_attempts} onChange={(event) => setData('login_attempts', Number(event.target.value))} />
+                        <Select label={t('settings.lock_minutes')} disabled={locked} hint={t('settings.lock_minutes_hint')} value={data.lock_minutes} error={errors.lock_minutes} onChange={(value) => setData('lock_minutes', Number(value))}>
+                            {facts.lockChoices.map((n) => <option key={n} value={n}>{t('settings.minutes', { n })}</option>)}
+                        </Select>
+                        <div className="whole">
+                            <Select label={t('settings.idle_minutes')} disabled={locked} hint={t('settings.idle_minutes_hint')} value={data.idle_minutes} error={errors.idle_minutes} onChange={(value) => setData('idle_minutes', Number(value))}>
+                                {facts.idleChoices.map((n) => <option key={n} value={n}>{n ? t('settings.idle_after', { n }) : t('logs.fields.no')}</option>)}
+                            </Select>
+                        </div>
+                    </div>
+                    <h2 style={{ marginTop: 26 }}>{t('settings.passwords')}</h2>
+                    <p className="note">{t('settings.passwords_about')}</p>
+                    <Field label={t('settings.password_min')} type="number" min={8} max={64} required disabled={locked} hint={t('settings.password_min_hint')} value={data.password_min || ''} error={errors.password_min} onChange={(event) => setData('password_min', Number(event.target.value))} />
+                    <div className="after-field">
+                        {(['password_mixed', 'password_numbers', 'password_symbols'] as const).map((key) => (
+                            <Switch key={key} label={t(`settings.${key}`)} disabled={locked} checked={data[key]} onChange={(on) => setData(key, on)} />
+                        ))}
+                    </div>
+                </>
+            }
+            side={
+                <Card title={t('two_factor.title')} icon="shield">
+                    <div className="box">
+                        <TwoFactorSummary mine={facts.mine} protectedStaff={facts.protected} staff={facts.staff} />
+                        <hr />
+                        <Switch label={t('settings.require_two_factor')} about={t(facts.mine || data.require_two_factor ? 'settings.require_two_factor_about' : 'settings.require_two_factor_self')} disabled={locked || (!facts.mine && !values.require_two_factor)} checked={data.require_two_factor} onChange={(on) => setData('require_two_factor', on)} />
+                        {errors.require_two_factor && <p className="error">{errors.require_two_factor}</p>}
                     </div>
                 </Card>
             }
@@ -237,7 +288,7 @@ function EmailTab({ values }: { values: Email }) {
     );
 }
 
-export default function Settings({ tab, values, siteLocales, album }: { tab: Tab; values: Values; siteLocales: Record<string, string>; album: AlbumFacts | null }) {
+export default function Settings({ tab, values, siteLocales, album, security }: { tab: Tab; values: Values; siteLocales: Record<string, string>; album: AlbumFacts | null; security: SecurityFacts | null }) {
     const { t } = useText();
 
     return (
@@ -259,6 +310,7 @@ export default function Settings({ tab, values, siteLocales, album }: { tab: Tab
                 </p>
             )}
             {tab === 'general' && <GeneralTab key={tab} values={values as General} />}
+            {tab === 'security' && security && <SecurityTab key={tab} values={values as Security} facts={security} />}
             {tab === 'company' && <CompanyTab key={tab} values={values as Company} />}
             {tab === 'languages' && <LanguagesTab key={tab} values={values as Languages} siteLocales={siteLocales} />}
             {tab === 'albums' && album && <AlbumsTab key={tab} values={values as Albums} facts={album} />}
