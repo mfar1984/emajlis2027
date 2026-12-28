@@ -97,6 +97,29 @@ class LanguageTest extends TestCase
         $this->get('/ms')->assertOk()->assertSee('<html lang="ms">', false);
     }
 
+    public function test_an_old_account_form_does_not_undo_a_new_language(): void
+    {
+        $customer = $this->customer('zh');
+        $this->actingAs($customer, 'customer');
+        $form = ['name' => 'Nadia Baru', 'email' => 'zh@contoh.my', 'phone' => '60123456789'];
+
+        $this->post('/zh/account', [...$form, 'locale' => 'ms', 'locale_before' => 'ms'])->assertSessionHasNoErrors();
+        $this->assertSame(['Nadia Baru', 'zh'], [$customer->refresh()->name, $customer->locale]);
+        $this->post('/zh/account', [...$form, 'locale' => 'en', 'locale_before' => 'zh'])->assertSessionHasNoErrors();
+        $this->assertSame('en', $customer->refresh()->locale);
+    }
+
+    public function test_an_event_made_in_the_panel_starts_in_the_customers_language(): void
+    {
+        $this->actingAs(Staff::factory()->administrator()->create(), 'staff');
+
+        foreach (['en', 'zh'] as $locale) {
+            $data = ['customer_id' => $this->customer($locale)->id, 'name' => 'Hakim & Nadia', 'type' => 'resepsi'];
+            $this->post('http://portal.localhost/events', $data)->assertSessionHasNoErrors();
+            $this->assertSame($locale, Event::query()->latest('id')->first()->locale);
+        }
+    }
+
     public function test_the_card_keeps_its_own_language(): void
     {
         $event = Event::query()->create(['customer_id' => $this->customer('en')->id, 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'mawar-senja', 'locale' => 'zh']);

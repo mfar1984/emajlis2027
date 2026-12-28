@@ -9,6 +9,7 @@
                 <x-customer.input name="name" :label="__('akaun.name')" :value="$customer->name" autocomplete="name" required />
                 <x-customer.input name="phone" type="tel" :label="__('akaun.phone')" :value="$customer->phone" autocomplete="tel" required />
                 <x-customer.input name="email" type="email" :label="__('akaun.email')" :value="$customer->email" autocomplete="email" required />
+                <input type="hidden" name="locale_before" value="{{ $customer->locale }}">
                 <label class="d-f">{{ __('nav.language') }}<select name="locale">@foreach (site_locales() as $code => $locale)<option value="{{ $code }}" @selected($code === $customer->locale)>{{ $locale['name'] }}</option>@endforeach</select></label>
             </div>
             <div class="d-box d-fm">

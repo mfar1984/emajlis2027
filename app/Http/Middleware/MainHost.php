@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * e-majlis.my tanpa www dibawa ke www.e-majlis.my, supaya log masuk dan pautan sentiasa pada satu domain.
+ * emajlis.my tanpa www dibawa ke www.emajlis.my, supaya log masuk dan pautan sentiasa pada satu domain.
  */
 class MainHost
 {

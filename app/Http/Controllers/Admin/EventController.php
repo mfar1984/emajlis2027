@@ -79,7 +79,9 @@ class EventController extends Controller
         $values = People::event($request);
 
         $event = DB::transaction(function () use ($data, $values) {
-            $event = Event::query()->create([...$values, 'customer_id' => $data['customer_id']]);
+            // Kad bermula dalam bahasa pelanggan, sama seperti majlis yang ditempah sendiri.
+            $locale = Customer::query()->findOrFail($data['customer_id'])->preferredLocale();
+            $event = Event::query()->create([...$values, 'customer_id' => $data['customer_id'], 'locale' => $locale]);
 
             if ($data['order_id'] ?? null) {
                 // Kunci supaya dua majlis serentak tidak menggunakan baki yang sama.

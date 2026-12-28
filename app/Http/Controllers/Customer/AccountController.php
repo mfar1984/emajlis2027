@@ -153,7 +153,9 @@ class AccountController extends Controller
             'new_password' => ['nullable', 'string', Password::min(8), 'max:72'],
         ], [...$this->messages(), 'email.unique' => __('akaun.error.used'), 'password' => __('akaun.error.current'), 'new_password' => __('akaun.error.password')]);
 
-        $customer->fill(collect($data)->only(['name', 'email', 'phone', 'locale'])->all());
+        // Borang lama yang masih terbuka tidak boleh membatalkan bahasa yang baru dipilih dari menu atas.
+        $fields = ['name', 'email', 'phone', ...$data['locale'] === $request->input('locale_before') ? [] : ['locale']];
+        $customer->fill(collect($data)->only($fields)->all());
 
         if ($data['new_password'] ?? null) {
             $customer->forceFill(['password' => $data['new_password'], 'remember_token' => Str::random(60)]);
