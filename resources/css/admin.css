@@ -628,7 +628,7 @@ dialog .menu .icon { color: var(--mute); }
     .log > b { grid-area: 1 / 1; }
     .log time { grid-area: 1 / 2; }
     .soon { padding: 36px 16px; }
-    dialog, dialog.popup { width: 100%; max-width: none; height: auto; max-height: 88dvh; margin: auto 0 0; border-radius: 12px 12px 0 0; padding-bottom: 30px; }
+    dialog, dialog.popup { width: 100%; max-width: none; height: fit-content; max-height: 88dvh; margin: auto 0 0; border-radius: 12px 12px 0 0; padding-bottom: 30px; }
     dialog[open] { animation-name: rise; }
     .gate { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     .gate aside { padding: 18px 24px; }
