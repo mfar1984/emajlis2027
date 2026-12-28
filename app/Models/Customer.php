@@ -141,6 +141,14 @@ class Customer extends Authenticatable implements HasLocalePreference
         return $this->hasMany(Event::class);
     }
 
+    /**
+     * Majlis orang lain yang dibantu oleh pelanggan ini.
+     */
+    public function helping(): HasMany
+    {
+        return $this->hasMany(EventHelper::class);
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);

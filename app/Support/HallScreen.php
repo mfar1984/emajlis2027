@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Event;
+use App\Models\EventHelper;
 use App\Models\Media;
 use App\Models\Rsvp;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,7 +47,18 @@ class HallScreen
      */
     public static function renew(Event $event): void
     {
-        $event->forceFill(['screen_token' => self::token()])->save();
+        $event->forceFill(['screen_token' => self::token(), 'screen_known_by' => null])->save();
+    }
+
+    /**
+     * Alamat skrin dibuka tanpa log masuk, jadi pemilik diingatkan apabila seseorang yang pernah melihatnya hilang akses.
+     * Ia tidak ditukar sendiri, kerana projektor di dewan mungkin sedang memakainya.
+     */
+    public static function lostBy(Event $event, EventHelper $helper): void
+    {
+        if ($helper->joined_at && $helper->may('screen') && $event->screen_token) {
+            $event->forceFill(['screen_known_by' => $helper->name])->save();
+        }
     }
 
     public static function seen(Event $event): void

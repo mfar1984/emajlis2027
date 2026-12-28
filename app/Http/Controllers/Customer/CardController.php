@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -73,6 +74,7 @@ class CardController extends Controller
                     $fail(__('urus.error.song'));
                 }
             }],
+            'changed' => ['sometimes', 'array'],
             ...array_fill_keys(self::SWITCHES, ['required', 'boolean']),
             'gift_bank' => ['nullable', 'string', 'max:40'],
             'gift_name' => ['nullable', 'string', 'max:80'],
@@ -86,11 +88,23 @@ class CardController extends Controller
             'programme.max' => __('urus.error.programme'), 'programme.*.time' => __('tempah.error.time'), 'programme.*.what' => __('urus.error.long'),
         ]);
 
-        $values = collect($data)->except(['date', 'time', 'programme', ...self::FILES])->all();
+        $values = collect($data)->except(['date', 'time', 'programme', 'changed', ...self::FILES])->all();
         $values['starts_at'] = People::moment($data['date'] ?? null, $data['time'] ?? null);
         $values['song_id'] = $data['song_id'] ?? null;
         $values['programme'] = collect($data['programme'] ?? [])->filter(fn (array $row) => ($row['time'] ?? null) && ($row['what'] ?? null))
             ->sortBy('time')->map(fn (array $row) => ['time' => $row['time'], 'what' => $row['what']])->values()->all();
+
+        // Dua orang boleh membuka editor ini serentak. Hanya medan yang diubah di sini disimpan, supaya kerja orang lain tidak ditulis semula.
+        if (isset($data['changed'])) {
+            // Tarikh dan masa disimpan bersama, jadi yang tidak diubah di sini diambil daripada nilai semasa.
+            $now = $event->localStart();
+            $values['starts_at'] = People::moment(
+                in_array('date', $data['changed'], true) ? $data['date'] ?? null : $now?->format('Y-m-d'),
+                in_array('time', $data['changed'], true) ? $data['time'] ?? null : $now?->format('H:i'),
+            );
+            $values = Arr::only($values, array_map(fn (mixed $field) => in_array($field, ['date', 'time'], true) ? 'starts_at' : (string) $field, $data['changed']));
+        }
+
         $old = [];
 
         foreach (self::FILES as $field) {
@@ -118,7 +132,9 @@ class CardController extends Controller
      */
     public function song(Request $request, Song $song): BinaryFileResponse
     {
-        abort_unless(Song::query()->available()->whereKey($song->id)->exists() || $request->user('customer')->events()->where('song_id', $song->id)->exists(), 404);
+        abort_unless(Song::query()->available()->whereKey($song->id)->exists()
+            || $request->user('customer')->events()->where('song_id', $song->id)->exists()
+            || $request->user('customer')->helping()->where('role', 'all')->whereRelation('event', 'song_id', $song->id)->exists(), 404);
 
         return CardPageController::audio($song);
     }

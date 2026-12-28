@@ -19,7 +19,7 @@ class SeatingController extends Controller
     public function show(Event $event): Response|View
     {
         return $event->plan
-            ? Inertia::render('Seating', ['url' => lroute('urus.meja', ['event' => $event]), 'print' => lroute('urus.meja.cetak', ['event' => $event]), 'data' => Seating::data($event)])->withViewData(['event' => $event])
+            ? Inertia::render('Seating', ['url' => lroute('urus.meja', ['event' => $event]), 'print' => lroute('urus.meja.cetak', ['event' => $event]), 'locked' => ! $event->may('tables', true), 'data' => Seating::data($event)])->withViewData(['event' => $event])
             : view('customer.seating-locked', ['event' => $event]);
     }
 

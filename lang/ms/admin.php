@@ -1055,6 +1055,7 @@ return [
         'is_reserved' => 'Meja :name disimpan.',
         'too_small' => ':party perlukan :need kerusi, tetapi meja :name hanya tinggal :left.',
         'table_full' => 'Meja :name ada :taken tetamu tetapi hanya :seats kerusi.',
+        'floor_changed' => 'Orang lain baru sahaja mengubah pelan meja. Muat semula halaman ini, kemudian ubah sekali lagi.',
         'seated' => ':party duduk di meja :name.',
         'taken' => ':n diisi',
         'tap_name' => 'Ketik nama, kemudian meja.',

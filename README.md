@@ -118,11 +118,18 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Ubah 30 hari itu, atau matikan pemadaman, dalam Settings, tab Albums. Untuk satu majlis sahaja, lanjutkan album atau pilih Never delete the photos pada halaman majlis itu.
 - Dijalankan oleh `php artisan album:expire` pada 10 pagi dan 4 petang melalui cron job di bawah. Peraturannya dalam `app/Support/AlbumLife.php`.
 
+## Urus bersama
+
+- Pemilik menjemput pasangan atau keluarga di halaman Manage together. Pautan jemputan sah 7 hari, sekali guna, dan dihantar sendiri melalui WhatsApp. Ruang e-mel muncul apabila SMTP disambungkan.
+- Tiga peranan: semua, tetamu dan meja, atau lihat sahaja. Halaman bagi setiap peranan disenaraikan dalam `app/Models/EventHelper.php`; laluan baharu di bawah `events/{event}` tertutup kepada pembantu sehingga ditambah di situ.
+- Bayaran, pembelian dan senarai pembantu hanya untuk pemilik. Akses disemak pada setiap permintaan oleh `OwnEvent`, jadi pembantu yang dibuang terus terkeluar.
+- Aktiviti terkini direkodkan selagi majlis ada pembantu, dan dipadam selepas 6 bulan.
+
 ## Belum siap
 
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
-- Dashboard pelanggan: urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
+- Dashboard pelanggan: tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
 - Terma, polisi privasi dan polisi bayaran balik ialah draf yang belum disemak oleh peguam.
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
 - Kamera tetamu diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar.

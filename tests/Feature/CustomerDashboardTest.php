@@ -221,13 +221,14 @@ class CustomerDashboardTest extends TestCase
         $theirs->forceFill(['active' => true, 'plan' => 'basic'])->save();
         $rsvp = $theirs->rsvps()->create(['name' => 'Keluarga Rahsia', 'max' => 4]);
         $photo = $theirs->media()->create(['kind' => 'photo', 'disk' => 'local', 'path' => 'majlis/rahsia.jpg', 'mime' => 'image/jpeg', 'size' => 1]);
+        $helper = $theirs->helpers()->create(['name' => 'Pasangan', 'role' => 'all']);
         $thief = Customer::query()->create(['name' => 'Pencuri', 'email' => 'pencuri@contoh.my', 'phone' => '60122222222', 'locale' => 'ms']);
         $own = Event::query()->create(['customer_id' => $thief->id, 'name' => 'Sendiri', 'type' => 'resepsi', 'card' => 'melur']);
         $own->forceFill(['active' => true, 'plan' => 'basic'])->save();
         $routes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'events/{event}') && str_starts_with((string) $route->getName(), 'main.'));
         $this->assertGreaterThan(25, $routes->count());
         auth('customer')->logout();
-        $call = fn ($route, Event $event) => $this->call($route->methods()[0], '/'.str_replace(['{event}', '{rsvp}', '{media}'], [$event->id, $rsvp->id, $photo->id], $route->uri()));
+        $call = fn ($route, Event $event) => $this->call($route->methods()[0], '/'.str_replace(['{event}', '{rsvp}', '{media}', '{helper}'], [$event->id, $rsvp->id, $photo->id, $helper->id], $route->uri()));
 
         foreach ($routes as $route) {
             $this->assertStringContainsString('/login', (string) $call($route, $theirs)->headers->get('Location'), $route->uri());
@@ -238,12 +239,13 @@ class CustomerDashboardTest extends TestCase
         foreach ($routes as $route) {
             $this->assertSame(404, $call($route, $theirs)->status(), $route->uri());
 
-            if (preg_match('/{(rsvp|media)}/', $route->uri())) {
+            if (preg_match('/{(rsvp|media|helper)}/', $route->uri())) {
                 $this->assertSame(404, $call($route, $own)->status(), $route->uri());
             }
         }
 
         $this->assertSame(['Keluarga Rahsia', null], [$rsvp->refresh()->name, $rsvp->sent_at]);
         $this->assertModelExists($photo);
+        $this->assertModelExists($helper);
     }
 }
