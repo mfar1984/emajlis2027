@@ -8,7 +8,7 @@
     <div class="d-in">
         <a class="d-back" href="{{ lroute('urus.lagi', ['event' => $event]) }}"><x-customer.icon name="back" />{{ __('urus.tab.urus.lagi') }}</a>
         <div class="d-hd"><div><h1 class="d-h1">{{ __('bantu.title') }}</h1><p>{{ __('bantu.about') }}</p></div></div>
-        @if (session('screen_known'))<p class="d-ban"><span>{{ __('bantu.screen', ['name' => session('screen_known')]) }}</span><a class="d-btn" href="{{ lroute('urus.skrin', ['event' => $event]) }}#pautan">{{ __('skrin.link.change') }}</a></p>@endif
+        @if ($event->screen_known_by && ! $event->screenOver())<p class="d-ban"><span>{{ __('bantu.screen', ['name' => $event->screen_known_by]) }}</span><a class="d-btn" href="{{ lroute('urus.skrin', ['event' => $event]) }}#pautan">{{ __('skrin.link.change') }}</a></p>@endif
         <div class="d-team">
             <section class="d-box">
                 <h2 class="d-h2">{{ __('bantu.people') }}</h2>

@@ -414,7 +414,7 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
             style={{ display: 'contents' }}
             onSubmit={(submit) => {
                 submit.preventDefault();
-                form.transform((values) => ({ ...values, before: { stamp: base.stamp, moved: JSON.stringify(values.items) !== JSON.stringify(base.items), seats: base.seats } }));
+                form.transform((values) => ({ ...values, before: { stamp: base.stamp, moved: JSON.stringify(values.items) !== JSON.stringify(base.items), seats: base.seats, expected: base.expected, table_seats: base.table_seats } }));
                 form.put(url, { preserveScroll: true, onSuccess: () => setSaves((count) => count + 1) });
             }}
         >

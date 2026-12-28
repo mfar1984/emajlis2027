@@ -43,8 +43,8 @@ class EventHelper extends Model
         ],
     ];
 
-    /** Membeli ialah urusan pemilik, walaupun halamannya boleh diurus oleh pembantu. */
-    private const OWNER = ['screen/buy'];
+    /** Membeli dan menukar alamat skrin ialah urusan pemilik, walaupun halamannya boleh diurus oleh pembantu. */
+    private const OWNER = ['screen/buy', 'screen/link'];
 
     protected function casts(): array
     {

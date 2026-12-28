@@ -13,6 +13,7 @@ use App\Models\Rsvp;
 use App\Notifications\HelperInvite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use ReflectionClassConstant;
 use Tests\TestCase;
@@ -153,9 +154,9 @@ class HelperTest extends TestCase
         $look = ['GET ', 'GET more', 'GET preview', 'GET guests', 'GET guests/list.csv', 'GET tables', 'GET tables/print', 'POST leave'];
         $guests = ['POST guests', 'POST guests/limits', 'PUT guests/{rsvp}', 'DELETE guests/{rsvp}', 'POST guests/{rsvp}/send', 'PUT tables'];
         $album = ['GET album', 'GET album/all.zip', 'GET album/{media}', 'GET qr-cards', 'GET try-camera'];
-        $rest = ['GET card', 'POST card', 'POST album', 'POST album/{media}', 'DELETE album/{media}', 'GET screen', 'POST screen', 'GET screen/items', 'POST screen/items', 'POST screen/link', 'GET screen/try'];
+        $rest = ['GET card', 'POST card', 'POST album', 'POST album/{media}', 'DELETE album/{media}', 'GET screen', 'POST screen', 'GET screen/items', 'POST screen/items', 'GET screen/try'];
         $open = ['all' => [...$look, ...$guests, ...$album, ...$rest], 'guests' => [...$look, ...$guests], 'view' => [...$look, ...$album]];
-        $closed = ['GET payments', 'GET camera', 'POST camera', 'POST screen/buy', 'GET helpers', 'POST helpers', 'PUT helpers/{helper}', 'DELETE helpers/{helper}', 'POST helpers/{helper}/link'];
+        $closed = ['GET payments', 'GET camera', 'POST camera', 'POST screen/buy', 'POST screen/link', 'GET helpers', 'POST helpers', 'PUT helpers/{helper}', 'DELETE helpers/{helper}', 'POST helpers/{helper}/link'];
 
         $routes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'events/{event}') && str_starts_with((string) $route->getName(), 'main.'));
         $names = $routes->map(fn ($route) => $route->methods()[0].' '.ltrim(substr($route->uri(), strlen('events/{event}')), '/'));
@@ -224,7 +225,7 @@ class HelperTest extends TestCase
             $this->assertSame(200, $this->get("/events/$id$page")->getStatusCode(), $page);
         }
 
-        $this->as($this->owner)->from("/events/$id/helpers")->delete("/events/$id/helpers/$helper->id")->assertSessionHas('screen_known', 'Danial');
+        $this->as($this->owner)->from("/events/$id/helpers")->delete("/events/$id/helpers/$helper->id")->assertSessionHasNoErrors();
         $this->get("/events/$id/helpers")->assertSee(__('bantu.screen', ['name' => 'Danial']));
         $this->as($this->partner);
 
@@ -239,6 +240,32 @@ class HelperTest extends TestCase
         $this->post("/events/$id/leave")->assertRedirect('/events');
         $this->get("/events/$id")->assertNotFound();
         $this->as($this->owner)->post("/events/$id/leave")->assertNotFound();
+    }
+
+    public function test_the_owner_is_told_when_someone_who_knew_the_screen_link_loses_access(): void
+    {
+        $id = $this->event->id;
+        $this->event->forceFill(['screen_token' => 'abcd-efgh-jkmn'])->save();
+        $warning = __('bantu.screen', ['name' => 'Danial']);
+
+        // Diturunkan peranannya dahulu, kemudian berhenti sendiri.
+        $helper = $this->helper('all');
+        $this->as($this->partner)->get("/events/$id/screen")->assertOk()->assertDontSee("/events/$id/screen/link");
+        $this->as($this->owner)->put("/events/$id/helpers/$helper->id", ['role' => 'view']);
+        $this->get("/events/$id/helpers")->assertSee($warning);
+        $this->get("/events/$id/screen")->assertSee($warning)->assertSee("/events/$id/screen/link");
+        $this->post("/events/$id/screen/link");
+        $this->get("/events/$id/helpers")->assertDontSee($warning);
+
+        $helper->refresh()->update(['role' => 'all']);
+        $this->as($this->partner)->post("/events/$id/leave");
+        $this->as($this->owner)->get("/events/$id/helpers")->assertSee($warning);
+        $this->event->refresh()->forceFill(['screen_known_by' => null])->save();
+
+        // Yang tidak pernah boleh membuka skrin tidak menimbulkan amaran.
+        $guests = $this->helper('guests');
+        $this->delete("/events/$id/helpers/$guests->id");
+        $this->assertNull($this->event->refresh()->screen_known_by);
     }
 
     public function test_a_smaller_role_applies_at_once(): void
@@ -304,9 +331,11 @@ class HelperTest extends TestCase
         $this->assertSame(['Dewan Seri', 'Encik Rosli', 1], [$this->event->venue, $this->event->hosts, count($this->event->programme)]);
         $this->assertNotNull($this->event->starts_at);
 
-        $this->postJson("/events/$id/card", [...$form, 'date' => '2027-05-01', 'changed' => ['date', 'programme', 'customer_id', 'active']])->assertOk();
+        // Seorang mengubah masa, seorang lagi mengubah tarikh daripada borang lama.
+        $this->postJson("/events/$id/card", [...$form, 'date' => $this->event->localStart()->toDateString(), 'time' => '20:30', 'changed' => ['time']])->assertOk();
+        $this->postJson("/events/$id/card", [...$form, 'date' => '2027-05-01', 'time' => '11:00', 'changed' => ['date', 'programme', 'customer_id', 'active']])->assertOk();
         $this->event->refresh();
-        $this->assertSame(['2027-05-01', [], $this->owner->id, true], [$this->event->localStart()->toDateString(), $this->event->programme, $this->event->customer_id, $this->event->active]);
+        $this->assertSame(['2027-05-01 20:30', [], $this->owner->id, true], [$this->event->localStart()->format('Y-m-d H:i'), $this->event->programme, $this->event->customer_id, $this->event->active]);
     }
 
     public function test_two_people_arranging_tables_do_not_overwrite_each_other(): void
@@ -325,6 +354,16 @@ class HelperTest extends TestCase
         $this->put($url, ['items' => [$table('m1'), $table('m2')], 'seats' => [$a => 'm1', $b => null], 'before' => $before])->assertSessionHasNoErrors();
         $this->as($this->partner)->put($url, ['items' => [$table('m1'), $table('m2')], 'seats' => [$a => null, $b => 'm2'], 'before' => $before])->assertSessionHasNoErrors();
         $this->assertSame(['m1', 'm2'], [$this->rsvp->refresh()->seat_table, $second->refresh()->seat_table]);
+
+        // Tetamu yang ditambah dan didudukkan selepas halaman dibuka kekal di mejanya, dan kiraan yang tidak disentuh tidak ditulis semula.
+        $late = $this->event->rsvps()->create(['name' => 'Lewat', 'reply' => 'yes', 'pax' => 1, 'seat_table' => 'm2']);
+        $this->event->update(['expected' => 700, 'table_seats' => 8]);
+        $this->put($url, ['items' => [$table('m1'), $table('m2')], 'seats' => [$a => null, $b => null], 'expected' => 500, 'table_seats' => 10, 'before' => [...$before, 'expected' => 500, 'table_seats' => 8]])->assertSessionHasNoErrors();
+        $this->assertSame(['m2', 700, 10], [$late->refresh()->seat_table, $this->event->refresh()->expected, $this->event->table_seats]);
+
+        // Meja yang dipilih sudah dibuang oleh orang lain.
+        $this->put($url, ['items' => [$table('m1'), $table('m2')], 'seats' => [$a => 'm9', $b => null], 'before' => $before])->assertSessionHasErrors('seats');
+        $this->assertSame('m1', $this->rsvp->refresh()->seat_table);
 
         // Pelan yang sudah diubah oleh orang lain tidak ditulis semula.
         $this->put($url, ['items' => [$table('m1'), $table('m2'), $table('m3')], 'seats' => [$a => 'm1', $b => 'm2'], 'before' => [...$before, 'moved' => true]])->assertSessionHasNoErrors();
@@ -347,6 +386,14 @@ class HelperTest extends TestCase
         }
 
         $this->post($url, ['name' => 'A', 'role' => 'all'])->assertSessionHasErrors('name');
+    }
+
+    public function test_a_saved_change_does_not_fail_when_the_activity_cannot_be_written(): void
+    {
+        $this->helper('all');
+        Schema::drop('event_activities');
+        $this->as($this->partner)->delete("/events/{$this->event->id}/guests/{$this->rsvp->id}")->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertModelMissing($this->rsvp);
     }
 
     public function test_deleting_the_event_or_the_helpers_account_cleans_up(): void

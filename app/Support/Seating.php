@@ -81,14 +81,15 @@ class Seating
         $items = FloorItems::validate($request);
         $data = $request->validate([
             // Keadaan semasa halaman dibuka, supaya perubahan orang lain yang mengurus majlis ini tidak hilang.
-            'before' => ['sometimes', 'array'], 'before.stamp' => ['required_with:before', 'string'], 'before.moved' => ['required_with:before', 'boolean'], 'before.seats' => ['sometimes', 'array'],
+            'before' => ['sometimes', 'array'], 'before.stamp' => ['required_with:before', 'string'], 'before.moved' => ['required_with:before', 'boolean'], 'before.seats' => ['sometimes', 'array'], 'before.expected' => ['nullable', 'integer'], 'before.table_seats' => ['nullable', 'integer'],
             'seats' => ['present', 'array'], 'seats.*' => ['nullable', 'string'],
             'expected' => ['sometimes', 'nullable', 'integer', 'between:1,20000'], 'table_seats' => ['sometimes', 'nullable', 'integer', 'between:1,30'],
         ]);
         $seats = $data['seats'];
         $before = $data['before'] ?? null;
+        $needs = array_filter(Arr::only($data, ['expected', 'table_seats']), fn (?int $value, string $field) => ! $before || ! array_key_exists($field, $before) || $value !== $before[$field], ARRAY_FILTER_USE_BOTH);
 
-        DB::transaction(function () use ($event, $items, $seats, $before, $data) {
+        DB::transaction(function () use ($event, $items, $seats, $before, $needs) {
             $now = Event::query()->lockForUpdate()->findOrFail($event->id);
 
             if ($before && ! $before['moved']) {
@@ -105,6 +106,12 @@ class Seating
                 $wanted = $seats[$party->id] ?? null;
                 $same = $before && $wanted === ($before['seats'][$party->id] ?? null);
                 $table = in_array($party->reply, Rsvp::SEATED, true) ? $tables->get(($same ? $party->seat_table : $wanted) ?? '') : null;
+
+                // Meja yang baru dipilih sudah dibuang oleh orang lain.
+                if ($before && ! $same && $wanted && ! $tables->has($wanted)) {
+                    throw ValidationException::withMessages(['seats' => __('admin.events.floor_changed')]);
+                }
+
                 $party->seat_table = $table['id'] ?? null;
 
                 if ($table) {
@@ -119,7 +126,7 @@ class Seating
             }
 
             $parties->each->save();
-            $event->update(['floor' => $items, ...Arr::only($data, ['expected', 'table_seats'])]);
+            $event->update(['floor' => $items, ...$needs]);
         });
     }
 }

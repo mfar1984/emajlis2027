@@ -96,6 +96,12 @@ class CardController extends Controller
 
         // Dua orang boleh membuka editor ini serentak. Hanya medan yang diubah di sini disimpan, supaya kerja orang lain tidak ditulis semula.
         if (isset($data['changed'])) {
+            // Tarikh dan masa disimpan bersama, jadi yang tidak diubah di sini diambil daripada nilai semasa.
+            $now = $event->localStart();
+            $values['starts_at'] = People::moment(
+                in_array('date', $data['changed'], true) ? $data['date'] ?? null : $now?->format('Y-m-d'),
+                in_array('time', $data['changed'], true) ? $data['time'] ?? null : $now?->format('H:i'),
+            );
             $values = Arr::only($values, array_map(fn (mixed $field) => in_array($field, ['date', 'time'], true) ? 'starts_at' : (string) $field, $data['changed']));
         }
 

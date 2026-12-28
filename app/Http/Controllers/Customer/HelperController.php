@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventActivity;
 use App\Models\EventHelper;
 use App\Notifications\HelperInvite;
+use App\Support\HallScreen;
 use App\Support\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,13 @@ class HelperController extends Controller
 
     public function update(Request $request, Event $event, EventHelper $helper): RedirectResponse
     {
-        $helper->update($request->validate(['role' => ['required', Rule::in(EventHelper::roles())]], ['role' => __('bantu.error.role')]));
+        $role = $request->validate(['role' => ['required', Rule::in(EventHelper::roles())]], ['role' => __('bantu.error.role')])['role'];
+        $before = clone $helper;
+        $helper->update(['role' => $role]);
+
+        if (! $helper->may('screen')) {
+            HallScreen::lostBy($event, $before);
+        }
 
         if ($helper->wasChanged('role')) {
             EventActivity::record($event, $request->user('customer'), 'role', $helper->name);
@@ -81,8 +88,9 @@ class HelperController extends Controller
         $helper->delete();
         EventActivity::record($event, $request->user('customer'), 'removed', $helper->name);
 
-        // Skrin dewan dibuka dengan alamat rahsia tanpa log masuk, jadi hanya pemilik boleh memutuskan untuk menukarnya.
-        return back()->with(['done' => __('bantu.removed'), 'screen_known' => $helper->joined_at && $helper->may('screen') && $event->screen_token && ! $event->screenOver() ? $helper->name : null]);
+        HallScreen::lostBy($event, $helper);
+
+        return back()->with('done', __('bantu.removed'));
     }
 
     /**
@@ -93,6 +101,7 @@ class HelperController extends Controller
         $helper = $event->viewer ?? abort(404);
         $helper->delete();
         EventActivity::record($event, $request->user('customer'), 'left');
+        HallScreen::lostBy($event, $helper);
 
         return redirect()->to(lroute('majlis'))->with('done', __('bantu.left'));
     }

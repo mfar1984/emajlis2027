@@ -24,6 +24,9 @@ return new class extends Migration
             $table->unique(['event_id', 'customer_id']);
         });
 
+        // Bekas pembantu yang mungkin masih menyimpan alamat skrin dewan. Kosong semula apabila alamat itu ditukar.
+        Schema::table('events', fn (Blueprint $table) => $table->string('screen_known_by', 80)->nullable());
+
         Schema::create('event_activities', function (Blueprint $table) {
             $table->id();
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
@@ -38,6 +41,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::table('events', fn (Blueprint $table) => $table->dropColumn('screen_known_by'));
         Schema::dropIfExists('event_activities');
         Schema::dropIfExists('event_helpers');
     }

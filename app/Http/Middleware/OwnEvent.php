@@ -36,7 +36,7 @@ class OwnEvent
         $response = $next($request);
         $what = self::ACTIVITY["{$request->method()} $page"] ?? null;
 
-        if ($what && $response->getStatusCode() < 400 && ! ($response->exception ?? null) && $event->helpers()->exists()) {
+        if ($what && $response->getStatusCode() < 400 && ! ($response->exception ?? null) && rescue(fn () => $event->helpers()->exists(), false)) {
             $this->record($request, $event, $what);
         }
 
