@@ -149,6 +149,39 @@ class AlbumLifeTest extends TestCase
         $this->assertSame(2, $this->event->media()->count());
     }
 
+    public function test_removing_the_email_after_both_warnings_still_stops_deletion(): void
+    {
+        $this->on('2027-04-02');
+        $this->customer->update(['email' => null]);
+        $this->on('2027-05-10');
+        $this->assertSame(1, AlbumLife::waiting());
+        $this->customer->update(['email' => 'nadia@contoh.my']);
+        $this->on('2027-05-10');
+        $this->sent(2);
+        $this->customer->update(['email' => null]);
+        $this->on('2027-06-01');
+        $this->assertSame(2, $this->event->media()->count());
+    }
+
+    public function test_staff_can_stop_a_deletion_that_has_started(): void
+    {
+        $this->on('2027-04-02');
+        $this->on('2027-05-09');
+        Media::deleted(fn () => Event::query()->find($this->event->id)->forceFill(['album_keep' => true])->save());
+        $this->on('2027-05-17');
+        $this->assertSame(1, $this->event->media()->count());
+    }
+
+    public function test_the_scheduler_writes_to_the_host_in_their_own_language(): void
+    {
+        $this->customer->update(['locale' => 'zh']);
+        Notification::swap(new ChannelManager($this->app));
+        $this->on('2027-04-02');
+        $mail = app('mailer')->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+        $this->assertStringContainsString('的照片', $mail->getSubject());
+        $this->assertStringContainsString("/zh/events/{$this->event->id}/album", $mail->getHtmlBody());
+    }
+
     public function test_changing_the_period_starts_the_warnings_again(): void
     {
         $this->on('2027-04-02');

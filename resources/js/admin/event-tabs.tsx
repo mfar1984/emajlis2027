@@ -51,7 +51,7 @@ function AlbumPeriodCard({ event, album }: { event: EventHead; album: AlbumPerio
     const notes = [
         album.warnedAt && t('events.album_warned', { date: format(album.warnedAt, LONG) }),
         album.lastWarnedAt && t('events.album_last_warned', { date: format(album.lastWarnedAt, LONG) }),
-        deletes && album.any && album.obstacle && (album.obstacle === 'blocked' || !album.lastWarnedAt) && t(`events.album_obstacle.${album.obstacle}`),
+        deletes && album.any && album.obstacle && (album.obstacle !== 'mail' || !album.lastWarnedAt) && t(`events.album_obstacle.${album.obstacle}`),
     ].filter(Boolean);
 
     return (

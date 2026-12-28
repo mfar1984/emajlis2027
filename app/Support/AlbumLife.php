@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Notifications\AlbumEnding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Penghujung sebuah album. Gambar yang dipadam tidak boleh dipulihkan, jadi ia hanya dipadam selepas tuan rumah menerima
@@ -72,6 +73,15 @@ class AlbumLife
      */
     public static function run(int $seconds = 600): array
     {
+        // Dua pusingan serentak akan menghantar e-mel yang sama dua kali.
+        return Cache::lock('album-expire', $seconds + 300)->get(fn () => self::work($seconds)) ?: ['warned' => 0, 'deleted' => 0];
+    }
+
+    /**
+     * @return array{warned: int, deleted: int}
+     */
+    private static function work(int $seconds): array
+    {
         $done = ['warned' => 0, 'deleted' => 0];
         $failed = 0;
         $stop = now()->addSeconds($seconds);
@@ -107,8 +117,9 @@ class AlbumLife
      */
     public static function waiting(): int
     {
-        return self::ending()->whereNull('album_kept_until')->with('customer')->get()
-            ->filter(fn (Event $event) => self::near($event) && $event->albumUntil()->isPast() && self::obstacle($event) !== null)->count();
+        return self::ending()->whereNull('album_last_warned_at')->with('customer')->get()
+            ->filter(fn (Event $event) => self::near($event) && $event->albumUntil()->isPast() && self::obstacle($event) !== null
+                && (! ($kept = self::keptUntil($event)) || self::today()->gte($kept->subDays(self::LAST))))->count();
     }
 
     /**
@@ -179,27 +190,29 @@ class AlbumLife
     {
         $kept = self::keptUntil($event);
 
-        return $kept && $event->album_warned_at && $event->album_last_warned_at && $event->customer->blocked_at === null
+        return $kept && $event->album_warned_at && $event->album_last_warned_at && ! in_array(self::obstacle($event), ['blocked', 'email'], true)
             && self::today()->gt($kept) && self::today()->gt($event->albumUntil()->startOfDay())
             && self::today()->gte(CarbonImmutable::parse($event->album_last_warned_at)->setTimezone(config('admin.timezone'))->startOfDay()->addDays(self::LAST));
     }
 
     /**
-     * Padam sedikit demi sedikit. Album dibaca semula setiap kali, supaya staf masih boleh menghentikannya.
+     * Padam satu demi satu. Album dibaca semula sebelum setiap fail, supaya staf masih boleh menghentikannya.
      */
     private static function empty(Event $event, CarbonImmutable|\DateTimeInterface $stop): int
     {
         $before = $event->media()->count();
+        // Dicatat dahulu, supaya album yang kosong tetap ditanda walaupun proses ini terhenti di tengah jalan.
+        $event->forceFill(['album_deleted_at' => now()])->save();
 
         while (now()->lt($stop) && ($event = Event::query()->with('customer')->find($event->id)) && self::due($event)) {
-            $media = $event->media()->orderBy('id')->limit(50)->get();
+            $media = $event->media()->orderBy('id')->first();
 
-            if ($media->isEmpty()) {
-                $event->forceFill([...self::PROMISE, 'album_deleted_at' => now()])->save();
+            if (! $media) {
+                $event->forceFill(self::PROMISE)->save();
                 break;
             }
 
-            $media->each->delete();
+            $media->delete();
         }
 
         $left = $event?->media()->count() ?? 0;

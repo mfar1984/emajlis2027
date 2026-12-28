@@ -37,14 +37,17 @@ class SettingsController extends Controller
             $request->merge(['whatsapp' => $this->phone($request->input('whatsapp'))]);
         }
 
-        $changes = $settings->save($tab, $request->validate($this->rules($tab)));
+        $data = $request->validate($this->rules($tab));
+
+        // Dibuang sebelum tetapan disimpan. Jika salah satu gagal, tarikh lama tidak boleh hidup semula kemudian.
+        if ($tab === 'albums' && $data['delete_albums'] !== config('site.album.delete')) {
+            AlbumLife::forget();
+        }
+
+        $changes = $settings->save($tab, $data);
 
         if ($changes) {
             Audit::activity('settings_updated', $tab, $changes);
-        }
-
-        if ($tab === 'albums' && ! config('site.album.delete')) {
-            AlbumLife::forget();
         }
 
         Inertia::flash('done', 'saved');
