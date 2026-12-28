@@ -77,17 +77,6 @@ return [
     // Pakej kamera yang boleh ditambah pada kad. Kad jadi percuma apabila salah satu diambil.
     'camera_plans' => ['basic', 'double'],
 
-    // Halaman yang belum dibina: nama laluan => [alamat, tajuk]. Buang daripada senarai apabila halamannya siap.
-    'upcoming' => [
-        'korporat' => ['corporate', 'nav.corporate'],
-        'rakan-niaga' => ['partners', 'footer.partner'],
-        'semak-tempahan' => ['find-order', 'footer.lookup'],
-        'terma-syarat' => ['terms', 'footer.terms'],
-        'polisi-privasi' => ['privacy', 'footer.privacy'],
-        'polisi-bayaran-balik' => ['refunds', 'footer.refund'],
-        'hubungi' => ['contact', 'footer.contact'],
-    ],
-
     // Harga dalam RM. Isi 'was' hanya jika harga itu pernah benar-benar dikenakan. 'days' ialah tempoh galeri
     // dan 'events' bilangan majlis. Semuanya boleh diubah dalam panel admin, Camera packages.
     'plans' => [
@@ -97,6 +86,10 @@ return [
     ],
     // Tempahan yang tidak dibayar dibatalkan secara automatik selepas tempoh ini.
     'order_days' => 7,
+
+    // Polisi bayaran balik: hari selepas bayaran untuk menukar fikiran, dan hari selepas majlis untuk melaporkan masalah.
+    'refund_days' => 7,
+    'claim_days' => 14,
 
     // Harga kad yang sudah dibayar ditolak daripada harga kamera apabila kamera ditambah kemudian.
     'card_credit' => true,

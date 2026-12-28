@@ -63,13 +63,6 @@ class LandingPageTest extends TestCase
         $this->get('/en/demo')->assertRedirect(url('/en').'#demo');
     }
 
-    public function test_pages_not_built_yet_are_not_indexed(): void
-    {
-        foreach (array_column(config('site.upcoming'), 0) as $page) {
-            $this->get("/$page")->assertOk()->assertSee('name="robots" content="noindex"', false);
-        }
-    }
-
     public function test_company_details_are_placeholders_until_configured(): void
     {
         config(['site.company' => null, 'site.whatsapp' => null]);

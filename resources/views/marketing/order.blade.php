@@ -46,6 +46,7 @@
                     <button class="btn btn-primary w-full">{{ __('receipt.pay', ['total' => Receipt::money($order->total)]) }}</button>
                 </form>
                 <p class="mt-3 t-small text-muted">{{ __('receipt.methods', ['methods' => implode(', ', config('site.payments'))]) }}</p>
+                <x-marketing.agree text="order" class="mt-2" />
             @elseif ($order->status === Order::PENDING)
                 <p class="mt-6 text-muted">{{ __('receipt.contact') }}</p>
             @elseif ($order->status === Order::PAID)

@@ -43,6 +43,14 @@ class Order extends Model
         return Attribute::get(fn () => 'EM-'.(self::FIRST_NUMBER + $this->id));
     }
 
+    /**
+     * Id daripada nombor tempahan yang ditaip, contohnya "EM-1024" atau "1024". Null jika bentuknya salah.
+     */
+    public static function idFrom(string $number): ?int
+    {
+        return preg_match('/^(?:em[-\s]?)?(\d{1,12})$/i', trim($number), $match) ? (int) $match[1] - self::FIRST_NUMBER : null;
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
@@ -100,11 +108,12 @@ class Order extends Model
     }
 
     /**
-     * Pautan yang dibuka pelanggan untuk membayar dan menyemak tempahan.
+     * Pautan yang dibuka pelanggan untuk membayar dan menyemak tempahan. Alamatnya diambil daripada APP_URL, kerana hos
+     * permintaan boleh dipalsukan dan pautan dalam e-mel ini membuka tempahan.
      */
     public function url(): string
     {
-        return lroute('tempahan', ['token' => $this->token], $this->customer->preferredLocale());
+        return rtrim(config('app.url'), '/').lroute('tempahan', ['token' => $this->token], $this->customer->preferredLocale(), false);
     }
 
     /**
@@ -112,7 +121,7 @@ class Order extends Model
      */
     public function scopeSearch(Builder $query, string $text): void
     {
-        $id = preg_match('/^(?:em-?)?(\d+)$/i', trim($text), $match) ? (int) $match[1] - self::FIRST_NUMBER : 0;
+        $id = self::idFrom($text) ?? 0;
 
         $query->where(fn (Builder $query) => $query
             ->whereKey($id)
