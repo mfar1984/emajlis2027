@@ -4,7 +4,7 @@
     <main class="km-in km-wide" x-data="album(@js($photos->map(fn ($photo) => ['id' => $photo->id, 'src' => $file($photo), 'guest' => $photo->guest])->values()))">
         <header class="km-top"><div><b>{{ $event->name }}</b></div>@if ($event->cameraOpen())<a class="km-btn km-line" style="width: auto; min-height: 44px" href="{{ $event->cameraUrl() }}">{{ __('kad.dock.camera') }}</a>@endif</header>
         <div class="km-grid">
-            @foreach ($photos as $photo)<button type="button" x-on:click="open({{ $photo->id }})" aria-label="{{ __('album.by', ['name' => $photo->guest]) }}"><img src="{{ $file($photo, '?kecil=1') }}" alt="" loading="lazy"></button>@endforeach
+            @foreach ($photos as $photo)<button type="button" x-on:click="open({{ $photo->id }})" aria-label="{{ __('album.by', ['name' => $photo->guest]) }}"><img src="{{ $file($photo, '?small=1') }}" alt="" loading="lazy"></button>@endforeach
         </div>
         @if ($photos->hasPages())<nav class="km-pages">@if ($photos->previousPageUrl())<a class="km-btn km-line" href="{{ $photos->previousPageUrl() }}">{{ __('album.newer') }}</a>@endif @if ($photos->hasMorePages())<a class="km-btn km-line" href="{{ $photos->nextPageUrl() }}">{{ __('album.older') }}</a>@endif</nav>@endif
         <dialog class="km-big" x-ref="papar" x-on:keydown="key" aria-label="{{ __('kamera.see') }}">
@@ -13,7 +13,7 @@
             <div class="km-bar">
                 <button type="button" class="km-ib" x-on:click="go(at - 1)" aria-label="{{ __('album.previous') }}"><x-kamera.ikon name="back" /></button>
                 <p x-text="now?.guest"></p>
-                <a class="km-ib" x-bind:href="`${now?.src}?muat=1`" aria-label="{{ __('album.download.one') }}"><x-kamera.ikon name="down" /></a>
+                <a class="km-ib" x-bind:href="`${now?.src}?download=1`" aria-label="{{ __('album.download.one') }}"><x-kamera.ikon name="down" /></a>
                 <button type="button" class="km-ib" x-on:click="go(at + 1)" aria-label="{{ __('album.next') }}"><x-kamera.ikon name="go" /></button>
             </div>
         </dialog>

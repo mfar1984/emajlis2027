@@ -15,7 +15,7 @@ export default function Roles({ roles, total }: { roles: Role[]; total: number }
             about={t('modules.roles.about')}
             action={
                 me.may('roles.add') && (
-                    <Link className="button primary" href="/admin/roles/create">
+                    <Link className="button primary" href="/roles/create">
                         <Icon name="plus" />
                         {t('roles.add')}
                     </Link>
@@ -32,7 +32,7 @@ export default function Roles({ roles, total }: { roles: Role[]; total: number }
                         <span>{t('common.status')}</span>
                     </div>
                     {roles.map((role) => (
-                        <Link key={role.id} className="list-row" href={`/admin/roles/${role.id}`}>
+                        <Link key={role.id} className="list-row" href={`/roles/${role.id}`}>
                             <span className="main">
                                 <Chip icon={role.locked ? 'shield' : 'grid'} tone={role.locked ? 'accent' : ''} />
                                 <span>{role.name}</span>

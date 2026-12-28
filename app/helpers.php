@@ -2,11 +2,14 @@
 
 if (! function_exists('site_locales')) {
     /**
-     * Bahasa laman hadapan yang dihidupkan dalam panel admin. BM sentiasa ada.
+     * Bahasa laman hadapan yang dihidupkan dalam panel admin. Bahasa asal sentiasa ada, dan berada di atas senarai.
      */
     function site_locales(): array
     {
-        return array_diff_key(config('site.locales'), array_flip(array_diff(config('site.hidden_locales'), ['ms'])));
+        $locales = config('site.locales');
+        $default = config('site.default_locale');
+
+        return [$default => $locales[$default], ...array_diff_key($locales, array_flip(config('site.hidden_locales')))];
     }
 }
 
@@ -28,11 +31,13 @@ if (! function_exists('plan_terms')) {
 
 if (! function_exists('lroute')) {
     /**
-     * URL laluan pemasaran dalam bahasa semasa, atau dalam bahasa yang diberi.
+     * URL laluan awam dalam bahasa semasa, atau dalam bahasa yang diberi. Bahasa asal tiada awalan pada alamatnya.
      */
-    function lroute(string $name, array $parameters = [], ?string $locale = null): string
+    function lroute(string $name, array $parameters = [], ?string $locale = null, bool $absolute = true): string
     {
-        return route(($locale ?? app()->getLocale()).'.'.$name, $parameters);
+        $locale ??= app()->getLocale();
+
+        return route(($locale === config('site.default_locale') ? 'main' : $locale).'.'.$name, $parameters, $absolute);
     }
 }
 
@@ -40,12 +45,12 @@ if (! function_exists('lcurrent')) {
     /**
      * Halaman semasa dalam bahasa lain. Halaman ralat tiada laluan, jadi ia kembali ke laman utama.
      */
-    function lcurrent(string $locale): string
+    function lcurrent(string $locale, bool $query = false): string
     {
         $route = request()->route();
-        $prefix = app()->getLocale().'.';
+        [$group] = explode('.', (string) $route?->getName());
 
-        if (! $route || ! str_starts_with((string) $route->getName(), $prefix)) {
+        if ($group !== 'main' && ! array_key_exists($group, config('site.locales'))) {
             return lroute('home', [], $locale);
         }
 
@@ -56,6 +61,8 @@ if (! function_exists('lcurrent')) {
             return lroute('home', [], $locale);
         }
 
-        return lroute(substr($name, strlen($prefix)), array_intersect_key($route->parameters(), array_flip($route->parameterNames())), $locale);
+        $parameters = array_intersect_key($route->parameters(), array_flip($route->parameterNames()));
+
+        return lroute(substr($name, strlen($group) + 1), $query && request()->isMethodSafe() ? [...request()->query(), ...$parameters] : $parameters, $locale);
     }
 }

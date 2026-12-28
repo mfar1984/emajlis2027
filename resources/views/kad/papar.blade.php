@@ -52,7 +52,7 @@
             @if ($event->cameraOpen() || $event->guestsMayView())
                 <section class="kad-kamera">
                     <h2>{{ __($event->cameraOpen() ? 'jemput.camera' : 'jemput.album') }}</h2>
-                    @if ($event->cameraOpen())<p>{{ __('jemput.camera.about', ['n' => $event->shots]) }}</p><a class="kad-choice kad-button kad-lebar" href="{{ $event->cameraUrl($rsvp?->seat_table) }}@if ($rsvp)#{{ http_build_query(['nama' => $rsvp->name]) }}@endif">{{ __('kamera.open') }}</a>@endif
+                    @if ($event->cameraOpen())<p>{{ __('jemput.camera.about', ['n' => $event->shots]) }}</p><a class="kad-choice kad-button kad-lebar" href="{{ $event->cameraUrl($rsvp?->seat_table) }}@if ($rsvp)#{{ http_build_query(['name' => $rsvp->name]) }}@endif">{{ __('kamera.open') }}</a>@endif
                     @if ($event->guestsMayView())<a class="kad-choice kad-lebar" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
                 </section>
             @endif

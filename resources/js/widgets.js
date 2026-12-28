@@ -189,7 +189,7 @@ export const navbar = () => ({
             if (isIntersecting) this.here = target.id;
             else if (this.here === target.id) this.here = '';
         }), { rootMargin: '-45% 0px -54% 0px' });
-        document.querySelectorAll('#kad, #ciri, #harga').forEach((section) => watcher.observe(section));
+        document.querySelectorAll('#card, #features, #pricing').forEach((section) => watcher.observe(section));
     },
     toggle(name) {
         clearTimeout(this.timer);
@@ -546,12 +546,12 @@ export const shop = () => ({
     init() {
         const query = new URLSearchParams(location.search);
         const known = (ref, value) => [...this.$refs[ref].querySelectorAll('[value]')].some((option) => option.value === value) ? value : '';
-        this.theme = known('themes', query.get('tema') ?? '');
-        this.event = known('events', query.get('majlis') ?? '');
-        this.find = query.get('cari') ?? '';
-        // Pakej yang dipilih di laman utama. Butang pada senarai harga membuka katalog dengan ?pakej=.
-        if (query.get('pakej')) {
-            basket.plan = query.get('pakej');
+        this.theme = known('themes', query.get('theme') ?? '');
+        this.event = known('events', query.get('event') ?? '');
+        this.find = query.get('find') ?? '';
+        // Pakej yang dipilih di laman utama. Butang pada senarai harga membuka katalog dengan ?package=.
+        if (query.get('package')) {
+            basket.plan = query.get('package');
             this.camera = true;
         }
         this.tiles = [...this.$refs.grid.children];
@@ -573,7 +573,7 @@ export const shop = () => ({
             if (face) this.write(tile, face);
             return ! tile.hidden;
         }).length;
-        const query = new URLSearchParams(Object.entries({ cari: this.find.trim(), tema: this.theme, majlis: this.event }).filter(([, value]) => value)).toString();
+        const query = new URLSearchParams(Object.entries({ find: this.find.trim(), theme: this.theme, event: this.event }).filter(([, value]) => value)).toString();
         try { history.replaceState(null, '', location.pathname + (query ? `?${query}` : '')); } catch { /* Tidak dibenarkan dalam sesetengah bingkai. */ }
     },
     /** Bahagian muka depan yang bertukar mengikut majlis yang ditapis, contohnya "Khatam Quran". */

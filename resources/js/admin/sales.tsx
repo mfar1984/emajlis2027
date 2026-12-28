@@ -98,7 +98,7 @@ export function OrderList({ orders, empty, brief }: { orders: OrderRow[]; empty:
                 <span>{t('common.status')}</span>
             </div>
             {orders.map((order) => (
-                <Link key={order.id} className="list-row" href={`/admin/orders/${order.id}`}>
+                <Link key={order.id} className="list-row" href={`/orders/${order.id}`}>
                     <span className="main"><span>{order.number}</span></span>
                     {brief !== 'own' && <span>{order.customer}</span>}
                     {!brief && <span className="quiet">{order.event}</span>}

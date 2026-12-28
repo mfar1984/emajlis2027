@@ -7,7 +7,7 @@ export default function Error({ title, about, home }: { title: string; about: st
             <Head title={title} />
             <h1>{title}</h1>
             <p>{about}</p>
-            <a className="button primary" style={{ marginTop: 14 }} href="/admin">
+            <a className="button primary" style={{ marginTop: 14 }} href="/">
                 {home}
             </a>
         </main>

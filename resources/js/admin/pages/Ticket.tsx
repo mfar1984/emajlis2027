@@ -27,7 +27,7 @@ function Reply({ ticket, mail, language }: Pick<Props, 'ticket' | 'mail' | 'lang
             className="box divided fields"
             onSubmit={(event) => {
                 event.preventDefault();
-                post(`/admin/tickets/${ticket.id}/reply`, { preserveScroll: true, onSuccess: () => reset() });
+                post(`/tickets/${ticket.id}/reply`, { preserveScroll: true, onSuccess: () => reset() });
             }}
         >
             <TextArea label={t('tickets.reply')} rows={5} value={data.body} error={errors.body} onChange={(value) => setData('body', value)} />
@@ -50,7 +50,7 @@ export default function Ticket({ ticket, messages, customer, others, mail, langu
         <Page
             title={ticket.subject}
             about={`${ticket.number}, ${t(`tickets.kinds.${ticket.kind}`)}. ${t(ticket.staff ? 'tickets.recorded' : 'tickets.sent', { time: when(ticket.created), name: ticket.staff ?? '' })}`}
-            back={{ href: `/admin/tickets?tab=${ticket.kind === 'corporate' ? 'corporate' : ticket.status}`, label: t('modules.tickets.name') }}
+            back={{ href: `/tickets?tab=${ticket.kind === 'corporate' ? 'corporate' : ticket.status}`, label: t('modules.tickets.name') }}
             action={<TicketState status={ticket.status} />}
         >
             <div className="duo">
@@ -74,7 +74,7 @@ export default function Ticket({ ticket, messages, customer, others, mail, langu
                     <Card title={t('tickets.who')} icon="user">
                         <div className="lines">
                             {customer && me.may('customers.view') ? (
-                                <Link href={`/admin/customers/${customer.id}`}>
+                                <Link href={`/customers/${customer.id}`}>
                                     <Avatar name={customer.name} />
                                     <span className="words"><b>{customer.name}</b><small>{t('tickets.matched')}</small></span>
                                     <Icon name="go" />
@@ -104,7 +104,7 @@ export default function Ticket({ ticket, messages, customer, others, mail, langu
                     {others.length > 0 && <Card title={t('tickets.others')} icon="tick"><TicketLines tickets={others} /></Card>}
                     <div className="row">
                         {me.may('tickets.edit') && (
-                            <button type="button" className="button" onClick={() => router.post(`/admin/tickets/${ticket.id}/resolve`, {}, { preserveScroll: true })}>
+                            <button type="button" className="button" onClick={() => router.post(`/tickets/${ticket.id}/resolve`, {}, { preserveScroll: true })}>
                                 <Icon name={resolved ? 'undo' : 'check'} />
                                 {t(resolved ? 'tickets.reopen' : 'tickets.resolve')}
                             </button>
@@ -118,7 +118,7 @@ export default function Ticket({ ticket, messages, customer, others, mail, langu
                 <Sheet title={t('tickets.delete')} onClose={() => setDeleting(false)}>
                     <p>{t('tickets.delete_confirm', { number: ticket.number })}</p>
                     <div className="row after">
-                        <button type="button" className="button danger primary" onClick={() => router.delete(`/admin/tickets/${ticket.id}`)}>{t('common.delete')}</button>
+                        <button type="button" className="button danger primary" onClick={() => router.delete(`/tickets/${ticket.id}`)}>{t('common.delete')}</button>
                         <button type="button" className="button" onClick={() => setDeleting(false)}>{t('common.cancel')}</button>
                     </div>
                 </Sheet>

@@ -1,6 +1,6 @@
 # e-majlis
 
-Kamera tetamu dan album majlis. Repositori ini mengandungi laman utama dalam BM, English dan 中文, serta panel admin di `/admin`.
+Kamera tetamu dan album majlis. Repositori ini mengandungi laman utama dalam English, BM dan 中文, serta panel admin di domainnya sendiri (`portal.`).
 
 Laravel 13 (PHP 8.3 ke atas) dan Vite. Laman utama: Blade, Tailwind CSS 4 dan Alpine.js. Panel admin: React, TypeScript dan Inertia.
 
@@ -19,6 +19,22 @@ php artisan serve
 Selagi kunci CHIP belum diisi, `CHIP_SIMULATE=true` dalam `.env` membuka halaman bayaran ujian, jadi seluruh tempahan boleh dicuba tanpa akaun CHIP. Bayaran itu ditanda ujian, dan halaman ini tidak pernah aktif apabila `APP_ENV=production`.
 
 Ujian: `php artisan test`. Semakan TypeScript: `npm run types`.
+
+Panel admin dibuka di `http://portal.localhost:8000`, dan laman awam di `http://localhost:8000`.
+
+## Domain, pautan dan bahasa
+
+| Alamat | Untuk |
+| :--- | :--- |
+| `www.e-majlis.my` | Laman utama. Tanpa `www` dibawa ke sini |
+| `www.e-majlis.my/login` | Pelanggan |
+| `www.e-majlis.my/k/...` | Tetamu, dalam bahasa kad |
+| `portal.e-majlis.my` | Panel admin (`ADMIN_HOST`, atau `portal.` + domain `APP_URL`) |
+
+- Kedua-dua domain memakai folder `public` yang sama. Laman awam tidak dibuka di domain panel, dan sebaliknya.
+- Semua alamat dalam bahasa Inggeris. Nama laluan dalam kod kekal, contohnya `lroute('log-masuk')` menghasilkan `/login`.
+- Bahasa asal (English) tiada awalan. Bahasa lain memakai `/ms`, `/zh` atau `/en`. Tukar bahasa asal dalam Settings, tab Languages.
+- Dashboard dan e-mel mengikut bahasa yang dipilih oleh setiap pelanggan.
 
 ## Panel admin
 
@@ -83,8 +99,8 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 
 ## cPanel
 
-Tetapkan document root domain kepada folder `public`. `public/build` tidak disimpan dalam Git, jadi jalankan `npm run build` di pelayan atau muat naik folder itu selepas membinanya.
-Tetapkan `APP_URL` kepada alamat sebenar laman, contohnya `https://domain-anda.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
+Tetapkan document root kedua-dua domain kepada folder `public` yang sama. `public/build` tidak disimpan dalam Git, jadi jalankan `npm run build` di pelayan atau muat naik folder itu selepas membinanya.
+Tetapkan `APP_URL` kepada alamat sebenar laman, iaitu `https://www.e-majlis.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
 Selepas mengubah `.env`, jalankan `php artisan optimize`.
 Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, rekod webhook lama dibuang dan fail album yang tertinggal dibersihkan:
 

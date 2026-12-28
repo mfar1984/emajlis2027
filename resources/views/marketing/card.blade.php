@@ -12,7 +12,7 @@
         <div class="kad-motif" aria-hidden="true"></div>
         <div class="petals" data-shape="petal" data-hidup aria-hidden="true">@for ($i = 0; $i < 12; $i++)<i style="--n:{{ $i }};left:{{ ($i * 37 + 5) % 100 }}%"></i>@endfor</div>
         <div class="wrap">
-            <nav class="crumbs" aria-label="{{ __('shop.crumbs') }}"><a href="{{ lroute('kad-digital') }}">{{ __('nav.card') }}</a><span aria-hidden="true">/</span><a href="{{ lroute('kad-digital') }}?tema={{ $card['theme'] }}">{{ $catalog->themes()[$card['theme']] }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $name }}</span></nav>
+            <nav class="crumbs" aria-label="{{ __('shop.crumbs') }}"><a href="{{ lroute('kad-digital') }}">{{ __('nav.card') }}</a><span aria-hidden="true">/</span><a href="{{ lroute('kad-digital') }}?theme={{ $card['theme'] }}">{{ $catalog->themes()[$card['theme']] }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $name }}</span></nav>
             <div class="card-grid">
                 <x-marketing.kad-phone :samples="$samples" :card="$card" :qr="$qr" />
                 <div class="max-w-[36rem]">

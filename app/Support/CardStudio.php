@@ -58,7 +58,7 @@ class CardStudio
      */
     public function create(array $values, string $from, ?UploadedFile $cover): string
     {
-        $base = Str::slug($values['names']['ms']) ?: 'kad';
+        $base = Str::slug($values['names']['en']) ?: 'card';
         $slug = $base;
 
         // 'create' dan 'themes' ialah alamat dalam panel admin.
@@ -127,7 +127,7 @@ class CardStudio
         $all = $this->catalog->themeNames();
 
         if ($key === null) {
-            $base = Str::slug($names['ms']) ?: 'tema';
+            $base = Str::slug($names['en']) ?: 'theme';
             $key = $base;
 
             for ($n = 2; isset($all[$key]); $n++) {

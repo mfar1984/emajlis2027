@@ -30,7 +30,7 @@ function PlanSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
                 className="fields"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    put(`/admin/packages/${plan.key}`, { preserveScroll: true, onSuccess: onClose });
+                    put(`/packages/${plan.key}`, { preserveScroll: true, onSuccess: onClose });
                 }}
             >
                 <Field label={t('packages.price')} type="number" min={1} required value={data.price ?? ''} error={errors.price} onChange={(event) => setData('price', whole(event.target.value))} />
@@ -57,7 +57,7 @@ function AddonSheet({ addon, onClose }: { addon: Addon; onClose: () => void }) {
                 className="fields"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    put(`/admin/packages/addons/${addon.key}`, { preserveScroll: true, onSuccess: onClose });
+                    put(`/packages/addons/${addon.key}`, { preserveScroll: true, onSuccess: onClose });
                 }}
             >
                 <Field label={t('packages.price')} type="number" min={1} value={data.price ?? ''} error={errors.price} onChange={(event) => setData('price', whole(event.target.value))} />
@@ -78,7 +78,7 @@ function Filters({ tones, photo, locked }: { tones: Tone[]; photo: string; locke
         <form
             onSubmit={(event) => {
                 event.preventDefault();
-                put('/admin/packages/filters', { preserveScroll: true });
+                put('/packages/filters', { preserveScroll: true });
             }}
         >
             <Card title={t('packages.tones')} icon="cam" footer={<span>{t('packages.tones_about')}</span>}>
@@ -114,7 +114,7 @@ export default function Packages({ tab, plans, addons, tones, photo }: Props) {
         <Page
             title={t('modules.packages.name')}
             about={t('modules.packages.about')}
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`packages.tabs.${key}`), href: `/admin/packages?tab=${key}` }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`packages.tabs.${key}`), href: `/packages?tab=${key}` }))} />}
         >
             {tab === 'packages' && (
                 <div className="plans">

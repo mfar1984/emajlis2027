@@ -23,7 +23,7 @@ class OrderController extends Controller
         $order = $this->find($token);
 
         // Pelanggan kadang-kadang kembali sebelum webhook CHIP tiba.
-        if ($request->boolean('kembali') && $order->status === Order::PENDING && $payment = $this->open($order)) {
+        if ($request->boolean('back') && $order->status === Order::PENDING && $payment = $this->open($order)) {
             try {
                 $this->sales->check($payment);
                 $order->refresh();

@@ -12,7 +12,7 @@ export default function Invitation({ token, staff }: Props) {
     if (!staff) {
         return (
             <Gate title={t('invitation.expired')} about={t('invitation.expired_about')}>
-                <Link className="button primary" href="/admin/login">
+                <Link className="button primary" href="/login">
                     {t('invitation.to_login')}
                 </Link>
             </Gate>
@@ -25,7 +25,7 @@ export default function Invitation({ token, staff }: Props) {
                 className="fields"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post(`/admin/invitation/${token}`);
+                    post(`/invitation/${token}`);
                 }}
             >
                 <input type="email" className="sr" autoComplete="username" tabIndex={-1} aria-hidden="true" readOnly value={staff.email} />

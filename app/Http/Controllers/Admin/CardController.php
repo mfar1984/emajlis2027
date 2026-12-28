@@ -46,7 +46,7 @@ class CardController extends Controller
                 'group' => __("events.$event"),
                 'image' => asset('images/kecil-'.config("site.events.$event.main").'.webp'),
                 'cards' => $published->filter(fn (array $card) => in_array($event, $card['events'], true))->count(),
-                'url' => lroute('kad-digital', ['majlis' => $occasion], 'ms'),
+                'url' => lroute('kad-digital', ['event' => $occasion]),
             ])->values() : [],
             'locales' => $this->locales(),
         ]);
@@ -170,7 +170,7 @@ class CardController extends Controller
                 'animated' => $card['motion'] !== null,
                 'removable' => $this->catalog->shipped($slug) === null && ! $card['active'],
                 // Pautan bertanda tangan, supaya draf boleh dilihat tanpa membukanya kepada umum.
-                'preview' => URL::temporarySignedRoute('ms.kad-digital.kad', now()->addHours(2), ['card' => $slug]),
+                'preview' => URL::temporarySignedRoute('main.kad-digital.kad', now()->addHours(2), ['card' => $slug]),
             ] : null,
             'from' => $from,
             'values' => $values,

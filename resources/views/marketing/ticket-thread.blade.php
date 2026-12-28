@@ -17,7 +17,7 @@
                     </article>
                 @endforeach
             </div>
-            <div id="akhir" class="order-box mt-6">
+            <div id="latest" class="order-box mt-6">
                 @if ($sent)
                     <p class="mb-4 font-semibold" role="status">{{ __('ticket.sent.reply') }}</p>
                 @elseif ($ticket->status === Ticket::RESOLVED)

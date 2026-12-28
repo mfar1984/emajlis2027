@@ -22,7 +22,7 @@ use App\Http\Controllers\Admin\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 /*
- | Panel admin di /admin. Setiap laluan menyemak kebenaran di pelayan;
+ | Panel admin, di domainnya sendiri (admin.host). Setiap laluan menyemak kebenaran di pelayan;
  | menu yang disembunyikan dalam sidebar hanya untuk kekemasan.
  */
 Route::middleware('guest:staff')->group(function () {
@@ -190,3 +190,6 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
 
     Route::get('/{module}', ModuleController::class)->name('module');
 });
+
+// Laman awam tidak dibuka di domain panel, jadi alamat lain berhenti di sini.
+Route::any('/{any}', fn () => abort(404))->where('any', '.*')->name('missing');

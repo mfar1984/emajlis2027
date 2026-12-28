@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { inShell, Page } from '../layout';
 import { useText } from '../lib';
@@ -6,6 +6,7 @@ import { CustomerFields, EventFields, Finder, PersonLine } from '../people';
 import type { EventType, NewCustomer, NewEvent, OwnEvent, Person } from '../people';
 import { moodIcon, money } from '../sales';
 import { Card, Chip, Field, Icon, TextArea } from '../ui';
+import type { Shared } from '../types';
 
 type Design = { slug: string; name: string; code: string; price: number; thumb: string | null };
 type Plan = { key: string; price: number; days: number; events: number };
@@ -18,11 +19,12 @@ type Form = {
 
 export default function OrderForm({ customer, event, types, cards, plans, addons, locales }: Props) {
     const { t, format } = useText();
+    const { site } = usePage<Shared>().props;
     const [person, setPerson] = useState(customer);
     const [filter, setFilter] = useState('');
     const { data, setData, post, processing, errors: raw } = useForm<Form>({
         customer_id: customer?.id ?? null,
-        customer: { name: '', email: '', phone: '', locale: 'ms' },
+        customer: { name: '', email: '', phone: '', locale: site.locale },
         event_id: event?.id ?? null,
         event: { name: '', type: types[0].key, date: '', time: '11:00', venue: '' },
         card: event?.card ?? null,
@@ -49,12 +51,12 @@ export default function OrderForm({ customer, event, types, cards, plans, addons
     };
 
     return (
-        <Page title={t('orders.add')} about={t('orders.add_about')} back={{ href: '/admin/orders', label: t('modules.orders.name') }}>
+        <Page title={t('orders.add')} about={t('orders.add_about')} back={{ href: '/orders', label: t('modules.orders.name') }}>
             <form
                 style={{ display: 'contents' }}
                 onSubmit={(submit) => {
                     submit.preventDefault();
-                    post('/admin/orders', { preserveScroll: true });
+                    post('/orders', { preserveScroll: true });
                 }}
             >
                 <div className="duo">
@@ -65,7 +67,7 @@ export default function OrderForm({ customer, event, types, cards, plans, addons
                                     <PersonLine person={person} onChange={() => pick(null)} />
                                 ) : (
                                     <>
-                                        <Finder url="/admin/orders/customers" onPick={pick} />
+                                        <Finder url="/orders/customers" onPick={pick} />
                                         <p className="note">{t('orders.or_new')}</p>
                                         <CustomerFields data={data.customer} locales={locales} errors={errors} prefix="customer." onChange={(value) => setData('customer', value)} />
                                     </>
@@ -173,7 +175,7 @@ export default function OrderForm({ customer, event, types, cards, plans, addons
                 </div>
 
                 <div className="savebar">
-                    <Link className="button" href="/admin/orders">{t('common.cancel')}</Link>
+                    <Link className="button" href="/orders">{t('common.cancel')}</Link>
                     <button className="button primary" disabled={processing || lines.length === 0}>{t('orders.create')}</button>
                 </div>
             </form>

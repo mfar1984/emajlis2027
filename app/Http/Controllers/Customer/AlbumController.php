@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class AlbumController extends Controller
 {
-    private const TABS = ['gambar', 'kegemaran', 'ucapan', 'tersorok'];
+    private const TABS = ['photos', 'starred', 'greetings', 'hidden'];
 
     public function index(Request $request, Event $event): View
     {
@@ -31,23 +31,23 @@ class AlbumController extends Controller
             return view('customer.album-locked', ['event' => $event]);
         }
 
-        $tab = in_array($request->query('papar'), self::TABS, true) ? $request->query('papar') : self::TABS[0];
+        $tab = in_array($request->query('show'), self::TABS, true) ? $request->query('show') : self::TABS[0];
         $counts = $event->media()->toBase()->selectRaw("count(case when kind <> 'voice' and hidden_at is null then 1 end) as gambar, count(case when starred_at is not null then 1 end) as kegemaran, count(case when kind = 'voice' then 1 end) as suara, count(case when hidden_at is not null then 1 end) as tersorok, coalesce(sum(size), 0) as saiz")->first();
         $wishes = $event->rsvps()->whereNotNull('wish');
 
         return view('customer.album', [
             'event' => $event,
             'tab' => $tab,
-            'counts' => ['gambar' => (int) $counts->gambar, 'kegemaran' => (int) $counts->kegemaran, 'ucapan' => $counts->suara + (clone $wishes)->count(), 'tersorok' => (int) $counts->tersorok],
+            'counts' => ['photos' => (int) $counts->gambar, 'starred' => (int) $counts->kegemaran, 'greetings' => $counts->suara + (clone $wishes)->count(), 'hidden' => (int) $counts->tersorok],
             'size' => $counts->saiz / 1_048_576,
             'any' => $event->media()->exists(),
-            'shots' => $tab === 'ucapan' ? null : $event->media()->when(true, fn ($media) => match ($tab) {
-                'kegemaran' => $media->whereNotNull('starred_at'),
-                'tersorok' => $media->whereNotNull('hidden_at'),
+            'shots' => $tab === 'greetings' ? null : $event->media()->when(true, fn ($media) => match ($tab) {
+                'starred' => $media->whereNotNull('starred_at'),
+                'hidden' => $media->whereNotNull('hidden_at'),
                 default => $media->where('kind', '<>', 'voice')->whereNull('hidden_at'),
-            })->orderByDesc('id')->paginate(72, pageName: 'halaman')->withQueryString(),
-            'voices' => $tab === 'ucapan' ? $event->media()->where('kind', 'voice')->orderByDesc('id')->paginate(40, pageName: 'suara')->withQueryString() : collect(),
-            'wishes' => $tab === 'ucapan' ? $wishes->latest('answered_at')->latest('id')->paginate(40, ['name', 'wish'], 'helaian')->withQueryString() : collect(),
+            })->orderByDesc('id')->paginate(72, pageName: 'page')->withQueryString(),
+            'voices' => $tab === 'greetings' ? $event->media()->where('kind', 'voice')->orderByDesc('id')->paginate(40, pageName: 'voices')->withQueryString() : collect(),
+            'wishes' => $tab === 'greetings' ? $wishes->latest('answered_at')->latest('id')->paginate(40, ['name', 'wish'], 'wishes_page')->withQueryString() : collect(),
         ]);
     }
 
@@ -75,10 +75,10 @@ class AlbumController extends Controller
     public function file(Request $request, Event $event, Media $media): HttpResponse
     {
         return Album::response($media, match (true) {
-            $request->boolean('kecil') => 'thumb',
-            $request->boolean('asal') => 'untoned',
+            $request->boolean('small') => 'thumb',
+            $request->boolean('plain') => 'untoned',
             default => 'path',
-        }, $request->boolean('muat'));
+        }, $request->boolean('download'));
     }
 
     public function mark(Request $request, Event $event, Media $media): JsonResponse
@@ -105,9 +105,9 @@ class AlbumController extends Controller
     {
         abort_unless((bool) $event->plan, 404);
 
-        return Album::zip($event, match ($request->query('isi')) {
-            'asal' => 'original',
-            'kegemaran' => 'starred',
+        return Album::zip($event, match ($request->query('only')) {
+            'plain' => 'original',
+            'starred' => 'starred',
             default => 'all',
         });
     }
@@ -124,7 +124,7 @@ class AlbumController extends Controller
             'event' => $event,
             'tables' => $tables,
             'cards' => $tables->isEmpty()
-                ? array_fill(0, max(4, min(200, $request->integer('salinan', 4))), ['label' => null, 'tag' => null, 'qr' => 0])
+                ? array_fill(0, max(4, min(200, $request->integer('copies', 4))), ['label' => null, 'tag' => null, 'qr' => 0])
                 : $tables->map(fn (array $table, int $at) => ['label' => $table['label'], 'tag' => $table['tag'] ?? null, 'qr' => $at])->all(),
             'codes' => $tables->isEmpty() ? [QrSvg::make($event->cameraUrl())] : $tables->map(fn (array $table) => QrSvg::make($event->cameraUrl($table['id'])))->all(),
         ]);

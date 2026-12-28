@@ -43,7 +43,7 @@ export default function Logs({ tab, staffId, staff, logs, total, from, to, previ
     const { actor, sentence } = useLogText();
     const me = useMe();
     const query = new URLSearchParams({ tab, ...(staffId ? { staff: String(staffId) } : {}) });
-    const tabUrl = (key: string) => `/admin/logs?${new URLSearchParams({ tab: key, ...(staffId ? { staff: String(staffId) } : {}) })}`;
+    const tabUrl = (key: string) => `/logs?${new URLSearchParams({ tab: key, ...(staffId ? { staff: String(staffId) } : {}) })}`;
 
     return (
         <Page
@@ -51,7 +51,7 @@ export default function Logs({ tab, staffId, staff, logs, total, from, to, previ
             about={t('modules.logs.about')}
             action={
                 me.may('special.export') && (
-                    <a className="button" href={`/admin/logs/export?${query}`} download>
+                    <a className="button" href={`/logs/export?${query}`} download>
                         <Icon name="down" />
                         {t('logs.export')}
                     </a>
@@ -64,7 +64,7 @@ export default function Logs({ tab, staffId, staff, logs, total, from, to, previ
                 footer={<Pager page={{ total, from, to, previous, next }} />}
             >
                 <div className="tools">
-                    <select aria-label={t('logs.filter_staff')} value={staffId ?? ''} onChange={(event) => router.get('/admin/logs', { tab, ...(event.target.value ? { staff: event.target.value } : {}) }, { preserveState: true })}>
+                    <select aria-label={t('logs.filter_staff')} value={staffId ?? ''} onChange={(event) => router.get('/logs', { tab, ...(event.target.value ? { staff: event.target.value } : {}) }, { preserveState: true })}>
                         <option value="">{t('logs.all_staff')}</option>
                         {staff.map((person) => (
                             <option key={person.id} value={person.id}>{person.name}</option>

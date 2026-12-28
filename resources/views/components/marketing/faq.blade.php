@@ -1,4 +1,4 @@
-<section id="soalan" class="tint relative isolate overflow-clip py-20 lg:py-28">
+<section id="faq" class="tint relative isolate overflow-clip py-20 lg:py-28">
     <x-marketing.backdrop motif="bunga" class="backdrop-side" />
     <div class="wrap grid gap-x-[7vw] gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
     <h2 data-rise class="t-2 self-start lg:sticky lg:top-28">{{ __('faq.title') }}</h2>

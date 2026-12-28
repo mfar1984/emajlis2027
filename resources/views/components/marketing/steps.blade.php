@@ -1,5 +1,5 @@
 @props(['qr'])
-<section id="cara" x-data="thread" class="tint relative isolate overflow-hidden pt-20 pb-36 lg:pt-28 lg:pb-52">
+<section id="how" x-data="thread" class="tint relative isolate overflow-hidden pt-20 pb-36 lg:pt-28 lg:pb-52">
     <x-marketing.backdrop motif="songket" />
     <svg class="thread" x-ref="svg" aria-hidden="true"><path x-ref="shade"/><path x-ref="line"/><path x-ref="glint"/></svg>
     <div class="wrap relative">

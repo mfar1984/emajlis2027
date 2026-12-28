@@ -18,13 +18,13 @@ export default function HallForm({ id, values, floor }: Props) {
     const problem = Object.entries(errors).find(([field]) => field.startsWith('items'))?.[1];
 
     return (
-        <Page title={id ? values.name : t('halls.add')} about={id ? undefined : t('halls.add_about')} back={{ href: '/admin/halls', label: t('modules.halls.name') }}>
+        <Page title={id ? values.name : t('halls.add')} about={id ? undefined : t('halls.add_about')} back={{ href: '/halls', label: t('modules.halls.name') }}>
             <form
                 style={{ display: 'contents' }}
                 onSubmit={(event) => {
                     event.preventDefault();
-                    if (id) put(`/admin/halls/${id}`, { preserveScroll: true });
-                    else post('/admin/halls');
+                    if (id) put(`/halls/${id}`, { preserveScroll: true });
+                    else post('/halls');
                 }}
             >
                 <FloorEditor items={data.items} defaults={floor} need={need} onNeed={setNeed} locked={locked} error={problem} onChange={(items) => setData('items', items)}>
@@ -44,7 +44,7 @@ export default function HallForm({ id, values, floor }: Props) {
                                 {t('common.delete')}
                             </button>
                         )}
-                        <Link className="button" href="/admin/halls">{t('common.cancel')}</Link>
+                        <Link className="button" href="/halls">{t('common.cancel')}</Link>
                         <button className="button primary" disabled={processing}>{t('common.save')}</button>
                     </div>
                 )}
@@ -54,7 +54,7 @@ export default function HallForm({ id, values, floor }: Props) {
                 <Sheet title={t('common.delete')} onClose={() => setDeleting(false)}>
                     <p>{t('halls.delete_confirm', { name: values.name })}</p>
                     <div className="row after">
-                        <button type="button" className="button danger primary" onClick={() => router.delete(`/admin/halls/${id}`)}>{t('common.delete')}</button>
+                        <button type="button" className="button danger primary" onClick={() => router.delete(`/halls/${id}`)}>{t('common.delete')}</button>
                         <button type="button" className="button" onClick={() => setDeleting(false)}>{t('common.cancel')}</button>
                     </div>
                 </Sheet>

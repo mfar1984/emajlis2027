@@ -40,7 +40,7 @@ function ServiceForm({ service, values, hasSecret, locked }: { service: Service;
             className="fields columns-2"
             onSubmit={(event) => {
                 event.preventDefault();
-                put(`/admin/integrations/${service}`, { preserveScroll: true, preserveState: 'errors' });
+                put(`/integrations/${service}`, { preserveScroll: true, preserveState: 'errors' });
             }}
         >
             {fields.map((field) => (
@@ -85,7 +85,7 @@ function Webhook({ webhook, ready, locked }: { webhook: NonNullable<Props['webho
                 {ready && !locked && (
                     <>
                         <div className="row" style={{ marginTop: 16 }}>
-                            <button type="button" className={`button ${webhook.connected ? '' : 'primary'}`} disabled={busy} onClick={() => router.post('/admin/transactions/webhook', {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>
+                            <button type="button" className={`button ${webhook.connected ? '' : 'primary'}`} disabled={busy} onClick={() => router.post('/transactions/webhook', {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>
                                 <Icon name="plug" />
                                 {t(webhook.connected ? 'transactions.reconnect' : 'transactions.connect')}
                             </button>
@@ -96,7 +96,7 @@ function Webhook({ webhook, ready, locked }: { webhook: NonNullable<Props['webho
                                 style={{ marginTop: 12 }}
                                 onSubmit={(event) => {
                                     event.preventDefault();
-                                    form.put('/admin/integrations/chip/webhook', { preserveScroll: true, onSuccess: () => form.reset() });
+                                    form.put('/integrations/chip/webhook', { preserveScroll: true, onSuccess: () => form.reset() });
                                 }}
                             >
                                 <p className="note" style={{ margin: '0 0 14px' }}>{t('integrations.webhook.by_hand_about')}</p>
@@ -130,7 +130,7 @@ export default function Integrations({ tab, values, hasSecret, status, states, w
             tabs={
                 <Tabs
                     current={tab}
-                    items={TABS.map((key) => ({ key, label: t(`integrations.tabs.${key}`), href: `/admin/integrations?tab=${key}`, mark: <span className={`dot ${states[key]}`} role="img" aria-label={t(`integrations.states.${states[key]}`)} /> }))}
+                    items={TABS.map((key) => ({ key, label: t(`integrations.tabs.${key}`), href: `/integrations?tab=${key}`, mark: <span className={`dot ${states[key]}`} role="img" aria-label={t(`integrations.states.${states[key]}`)} /> }))}
                 />
             }
         >
@@ -164,7 +164,7 @@ export default function Integrations({ tab, values, hasSecret, status, states, w
                                     type="button"
                                     className="button"
                                     disabled={testing}
-                                    onClick={() => router.post(`/admin/integrations/${tab}/test`, {}, { preserveScroll: true, onStart: () => setTesting(true), onFinish: () => setTesting(false) })}
+                                    onClick={() => router.post(`/integrations/${tab}/test`, {}, { preserveScroll: true, onStart: () => setTesting(true), onFinish: () => setTesting(false) })}
                                 >
                                     <Icon name="plug" />
                                     {t(testing ? 'integrations.testing' : 'integrations.test_now')}
@@ -183,7 +183,7 @@ export default function Integrations({ tab, values, hasSecret, status, states, w
                 <Sheet title={t('integrations.disconnect')} onClose={() => setLeaving(false)}>
                     <p>{t('integrations.disconnect_confirm', { name })}</p>
                     <div className="row after">
-                        <button type="button" className="button danger primary" onClick={() => router.delete(`/admin/integrations/${tab}`, { preserveScroll: true, preserveState: false })}>
+                        <button type="button" className="button danger primary" onClick={() => router.delete(`/integrations/${tab}`, { preserveScroll: true, preserveState: false })}>
                             {t('integrations.disconnect')}
                         </button>
                         <button type="button" className="button" onClick={() => setLeaving(false)}>

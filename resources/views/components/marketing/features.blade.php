@@ -1,5 +1,5 @@
 @props(['qr'])
-<section id="ciri" class="relative isolate overflow-hidden py-20 lg:py-28">
+<section id="features" class="relative isolate overflow-hidden py-20 lg:py-28">
     <x-marketing.backdrop motif="gerbang" :petals="10" />
     <div class="wrap">
         <h2 data-rise class="t-2 max-w-[15em]">{{ __('features.title') }}</h2>
@@ -44,7 +44,7 @@
                 </div>
             </article>
 
-            <article id="salam-kaut" data-rise class="tile lift bg-white md:col-span-6 lg:col-span-6" x-data="copy('000012345678')">
+            <article id="gift" data-rise class="tile lift bg-white md:col-span-6 lg:col-span-6" x-data="copy('000012345678')">
                 <x-marketing.tile-text name="kaut" class="text-muted" />
                 <div class="mt-auto flex flex-wrap items-end gap-5 p-7">
                     <div class="w-28 shrink-0 rounded-xl bg-white p-3 shadow-2"><x-marketing.qr :qr="$qr" /></div>

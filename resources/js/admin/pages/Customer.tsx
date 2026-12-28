@@ -26,13 +26,13 @@ export default function Customer({ customer, events, orders, tickets, locales, d
     const { data, setData, put, processing, errors } = useForm({ name: customer.name, email: customer.email ?? '', phone: phoneText(customer.phone), locale: customer.locale, note: customer.note ?? '' });
     const { flash } = usePage();
     const [closedLink, setClosedLink] = useState<string>();
-    const block = () => router.post(`/admin/customers/${customer.id}/block`, {}, { preserveScroll: true, onSuccess: () => setAsking(null) });
+    const block = () => router.post(`/customers/${customer.id}/block`, {}, { preserveScroll: true, onSuccess: () => setAsking(null) });
 
     return (
         <Page
             title={customer.name}
             about={t('customers.since', { date: format(customer.joined, { day: 'numeric', month: 'long', year: 'numeric' }), spent: money(customer.spent) })}
-            back={{ href: '/admin/customers', label: t('modules.customers.name') }}
+            back={{ href: '/customers', label: t('modules.customers.name') }}
             action={<State kind={customer.blocked ? 'bad' : 'ok'}>{t(customer.blocked ? 'customers.blocked' : 'customers.active')}</State>}
         >
             <div className="duo">
@@ -41,11 +41,11 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                         <Card
                             title={t('modules.events.name')}
                             icon="ring"
-                            aside={me.may('events.add') && !customer.blocked && <Link className="button" href={`/admin/events/create?customer=${customer.id}`}><Icon name="plus" />{t('events.add')}</Link>}
+                            aside={me.may('events.add') && !customer.blocked && <Link className="button" href={`/events/create?customer=${customer.id}`}><Icon name="plus" />{t('events.add')}</Link>}
                         >
                             <div className="lines">
                                 {events.map((event) => (
-                                    <Link key={event.id} href={`/admin/events/${event.id}`}>
+                                    <Link key={event.id} href={`/events/${event.id}`}>
                                         {event.thumb ? <img className="thumb" src={event.thumb} alt="" /> : <Chip icon={moodIcon(event.mood)} />}
                                         <span className="words"><b>{event.name}</b><small>{[event.type, event.at ? format(event.at, { day: 'numeric', month: 'long', year: 'numeric' }) : t('orders.no_date')].join(', ')}</small></span>
                                         <EventState event={event} />
@@ -59,7 +59,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                         <Card
                             title={t('modules.orders.name')}
                             icon="cart"
-                            aside={me.may('orders.add') && !customer.blocked && <Link className="button" href={`/admin/orders/create?customer=${customer.id}`}><Icon name="plus" />{t('orders.add')}</Link>}
+                            aside={me.may('orders.add') && !customer.blocked && <Link className="button" href={`/orders/create?customer=${customer.id}`}><Icon name="plus" />{t('orders.add')}</Link>}
                         >
                             <OrderList brief="own" orders={orders} empty={t('orders.none')} />
                         </Card>
@@ -72,7 +72,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                             className="box fields narrow"
                             onSubmit={(event) => {
                                 event.preventDefault();
-                                put(`/admin/customers/${customer.id}`, { preserveScroll: true, preserveState: 'errors' });
+                                put(`/customers/${customer.id}`, { preserveScroll: true, preserveState: 'errors' });
                             }}
                         >
                             <CustomerFields data={data} locales={locales} errors={errors} disabled={locked} onChange={(values) => setData((current) => ({ ...current, ...values }))} />
@@ -82,7 +82,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                     </Card>
                     <div className="row">
                         {customer.phone && <a className="button" href={`https://wa.me/${customer.phone}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>}
-                        {!locked && customer.email && <button type="button" className="button" onClick={() => router.post(`/admin/customers/${customer.id}/link`, {}, { preserveScroll: true })}><Icon name="link" />{t('customers.link')}</button>}
+                        {!locked && customer.email && <button type="button" className="button" onClick={() => router.post(`/customers/${customer.id}/link`, {}, { preserveScroll: true })}><Icon name="link" />{t('customers.link')}</button>}
                         {!locked && (customer.blocked ? (
                             <button type="button" className="button" onClick={block}><Icon name="check" />{t('customers.unblock')}</button>
                         ) : (
@@ -99,7 +99,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                 <Sheet title={t(asking === 'block' ? 'customers.block' : 'common.delete')} onClose={() => setAsking(null)}>
                     <p>{t(`customers.${asking}_confirm`, { name: customer.name })}</p>
                     <div className="row after">
-                        <button type="button" className="button danger primary" onClick={() => (asking === 'block' ? block() : router.delete(`/admin/customers/${customer.id}`))}>{t(asking === 'block' ? 'customers.block' : 'common.delete')}</button>
+                        <button type="button" className="button danger primary" onClick={() => (asking === 'block' ? block() : router.delete(`/customers/${customer.id}`))}>{t(asking === 'block' ? 'customers.block' : 'common.delete')}</button>
                         <button type="button" className="button" onClick={() => setAsking(null)}>{t('common.cancel')}</button>
                     </div>
                 </Sheet>

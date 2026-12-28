@@ -1,4 +1,4 @@
-<section id="harga" class="relative isolate overflow-hidden py-20 lg:py-28">
+<section id="pricing" class="relative isolate overflow-hidden py-20 lg:py-28">
     <x-marketing.backdrop :petals="14" />
     <div class="wrap">
     <h2 data-rise class="t-2 mx-auto max-w-[14em] text-center">{{ __('pricing.title') }}</h2>
@@ -22,7 +22,7 @@
                         <li class="flex gap-3"><x-marketing.tick @class(['mt-1', '!text-white' => $featured]) />{{ __("pricing.$key.$n", plan_terms($key)) }}</li>
                     @endfor
                 </ul>
-                <a href="{{ lroute($plan['route'], $plan['route'] === 'tempah' ? ['pakej' => $key] : []) }}" @class(['btn mt-auto', 'btn-light' => $featured, 'btn-secondary' => ! $featured])>{{ __("pricing.$key.cta") }}</a>
+                <a href="{{ lroute($plan['route'], $plan['route'] === 'tempah' ? ['package' => $key] : []) }}" @class(['btn mt-auto', 'btn-light' => $featured, 'btn-secondary' => ! $featured])>{{ __("pricing.$key.cta") }}</a>
             </article>
         @endforeach
     </div>

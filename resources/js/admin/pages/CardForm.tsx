@@ -76,7 +76,7 @@ export default function CardForm({ card, from, values, cover, fallback, sample, 
     };
 
     return (
-        <Page title={card ? card.name : t('cards.add')} about={card ? undefined : t('cards.add_about')} back={{ href: '/admin/cards', label: t('modules.cards.name') }}
+        <Page title={card ? card.name : t('cards.add')} about={card ? undefined : t('cards.add_about')} back={{ href: '/cards', label: t('modules.cards.name') }}
             action={card && (
                 <a className="button" href={card.preview} target="_blank" rel="noopener">
                     <Icon name="eye" />
@@ -88,7 +88,7 @@ export default function CardForm({ card, from, values, cover, fallback, sample, 
                 style={{ display: 'contents' }}
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post(card ? `/admin/cards/${card.slug}` : '/admin/cards', { preserveScroll: true, preserveState: 'errors' });
+                    post(card ? `/cards/${card.slug}` : '/cards', { preserveScroll: true, preserveState: 'errors' });
                 }}
             >
                 <div className="duo">
@@ -101,7 +101,7 @@ export default function CardForm({ card, from, values, cover, fallback, sample, 
                                         <Select
                                             label={t('cards.from')}
                                             value={data.from}
-                                            onChange={(slug) => router.get('/admin/cards/create', { from: slug }, {
+                                            onChange={(slug) => router.get('/cards/create', { from: slug }, {
                                                 preserveState: true,
                                                 preserveScroll: true,
                                                 onSuccess: (page) => {
@@ -195,7 +195,7 @@ export default function CardForm({ card, from, values, cover, fallback, sample, 
                                 {t('common.delete')}
                             </button>
                         )}
-                        <Link className="button" href="/admin/cards">{t('common.cancel')}</Link>
+                        <Link className="button" href="/cards">{t('common.cancel')}</Link>
                         <button className="button primary" disabled={processing}>{t('common.save')}</button>
                     </div>
                 )}
@@ -205,7 +205,7 @@ export default function CardForm({ card, from, values, cover, fallback, sample, 
                 <Sheet title={t('common.delete')} onClose={() => setDeleting(false)}>
                     <p>{t('cards.delete_confirm', { name: card.name })}</p>
                     <div className="row after">
-                        <button type="button" className="button danger primary" onClick={() => router.delete(`/admin/cards/${card.slug}`)}>{t('common.delete')}</button>
+                        <button type="button" className="button danger primary" onClick={() => router.delete(`/cards/${card.slug}`)}>{t('common.delete')}</button>
                         <button type="button" className="button" onClick={() => setDeleting(false)}>{t('common.cancel')}</button>
                     </div>
                 </Sheet>

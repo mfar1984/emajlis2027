@@ -17,7 +17,7 @@
                     <div class="nav-cards">
                         <div class="nav-themes">
                             <h2>{{ __('menu.themes') }}</h2>
-                            @foreach ($catalog->themes() as $key => $theme)<a href="{{ $shop }}?tema={{ $key }}">{{ $theme }}</a>@endforeach
+                            @foreach ($catalog->themes() as $key => $theme)<a href="{{ $shop }}?theme={{ $key }}">{{ $theme }}</a>@endforeach
                         </div>
                         <div>
                             <h2>{{ __('menu.picks') }}</h2>
@@ -42,7 +42,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <p>{{ __('menu.new', ['name' => config('site.name')]) }} <a href="{{ $home }}#cara">{{ __('menu.how') }}<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></p>
+                    <p>{{ __('menu.new', ['name' => config('site.name')]) }} <a href="{{ $home }}#how">{{ __('menu.how') }}<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></p>
                 </div>
             </div>
 
@@ -54,14 +54,14 @@
                             <div>
                                 <div class="arch"><img src="{{ asset("images/kecil-{$of['image']}.webp") }}" alt="" loading="lazy" style="object-position:{{ $of['focus'] }}"></div>
                                 <h2>{{ __("occasions.$group") }}</h2>
-                                @foreach (array_keys($of['items']) as $occasion)<a href="{{ $shop }}?majlis={{ $occasion }}">{{ __("occasions.$occasion") }}</a>@endforeach
+                                @foreach (array_keys($of['items']) as $occasion)<a href="{{ $shop }}?event={{ $occasion }}">{{ __("occasions.$occasion") }}</a>@endforeach
                             </div>
                         @endforeach
                     </div>
                 </div>
             </div>
 
-            <a href="{{ $home }}#harga" x-bind:data-on="here === 'harga' ? 'true' : 'false'">{{ __('nav.pricing') }}</a>
+            <a href="{{ $home }}#pricing" x-bind:data-on="here === 'pricing' ? 'true' : 'false'">{{ __('nav.pricing') }}</a>
         </nav>
         <div class="col-start-3 flex items-center gap-1 justify-self-end lg:gap-2">
             <x-marketing.languages />
@@ -81,7 +81,7 @@
                     <div class="nav-picks">@foreach ($picks as $card)<x-marketing.nav-pick :card="$card" />@endforeach</div>
                     <div class="nav-themes">
                         <h2>{{ __('menu.themes') }}</h2>
-                        @foreach ($catalog->themes() as $key => $theme)<a href="{{ $shop }}?tema={{ $key }}">{{ $theme }}</a>@endforeach
+                        @foreach ($catalog->themes() as $key => $theme)<a href="{{ $shop }}?theme={{ $key }}">{{ $theme }}</a>@endforeach
                     </div>
                     <a href="{{ $shop }}" class="btn btn-secondary">{{ __('shop.all', ['count' => $catalog->all()->count()]) }}</a>
                 </div>
@@ -106,13 +106,13 @@
                         <div>
                             <div class="arch"><img src="{{ asset("images/kecil-{$of['image']}.webp") }}" alt="" loading="lazy" style="object-position:{{ $of['focus'] }}"></div>
                             <h2>{{ __("occasions.$group") }}</h2>
-                            @foreach (array_keys($of['items']) as $occasion)<a href="{{ $shop }}?majlis={{ $occasion }}">{{ __("occasions.$occasion") }}</a>@endforeach
+                            @foreach (array_keys($of['items']) as $occasion)<a href="{{ $shop }}?event={{ $occasion }}">{{ __("occasions.$occasion") }}</a>@endforeach
                         </div>
                     @endforeach
                 </div>
             </div>
-            <a href="{{ $home }}#harga">{{ __('nav.pricing') }}</a>
-            <a href="{{ $home }}#cara">{{ __('nav.how') }}</a>
+            <a href="{{ $home }}#pricing">{{ __('nav.pricing') }}</a>
+            <a href="{{ $home }}#how">{{ __('nav.how') }}</a>
             <a href="{{ lroute($door[0]) }}" class="nav-login">{{ __($door[1]) }}</a>
             <a href="{{ lroute('tempah') }}" class="btn btn-primary">{{ __('nav.create') }}</a>
         </nav>

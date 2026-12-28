@@ -33,8 +33,8 @@ function StaffForm({ person, roles, onClose }: { person?: Person; roles: Role[];
             className="fields"
             onSubmit={(event) => {
                 event.preventDefault();
-                if (person) put(`/admin/users/${person.id}`, { preserveScroll: true, onSuccess: onClose });
-                else post('/admin/users', { onSuccess: onClose });
+                if (person) put(`/users/${person.id}`, { preserveScroll: true, onSuccess: onClose });
+                else post('/users', { onSuccess: onClose });
             }}
         >
             <Field label={t('staff.name')} required maxLength={80} autoFocus={!person} value={data.name} error={errors.name} onChange={(event) => setData('name', event.target.value)} />
@@ -59,7 +59,7 @@ function PersonSheet({ person, roles, onClose }: { person: Person; roles: Role[]
     const me = useMe();
     const { errors } = usePage().props;
     const [confirming, setConfirming] = useState<'suspend' | 'delete' | null>(null);
-    const post = (action: string) => router.post(`/admin/users/${person.id}/${action}`, {}, { preserveScroll: true, onSuccess: onClose });
+    const post = (action: string) => router.post(`/users/${person.id}/${action}`, {}, { preserveScroll: true, onSuccess: onClose });
 
     if (confirming) {
         return (
@@ -70,7 +70,7 @@ function PersonSheet({ person, roles, onClose }: { person: Person; roles: Role[]
                     <button
                         type="button"
                         className="button danger primary"
-                        onClick={() => (confirming === 'delete' ? router.delete(`/admin/users/${person.id}`, { preserveScroll: true, onSuccess: onClose }) : post('suspend'))}
+                        onClick={() => (confirming === 'delete' ? router.delete(`/users/${person.id}`, { preserveScroll: true, onSuccess: onClose }) : post('suspend'))}
                     >
                         {t(confirming === 'delete' ? 'common.delete' : 'staff.suspend')}
                     </button>
@@ -147,7 +147,7 @@ export default function Staff({ tab, counts, staff, roles }: Props) {
                     </button>
                 )
             }
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`staff.${key}`), count: counts[key], href: key === 'active' ? '/admin/users' : `/admin/users?tab=${key}` }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`staff.${key}`), count: counts[key], href: key === 'active' ? '/users' : `/users?tab=${key}` }))} />}
         >
             <Card className="fill" footer={<span>{shown.length === 1 ? t('common.record') : t('common.records', { n: shown.length })}</span>}>
                 <div className="tools">
@@ -169,7 +169,7 @@ export default function Staff({ tab, counts, staff, roles }: Props) {
                             style={{ opacity: 1 }}
                             disabled={!person.isMe && !editable(person)}
                             title={person.isMe || person.manageable ? undefined : t('staff.not_yours')}
-                            onClick={() => (person.isMe ? router.visit('/admin/account') : setOpen(person))}
+                            onClick={() => (person.isMe ? router.visit('/account') : setOpen(person))}
                         >
                             <span className="main">
                                 <Avatar name={person.name} />

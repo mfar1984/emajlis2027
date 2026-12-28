@@ -1,4 +1,4 @@
-<section id="suara" class="mood relative isolate overflow-hidden py-24 lg:py-32">
+<section id="voices" class="mood relative isolate overflow-hidden py-24 lg:py-32">
     <x-marketing.backdrop motif="gelombang" />
     <div class="wrap">
         <h2 data-rise class="t-2 mx-auto max-w-[14em] text-center">{{ __('voice.title') }}</h2>

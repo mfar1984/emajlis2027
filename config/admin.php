@@ -11,6 +11,9 @@ $all = ['view', 'add', 'edit', 'delete'];
 
 return [
 
+    // Panel ada domain sendiri. Jika ADMIN_HOST kosong: portal.e-majlis.my bagi www.e-majlis.my, portal.localhost bagi localhost.
+    'host' => env('ADMIN_HOST') ?: 'portal.'.preg_replace('/^www\./', '', (string) parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+
     'locales' => ['en' => 'English', 'ms' => 'Bahasa Melayu'],
 
     'default_locale' => 'en',

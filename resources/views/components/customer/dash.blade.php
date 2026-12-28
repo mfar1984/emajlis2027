@@ -48,10 +48,11 @@
         <div>
             <a class="d-logo" href="{{ lroute('majlis') }}" aria-label="{{ config('site.name') }}, {{ __('majlis.title') }}"><svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 9V6a3 3 0 0 1 3-3h3M19 3h3a3 3 0 0 1 3 3v3M25 19v3a3 3 0 0 1-3 3h-3M9 25H6a3 3 0 0 1-3-3v-3"/><circle cx="14" cy="14" r="4.6" fill="var(--d-acc)" stroke="none"/></svg>{{ config('site.name') }}</a>
             <p class="d-path">@if ($event)<b>{{ $event->name }}</b> @if ($days !== null)<span>{{ $event->isOver() ? __('urus.over') : ($days ? __('urus.days', ['n' => $days]) : __('urus.today')) }}</span>@endif @endif</p>
+            <form method="post" action="{{ lroute('bahasa') }}" class="d-lang">@csrf<select name="locale" aria-label="{{ __('nav.language') }}" onchange="this.form.submit()">@foreach (site_locales() as $code => $locale)<option value="{{ $code }}" lang="{{ $locale['html'] }}" @selected($code === app()->getLocale())>{{ $locale['name'] }}</option>@endforeach</select><noscript><button class="d-btn">{{ __('urus.save') }}</button></noscript></form>
             <a class="d-av" href="{{ lroute('akaun') }}" aria-label="{{ __('urus.account') }}, {{ $me->name }}">{{ Str::upper(Str::substr($me->name, 0, 1)) }}</a>
         </div>
     </header>
-    <main class="d-main" id="kandungan">{{ $slot }}</main>
+    <main class="d-main" id="content">{{ $slot }}</main>
     </div>
     @if ($tabs)<nav class="d-btm" aria-label="{{ __('nav.menu') }}">@foreach ($tabs as $name => $icon)<a href="{{ lroute($name, ['event' => $event]) }}" @if ($name === $tab) aria-current="page" @endif><x-customer.icon :name="$icon" />{{ __("urus.tab.$name") }}</a>@endforeach</nav>@endif
     @if (session('done'))<p class="d-toast" role="status" x-data="{ on: true }" x-init="setTimeout(() => { on = false }, 3000)" x-show="on" x-transition.opacity>{{ session('done') }}</p>@endif

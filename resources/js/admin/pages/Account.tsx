@@ -16,7 +16,7 @@ function Profile() {
                 className="fields box"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    put('/admin/account', { preserveScroll: true });
+                    put('/account', { preserveScroll: true });
                 }}
             >
                 <Field label={t('account.name')} required maxLength={80} autoComplete="name" value={data.name} error={errors.name} onChange={(event) => setData('name', event.target.value)} />
@@ -44,7 +44,7 @@ function Password() {
                 className="fields box"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    put('/admin/account/password', { preserveScroll: true, onSuccess: () => reset() });
+                    put('/account/password', { preserveScroll: true, onSuccess: () => reset() });
                 }}
             >
                 <Field label={t('account.current')} type="password" autoComplete="current-password" required value={data.current_password} error={errors.current_password} onChange={(event) => setData('current_password', event.target.value)} />

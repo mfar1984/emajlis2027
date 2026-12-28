@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { inShell, Page } from '../layout';
@@ -9,6 +9,7 @@ import { TicketState } from '../tickets';
 import type { TicketRow } from '../tickets';
 import { Avatar, Card, Field, Icon, Pager, Search, Select, Sheet, Tabs, TextArea } from '../ui';
 import type { Paged } from '../ui';
+import type { Shared } from '../types';
 
 const TABS = ['new', 'replied', 'resolved', 'corporate'] as const;
 
@@ -16,9 +17,10 @@ type Props = { tab: (typeof TABS)[number]; query: string; counts: Record<(typeof
 
 function NewSheet({ locales, kinds, onClose }: { locales: Record<string, string>; kinds: string[]; onClose: () => void }) {
     const { t } = useText();
+    const { site } = usePage<Shared>().props;
     const me = useMe();
     const [person, setPerson] = useState<Person | null>(null);
-    const { data, setData, post, processing, errors } = useForm({ customer_id: null as number | null, name: '', email: '', phone: '', locale: 'ms', kind: kinds[0], subject: '', body: '' });
+    const { data, setData, post, processing, errors } = useForm({ customer_id: null as number | null, name: '', email: '', phone: '', locale: site.locale, kind: kinds[0], subject: '', body: '' });
     const pick = (next: Person | null) => {
         setPerson(next);
         setData('customer_id', next?.id ?? null);
@@ -31,14 +33,14 @@ function NewSheet({ locales, kinds, onClose }: { locales: Record<string, string>
                 className="fields narrow"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post('/admin/tickets');
+                    post('/tickets');
                 }}
             >
                 {person ? (
                     <PersonLine person={person} onChange={() => pick(null)} />
                 ) : (
                     <>
-                        {me.may('customers.view') && <Finder url="/admin/tickets/customers" onPick={pick} />}
+                        {me.may('customers.view') && <Finder url="/tickets/customers" onPick={pick} />}
                         <CustomerFields data={data} locales={locales} errors={errors} onChange={(value) => setData((form) => ({ ...form, ...value }))} />
                     </>
                 )}
@@ -63,11 +65,11 @@ export default function Tickets({ tab, query, counts, tickets, locales, kinds }:
             title={t('modules.tickets.name')}
             about={t('modules.tickets.about')}
             action={me.may('tickets.add') && <button type="button" className="button primary" onClick={() => setAdding(true)}><Icon name="plus" />{t('tickets.add')}</button>}
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`tickets.tabs.${key}`), count: counts[key], href: `/admin/tickets?${new URLSearchParams({ tab: key, ...(query ? { q: query } : {}) })}` }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`tickets.tabs.${key}`), count: counts[key], href: `/tickets?${new URLSearchParams({ tab: key, ...(query ? { q: query } : {}) })}` }))} />}
         >
             <Card className="fill" footer={<Pager page={tickets} />}>
                 <div className="tools">
-                    <Search key={tab} url="/admin/tickets" tab={tab} query={query} label={t('tickets.search')} />
+                    <Search key={tab} url="/tickets" tab={tab} query={query} label={t('tickets.search')} />
                 </div>
                 <div className="list" style={{ '--columns': '1.5fr 2fr 1fr 130px 60px 112px' } as CSSProperties}>
                     <div className="list-head">
@@ -79,7 +81,7 @@ export default function Tickets({ tab, query, counts, tickets, locales, kinds }:
                         <span>{t('common.status')}</span>
                     </div>
                     {tickets.rows.map((ticket) => (
-                        <Link key={ticket.id} className="list-row" href={`/admin/tickets/${ticket.id}`}>
+                        <Link key={ticket.id} className="list-row" href={`/tickets/${ticket.id}`}>
                             <span className="main"><Avatar name={ticket.name} /><span>{ticket.subject}</span></span>
                             <span className="quiet">{ticket.excerpt}</span>
                             <span className="quiet">{ticket.name}</span>

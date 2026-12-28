@@ -17,18 +17,18 @@ export default function EventForm({ customer, order, types }: Props) {
     transform((values) => ({ ...values, customer_id: person?.id ?? null, order_id: order?.id ?? null }));
 
     return (
-        <Page title={t('events.add')} about={t(order ? 'events.add_covered' : 'events.add_about', { number: order?.number ?? '' })} back={{ href: '/admin/events', label: t('modules.events.name') }}>
+        <Page title={t('events.add')} about={t(order ? 'events.add_covered' : 'events.add_about', { number: order?.number ?? '' })} back={{ href: '/events', label: t('modules.events.name') }}>
             <form
                 style={{ display: 'contents' }}
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post('/admin/events');
+                    post('/events');
                 }}
             >
                 {errors.order_id && <p className="alert"><Icon name="alert" />{errors.order_id}</p>}
                 <Card title={t('orders.customer')} icon="user">
                     <div className="box fields">
-                        {person ? <PersonLine person={person} onChange={order ? undefined : () => setPerson(null)} /> : <Finder url="/admin/events/customers" onPick={setPerson} />}
+                        {person ? <PersonLine person={person} onChange={order ? undefined : () => setPerson(null)} /> : <Finder url="/events/customers" onPick={setPerson} />}
                         {errors.customer_id && <p className="error">{errors.customer_id}</p>}
                     </div>
                 </Card>
@@ -38,7 +38,7 @@ export default function EventForm({ customer, order, types }: Props) {
                     </div>
                 </Card>
                 <div className="savebar">
-                    <Link className="button" href="/admin/events">{t('common.cancel')}</Link>
+                    <Link className="button" href="/events">{t('common.cancel')}</Link>
                     <button className="button primary" disabled={processing || !person}>{t('common.save')}</button>
                 </div>
             </form>

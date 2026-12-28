@@ -16,7 +16,7 @@ export default function Login() {
                 className="fields"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post('/admin/login', { onError: () => reset('password') });
+                    post('/login', { onError: () => reset('password') });
                 }}
             >
                 <Field label={t('login.email')} type="email" autoComplete="username" autoFocus required value={data.email} error={errors.email ?? arrived.email ?? arrived.session} onChange={(event) => setData('email', event.target.value)} />

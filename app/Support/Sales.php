@@ -125,7 +125,7 @@ class Sales
         } catch (Throwable $error) {
             report($error);
 
-            return $order->url().'?ralat=1';
+            return $order->url().'?error=1';
         }
     }
 

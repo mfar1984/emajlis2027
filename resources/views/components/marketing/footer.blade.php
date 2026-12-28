@@ -9,8 +9,8 @@
                 <address class="mt-7 grid gap-1 t-small text-white/75 not-italic"><span>{{ $detail('company') }}</span><span>{{ $detail('ssm') }}</span><span class="whitespace-pre-line">{{ $detail('address') }}</span><span class="mt-3">{{ $detail('email') }}</span><span>{{ $detail('whatsapp') }}</span><span>{{ $detail('hours') }}</span>@foreach (['tiktok' => 'TikTok', 'instagram' => 'Instagram'] as $key => $label)@if ($site[$key])<a href="{{ $site[$key] }}" class="underline">{{ $label }}</a>@endif @endforeach</address>
             </div>
             @foreach ([
-                'product' => ['nav.card' => 'kad-digital', 'menu.features' => '#ciri', 'nav.pricing' => '#harga', 'nav.demo' => '#demo'],
-                'help' => ['nav.how' => '#cara', 'faq.title' => '#soalan', 'footer.lookup' => 'semak-tempahan'],
+                'product' => ['nav.card' => 'kad-digital', 'menu.features' => '#features', 'nav.pricing' => '#pricing', 'nav.demo' => '#demo'],
+                'help' => ['nav.how' => '#how', 'faq.title' => '#faq', 'footer.lookup' => 'semak-tempahan'],
                 'company' => ['nav.corporate' => 'korporat', 'footer.partner' => 'rakan-niaga', 'footer.contact' => 'hubungi'],
                 'legal' => ['footer.terms' => 'terma-syarat', 'footer.privacy' => 'polisi-privasi', 'footer.refund' => 'polisi-bayaran-balik'],
             ] as $group => $links)

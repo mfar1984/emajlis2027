@@ -11,7 +11,7 @@
             <p class="t-lead mt-4 font-semibold lg:mt-6">{{ __('hero.lead') }}</p>
             <p class="t-body mt-2.5 max-w-[33em] text-muted max-lg:hidden">{{ __('hero.body') }}</p>
             <div class="mt-5 flex flex-wrap gap-3 lg:mt-8">
-                <a href="{{ lroute('tempah', ['pakej' => 'basic']) }}" class="btn btn-primary max-sm:w-full">{{ __('hero.cta', ['price' => config('site.plans.basic.price')]) }}</a>
+                <a href="{{ lroute('tempah', ['package' => 'basic']) }}" class="btn btn-primary max-sm:w-full">{{ __('hero.cta', ['price' => config('site.plans.basic.price')]) }}</a>
                 <a href="#demo" class="btn btn-secondary max-sm:hidden">{{ __('hero.try') }}</a>
             </div>
         </div>

@@ -10,7 +10,7 @@ const TABS = ['general', 'company', 'languages', 'email'] as const;
 type Tab = (typeof TABS)[number];
 type General = { name: string; whatsapp: string | null; tiktok: string | null; instagram: string | null; maintenance: boolean };
 type Company = Record<'company' | 'ssm' | 'address' | 'email' | 'hours', string | null>;
-type Languages = { default_locale: string; hidden_locales: string[] };
+type Languages = { default_locale: string; site_locale: string; hidden_locales: string[] };
 type Email = { from_name: string | null; from_address: string | null; reply_to: string | null };
 type Values = General | Company | Languages | Email;
 
@@ -54,7 +54,7 @@ function GeneralTab({ values }: { values: General }) {
         <Frame
             tab="general"
             processing={processing}
-            submit={() => put('/admin/settings/general', { preserveScroll: true, preserveState: 'errors' })}
+            submit={() => put('/settings/general', { preserveScroll: true, preserveState: 'errors' })}
             main={
                 <div className="fields columns-2">
                     <Field label={t('settings.name')} required maxLength={40} disabled={locked} value={data.name} error={errors.name} onChange={(event) => setData('name', event.target.value)} />
@@ -84,7 +84,7 @@ function CompanyTab({ values }: { values: Company }) {
         <Frame
             tab="company"
             processing={processing}
-            submit={() => put('/admin/settings/company', { preserveScroll: true, preserveState: 'errors' })}
+            submit={() => put('/settings/company', { preserveScroll: true, preserveState: 'errors' })}
             main={
                 <div className="fields columns-2">
                     <Field label={t('settings.company')} maxLength={120} disabled={locked} value={data.company ?? ''} error={errors.company} onChange={(event) => setData('company', event.target.value)} />
@@ -123,7 +123,7 @@ function LanguagesTab({ values, siteLocales }: { values: Languages; siteLocales:
         <Frame
             tab="languages"
             processing={processing}
-            submit={() => put('/admin/settings/languages', { preserveScroll: true, preserveState: 'errors' })}
+            submit={() => put('/settings/languages', { preserveScroll: true, preserveState: 'errors' })}
             main={
                 <>
                     <Select label={t('settings.default_locale')} disabled={locked} value={data.default_locale} error={errors.default_locale} onChange={(value) => setData('default_locale', value)}>
@@ -137,12 +137,24 @@ function LanguagesTab({ values, siteLocales }: { values: Languages; siteLocales:
             side={
                 <Card title={t('settings.site_locales')} icon="globe" footer={<span>{t('settings.site_locales_about')}</span>}>
                     <div className="box">
+                        <Select
+                            label={t('settings.site_locale')}
+                            disabled={locked}
+                            value={data.site_locale}
+                            error={errors.site_locale}
+                            onChange={(value) => setData((form) => ({ ...form, site_locale: value, hidden_locales: form.hidden_locales.filter((code) => code !== value) }))}
+                        >
+                            {Object.entries(siteLocales).map(([code, name]) => (
+                                <option key={code} value={code}>{name}</option>
+                            ))}
+                        </Select>
+                        <small>{t('settings.site_locale_hint')}</small>
                         {Object.entries(siteLocales).map(([code, name]) => (
                             <Switch
                                 key={code}
                                 label={name}
-                                about={code === 'ms' ? t('settings.always_on') : undefined}
-                                disabled={locked || code === 'ms'}
+                                about={code === data.site_locale ? t('settings.always_on') : undefined}
+                                disabled={locked || code === data.site_locale}
                                 checked={!data.hidden_locales.includes(code)}
                                 onChange={(on) => setData('hidden_locales', on ? data.hidden_locales.filter((other) => other !== code) : [...data.hidden_locales, code])}
                             />
@@ -163,7 +175,7 @@ function EmailTab({ values }: { values: Email }) {
         <Frame
             tab="email"
             processing={processing}
-            submit={() => put('/admin/settings/email', { preserveScroll: true, preserveState: 'errors' })}
+            submit={() => put('/settings/email', { preserveScroll: true, preserveState: 'errors' })}
             main={
                 <div className="fields columns-2">
                     <Field label={t('settings.from_name')} required maxLength={80} disabled={locked} value={data.from_name ?? ''} error={errors.from_name} onChange={(event) => setData('from_name', event.target.value)} />
@@ -196,7 +208,7 @@ export default function Settings({ tab, values, siteLocales }: { tab: Tab; value
         <Page
             title={t('modules.settings.name')}
             about={t('modules.settings.about')}
-            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`settings.tabs.${key}`), href: `/admin/settings?tab=${key}` }))} />}
+            tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`settings.tabs.${key}`), href: `/settings?tab=${key}` }))} />}
         >
             {tab === 'general' && (values as General).maintenance && (
                 <p className="warning">

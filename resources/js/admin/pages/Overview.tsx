@@ -177,10 +177,10 @@ type Alert = { icon: IconName; tone: Tone; title: string; about: string; href: s
 function useAlerts({ tickets, orders, attention }: Props): Alert[] {
     const { t, ago } = useText();
     const alerts: (Alert | false | null)[] = [
-        tickets && tickets.new > 0 && { icon: 'tick', tone: 'red', title: t('overview.alerts.tickets', { n: tickets.new }), about: t('overview.alerts.tickets_about', { time: ago(tickets.oldest) }), href: '/admin/tickets' },
-        attention.webhooks > 0 && { icon: 'alert', tone: 'red', title: t('overview.alerts.webhooks', { n: attention.webhooks }), about: t('overview.alerts.webhooks_about'), href: '/admin/transactions?tab=webhook' },
-        attention.signins > 0 && { icon: 'shield', tone: 'red', title: t('overview.alerts.signins', { n: attention.signins }), about: t('overview.alerts.signins_about'), href: '/admin/logs?tab=security' },
-        orders && orders.waiting > 0 && { icon: 'cart', tone: 'warn', title: t('overview.alerts.orders', { n: orders.waiting }), about: t('overview.alerts.orders_about', { total: money(orders.owed) }), href: '/admin/orders?tab=pending' },
+        tickets && tickets.new > 0 && { icon: 'tick', tone: 'red', title: t('overview.alerts.tickets', { n: tickets.new }), about: t('overview.alerts.tickets_about', { time: ago(tickets.oldest) }), href: '/tickets' },
+        attention.webhooks > 0 && { icon: 'alert', tone: 'red', title: t('overview.alerts.webhooks', { n: attention.webhooks }), about: t('overview.alerts.webhooks_about'), href: '/transactions?tab=webhook' },
+        attention.signins > 0 && { icon: 'shield', tone: 'red', title: t('overview.alerts.signins', { n: attention.signins }), about: t('overview.alerts.signins_about'), href: '/logs?tab=security' },
+        orders && orders.waiting > 0 && { icon: 'cart', tone: 'warn', title: t('overview.alerts.orders', { n: orders.waiting }), about: t('overview.alerts.orders_about', { total: money(orders.owed) }), href: '/orders?tab=pending' },
     ];
 
     return alerts.filter((alert) => !!alert);
@@ -199,11 +199,11 @@ export default function Overview(props: Props) {
     return (
         <Page title={t('modules.overview.name')} about={format(new Date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
             <div className="kpis">
-                {sales && <Kpi icon="chart" tone="accent" label={t('overview.sales')} value={money(now)} about={t('overview.sales_about', { total: money(before) })} href="/admin/transactions" meter={[{ size: now, tone: 'a1' }, { size: before, tone: '' }]} />}
-                {orders && <Kpi icon="pay" tone="warn" label={t('overview.owed')} value={money(orders.owed)} about={t('overview.owed_about', { n: orders.waiting })} href="/admin/orders?tab=pending" meter={[{ size: orders.paid, tone: 'green' }, { size: orders.pending, tone: 'warn' }, { size: orders.cancelled, tone: 'red' }]} />}
-                {events && <Kpi icon="cal" tone="blue" label={t('overview.events')} value={events.today + events.month} about={t('overview.events_about', { n: events.today })} href="/admin/events" meter={[{ size: events.today, tone: 'green' }, { size: events.month, tone: 'a2' }, { size: events.later, tone: '' }]} />}
-                {tickets && <Kpi icon="tick" tone={tickets.new ? 'red' : 'green'} label={t('overview.tickets')} value={tickets.new} about={tickets.oldest ? t('overview.alerts.tickets_about', { time: ago(tickets.oldest) }) : t('tickets.none.new')} href="/admin/tickets" meter={[{ size: tickets.new, tone: 'red' }, { size: tickets.replied, tone: 'warn' }, { size: tickets.resolved, tone: 'green' }]} />}
-                {cards && !(sales && orders && events && tickets) && <Kpi icon="card" tone="accent" label={t('overview.cards')} value={cards.total} about={cards.total ? t('overview.cards_about', { min: cards.min ?? 0, max: cards.max ?? 0 }) : t('common.nothing')} href="/admin/cards" meter={cards.themes.map((size, index) => ({ size, tone: `a${(index % 3) + 1}` }))} />}
+                {sales && <Kpi icon="chart" tone="accent" label={t('overview.sales')} value={money(now)} about={t('overview.sales_about', { total: money(before) })} href="/transactions" meter={[{ size: now, tone: 'a1' }, { size: before, tone: '' }]} />}
+                {orders && <Kpi icon="pay" tone="warn" label={t('overview.owed')} value={money(orders.owed)} about={t('overview.owed_about', { n: orders.waiting })} href="/orders?tab=pending" meter={[{ size: orders.paid, tone: 'green' }, { size: orders.pending, tone: 'warn' }, { size: orders.cancelled, tone: 'red' }]} />}
+                {events && <Kpi icon="cal" tone="blue" label={t('overview.events')} value={events.today + events.month} about={t('overview.events_about', { n: events.today })} href="/events" meter={[{ size: events.today, tone: 'green' }, { size: events.month, tone: 'a2' }, { size: events.later, tone: '' }]} />}
+                {tickets && <Kpi icon="tick" tone={tickets.new ? 'red' : 'green'} label={t('overview.tickets')} value={tickets.new} about={tickets.oldest ? t('overview.alerts.tickets_about', { time: ago(tickets.oldest) }) : t('tickets.none.new')} href="/tickets" meter={[{ size: tickets.new, tone: 'red' }, { size: tickets.replied, tone: 'warn' }, { size: tickets.resolved, tone: 'green' }]} />}
+                {cards && !(sales && orders && events && tickets) && <Kpi icon="card" tone="accent" label={t('overview.cards')} value={cards.total} about={cards.total ? t('overview.cards_about', { min: cards.min ?? 0, max: cards.max ?? 0 }) : t('common.nothing')} href="/cards" meter={cards.themes.map((size, index) => ({ size, tone: `a${(index % 3) + 1}` }))} />}
             </div>
 
             {!empty && (
@@ -227,16 +227,16 @@ export default function Overview(props: Props) {
                         </Card>
                     )}
                     {orders && (
-                        <Card title={t('overview.latest_orders')} icon="cart" aside={<Link className="link" href="/admin/orders">{t('common.view_all')}</Link>}>
+                        <Card title={t('overview.latest_orders')} icon="cart" aside={<Link className="link" href="/orders">{t('common.view_all')}</Link>}>
                             <OrderList brief="short" orders={orders.latest} empty={t('orders.none')} />
                         </Card>
                     )}
                     {packages && <Packages packages={packages} />}
                     {events && (
-                        <Card title={t('overview.next_events')} icon="ring" aside={<Link className="link" href="/admin/events?tab=upcoming">{t('common.view_all')}</Link>}>
+                        <Card title={t('overview.next_events')} icon="ring" aside={<Link className="link" href="/events?tab=upcoming">{t('common.view_all')}</Link>}>
                             <div className="lines">
                                 {events.next.map((event) => (
-                                    <Link key={event.id} href={`/admin/events/${event.id}`}>
+                                    <Link key={event.id} href={`/events/${event.id}`}>
                                         {event.thumb ? <img className="thumb" src={event.thumb} alt="" /> : <Chip icon={moodIcon(event.mood)} />}
                                         <span className="words"><b>{event.name}</b><small>{[event.type, event.at && format(event.at, { weekday: 'long', day: 'numeric', month: 'long' }), event.venue].filter(Boolean).join(', ')}</small></span>
                                         <EventState event={event} />
@@ -250,7 +250,7 @@ export default function Overview(props: Props) {
                         <Card title={t('overview.checklist')} icon="tick" aside={<span className="tag">{t('overview.steps_left', { done: setup.length - left, total: setup.length })}</span>}>
                             <div className="lines">
                                 {setup.map((step) => (
-                                    <Link key={step.key} href={`/admin/${step.link}`}>
+                                    <Link key={step.key} href={`/${step.link}`}>
                                         <span className="words">
                                             <b>{t(`overview.steps.${step.key}.name`)}</b>
                                             {!step.done && <small>{t(`overview.steps.${step.key}.todo`)}</small>}
@@ -262,13 +262,13 @@ export default function Overview(props: Props) {
                             </div>
                         </Card>
                     )}
-                    {activity && <LogCard title={t('overview.activity')} icon="pen" logs={activity} href="/admin/logs" />}
+                    {activity && <LogCard title={t('overview.activity')} icon="pen" logs={activity} href="/logs" />}
                     {staff && (
-                        <Card title={t('overview.online')} icon="user" aside={<Link className="link" href="/admin/users">{t('common.view_all')}</Link>}>
+                        <Card title={t('overview.online')} icon="user" aside={<Link className="link" href="/users">{t('common.view_all')}</Link>}>
                             <Recent people={staff} />
                         </Card>
                     )}
-                    {security && <LogCard title={t('overview.security')} icon="shield" logs={security} href="/admin/logs?tab=security" />}
+                    {security && <LogCard title={t('overview.security')} icon="shield" logs={security} href="/logs?tab=security" />}
                 </div>
             )}
 
