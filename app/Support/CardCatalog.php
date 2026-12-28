@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Validator;
@@ -207,6 +208,25 @@ class CardCatalog
             ...collect(['host', 'invite', 'venue', 'place'])->mapWithKeys(fn ($part) => [$part => __("kad.$event.$part")]),
             'programme' => collect($preset['times'])->map(fn ($time, $i) => ['time' => $time, 'what' => __("kad.$event.p".($i + 1))])->all(),
         ];
+    }
+
+    /**
+     * Isi kad pelanggan: nama, tarikh dan tempat mereka sendiri di atas isi contoh.
+     *
+     * @param  array{type: string, name: string, date: ?string, venue: ?string}  $own
+     * @return array<string, mixed>
+     */
+    public function personal(array $card, array $own): array
+    {
+        $names = preg_split('/\s+(?:&|dan|and|与)\s+/iu', $own['name'], 2);
+
+        return array_replace($this->sample($this->occasions()[$own['type']], $card, $own['type']), array_filter([
+            'name' => $own['name'],
+            'stacked' => implode("\n&\n", $names),
+            'initials' => implode(' & ', array_map(fn (string $name) => Str::upper(Str::substr($name, 0, 1)), $names)),
+            'date' => $own['date'] ? CarbonImmutable::parse($own['date'])->locale(app()->getLocale())->isoFormat('LL') : null,
+            'venue' => $own['venue'],
+        ]));
     }
 
     /**

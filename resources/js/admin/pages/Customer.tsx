@@ -1,8 +1,8 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { inShell, Page } from '../layout';
 import { useMe, useText } from '../lib';
-import { CustomerFields } from '../people';
+import { CustomerFields, LinkSheet } from '../people';
 import { EventState, moodIcon, money, OrderList, phoneText } from '../sales';
 import type { Contact, EventBrief, OrderRow } from '../sales';
 import { TicketLines } from '../tickets';
@@ -24,6 +24,8 @@ export default function Customer({ customer, events, orders, tickets, locales, d
     const locked = !me.may('customers.edit');
     const [asking, setAsking] = useState<'block' | 'delete' | null>(null);
     const { data, setData, put, processing, errors } = useForm({ name: customer.name, email: customer.email ?? '', phone: phoneText(customer.phone), locale: customer.locale, note: customer.note ?? '' });
+    const { flash } = usePage();
+    const [closedLink, setClosedLink] = useState<string>();
     const block = () => router.post(`/admin/customers/${customer.id}/block`, {}, { preserveScroll: true, onSuccess: () => setAsking(null) });
 
     return (
@@ -80,6 +82,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                     </Card>
                     <div className="row">
                         {customer.phone && <a className="button" href={`https://wa.me/${customer.phone}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>}
+                        {!locked && customer.email && <button type="button" className="button" onClick={() => router.post(`/admin/customers/${customer.id}/link`, {}, { preserveScroll: true })}><Icon name="link" />{t('customers.link')}</button>}
                         {!locked && (customer.blocked ? (
                             <button type="button" className="button" onClick={block}><Icon name="check" />{t('customers.unblock')}</button>
                         ) : (
@@ -89,6 +92,8 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                     </div>
                 </div>
             </div>
+
+            {flash.link && flash.link.url !== closedLink && <LinkSheet key={flash.link.url} link={flash.link} onClose={() => setClosedLink(flash.link?.url)} />}
 
             {asking && (
                 <Sheet title={t(asking === 'block' ? 'customers.block' : 'common.delete')} onClose={() => setAsking(null)}>

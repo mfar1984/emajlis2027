@@ -35,6 +35,8 @@
                 <p class="mt-3 t-small text-muted">{{ __('receipt.methods', ['methods' => implode(', ', config('site.payments'))]) }}</p>
             @elseif ($order->status === Order::PENDING)
                 <p class="mt-6 text-muted">{{ __('receipt.contact') }}</p>
+            @elseif ($order->status === Order::PAID)
+                <a href="{{ lroute('majlis') }}" class="btn btn-primary mt-6 w-full">{{ __('majlis.open') }}</a>
             @endif
         </div>
     </section>

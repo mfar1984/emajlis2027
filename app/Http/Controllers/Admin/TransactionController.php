@@ -39,7 +39,7 @@ class TransactionController extends Controller
                 'webhook' => WebhookCall::query()->where('status', WebhookCall::FAILED)->count(),
             ],
             'rows' => Paging::of($page->paginate(50)->withQueryString(), $tab === 'webhook' ? $this->call(...) : fn (Payment $payment) => [...self::row($payment), 'customer' => $payment->order->customer->name]),
-            'webhook' => ['connected' => filled(config('services.chip.webhook_key')), 'chip' => app(Chip::class)->ready(), 'url' => route('chip.webhook')],
+            'webhook' => ['connected' => filled(config('services.chip.webhook_key')), 'chip' => app(Chip::class)->ready() && ! app(Chip::class)->simulated(), 'url' => route('chip.webhook')],
         ]);
     }
 
@@ -75,7 +75,7 @@ class TransactionController extends Controller
      */
     public function connect(Chip $chip, Settings $settings): RedirectResponse
     {
-        abort_unless($chip->ready(), 404);
+        abort_unless($chip->ready() && ! $chip->simulated(), 404);
         $url = route('chip.webhook');
 
         if (! str_starts_with($url, 'https://') || parse_url($url, PHP_URL_PORT)) {

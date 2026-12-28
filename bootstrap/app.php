@@ -5,6 +5,8 @@ use App\Http\Middleware\AdminRequest;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureStaffIsActive;
 use App\Http\Middleware\MarketingGate;
+use App\Http\Middleware\OwnEvent;
+use App\Http\Middleware\PrivatePage;
 use App\Http\Middleware\SetLocaleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,15 +30,18 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'locale' => SetLocaleMiddleware::class,
+            'own.event' => OwnEvent::class,
             'staff.active' => EnsureStaffIsActive::class,
             'can.do' => EnsurePermission::class,
         ]);
         $middleware->group('marketing', [MarketingGate::class, SubstituteBindings::class]);
         $middleware->group('admin', ['web', AdminRequest::class, 'inertia.encrypt', AdminPanel::class]);
 
-        // Akaun pelanggan belum wujud, jadi hanya panel admin yang memerlukan log masuk.
-        $middleware->redirectGuestsTo(fn () => route('admin.login'));
-        $middleware->redirectUsersTo(fn () => route('admin.overview'));
+        $middleware->group('customer', ['web', MarketingGate::class, PrivatePage::class]);
+
+        // Dua pintu masuk: staf di /admin, dan pelanggan di laman hadapan dalam bahasa halaman yang dibuka.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.login') : lroute('log-masuk', [], strtok((string) $request->route()->getName(), '.')));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.overview') : lroute('majlis', [], strtok((string) $request->route()->getName(), '.')));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -46,6 +51,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // Ralat dalam panel admin dipaparkan dengan rupa panel, kecuali semasa membangun supaya butirannya kelihatan.
         $exceptions->respond(function (Response $response, Throwable $error, Request $request) {
             $status = $response->getStatusCode();
+
+            // Borang pelanggan yang dibuka terlalu lama: kembali ke borang itu dengan token baharu.
+            if ($status === 419 && $request->route() && ! $request->is('admin', 'admin/*') && ! $request->expectsJson()) {
+                return back()->withInput($request->except(['password', '_token']))->withErrors(['session' => __('akaun.error.session')]);
+            }
 
             if (! $request->is('admin', 'admin/*') || ! in_array($status, [403, 404, 419, 429, 500, 503]) || $request->expectsJson() && ! $request->inertia()) {
                 return $response;

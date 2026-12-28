@@ -5,15 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Event;
-use App\Models\FloorPlan;
 use App\Models\Media;
 use App\Models\Order;
 use App\Models\Rsvp;
 use App\Models\Song;
 use App\Support\Audit;
 use App\Support\CardCatalog;
-use App\Support\FloorItems;
 use App\Support\People;
+use App\Support\Seating;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -147,7 +146,7 @@ class EventController extends Controller
 
     public function storeRsvp(Request $request, Event $event): RedirectResponse
     {
-        $rsvp = $event->rsvps()->create([...$this->rsvpData($request), 'by_staff' => true]);
+        $rsvp = $event->rsvps()->create([...$data = $this->rsvpData($request), 'max' => max(4, $data['pax']), 'answered_at' => $data['reply'] === Rsvp::WAIT ? null : now(), 'by_staff' => true]);
         Audit::activity('event_rsvp_added', $event->name, [['field' => 'party', 'old' => null, 'new' => "$rsvp->name ($rsvp->pax)"]]);
         Inertia::flash('done', 'saved');
 
@@ -160,8 +159,15 @@ class EventController extends Controller
         $data = $this->rsvpData($request);
 
         // Meja lama mungkin tidak lagi muat, atau tidak lagi diperlukan.
-        if ($data['pax'] > $rsvp->pax || $data['reply'] === 'no') {
+        if ($data['pax'] > $rsvp->pax || ! in_array($data['reply'], Rsvp::SEATED, true)) {
             $data['seat_table'] = null;
+        }
+
+        // Tanda hadir bagi setiap nama tidak lagi sah apabila staf mengubah jawapan atau ahlinya.
+        if ([$data['name'], $data['reply'], $data['pax'], $data['members']] !== [$rsvp->name, $rsvp->reply, $rsvp->pax, $rsvp->members ?? []]) {
+            $data['people'] = null;
+            $data['answered_at'] = $data['reply'] === Rsvp::WAIT ? null : now();
+            $data['max'] = max($rsvp->max, $data['pax']);
         }
 
         $rsvp->update($data);
@@ -187,34 +193,7 @@ class EventController extends Controller
 
     public function updateSeating(Request $request, Event $event): RedirectResponse
     {
-        $items = FloorItems::validate($request);
-        $seats = $request->validate(['seats' => ['present', 'array'], 'seats.*' => ['nullable', 'string']])['seats'];
-        $tables = collect($items)->where('kind', 'table')->keyBy('id');
-
-        DB::transaction(function () use ($event, $items, $seats, $tables) {
-            Event::query()->lockForUpdate()->find($event->id);
-            $parties = $event->rsvps()->get()->keyBy('id');
-            $taken = [];
-
-            foreach ($parties as $party) {
-                $table = $party->reply === 'no' ? null : $tables->get($seats[$party->id] ?? '');
-                $party->seat_table = $table['id'] ?? null;
-
-                if ($table) {
-                    $taken[$table['id']] = ($taken[$table['id']] ?? 0) + $party->pax;
-                }
-            }
-
-            foreach ($taken as $id => $count) {
-                if ($count > $tables[$id]['seats']) {
-                    throw ValidationException::withMessages(['seats' => __('admin.events.table_full', ['name' => $tables[$id]['label'], 'taken' => $count, 'seats' => $tables[$id]['seats']])]);
-                }
-            }
-
-            $parties->each->save();
-            $event->update(['floor' => $items]);
-        });
-
+        Seating::save($request, $event);
         Audit::activity('event_seating_updated', $event->name);
         Inertia::flash('done', 'saved');
 
@@ -309,10 +288,11 @@ class EventController extends Controller
         $yes = $rows->where('reply', Rsvp::YES);
 
         return [
-            'parties' => $rows->map(fn (Rsvp $rsvp) => $this->party($rsvp, $event)),
+            'parties' => $rows->map(fn (Rsvp $rsvp) => Seating::party($rsvp, $event)),
             'limit' => $event->guest_limit,
             'totals' => [
-                'yes' => $yes->sum('pax'), 'maybe' => $rows->where('reply', 'maybe')->sum('pax'), 'no' => $rows->where('reply', 'no')->count(),
+                'yes' => $yes->sum('pax'), 'maybe' => $rows->where('reply', 'maybe')->sum('pax'), 'no' => $rows->where('reply', Rsvp::NO)->count(),
+                'wait' => $rows->where('reply', Rsvp::WAIT)->count(),
                 'unseated' => $yes->whereNull('seat_table')->sum('pax'),
             ],
         ];
@@ -341,12 +321,7 @@ class EventController extends Controller
      */
     private function seating(Event $event): array
     {
-        return [
-            'items' => $event->floor ?? [],
-            'parties' => $event->rsvps()->where('reply', '!=', 'no')->orderByDesc('pax')->orderBy('name')->get()->map(fn (Rsvp $rsvp) => $this->party($rsvp, $event)),
-            'floor' => config('site.floor'),
-            'layouts' => FloorPlan::query()->where('published', true)->orderBy('name')->get(['id', 'name', 'items']),
-        ];
+        return Seating::data($event);
     }
 
     /**
@@ -358,19 +333,6 @@ class EventController extends Controller
             'orders' => Order::query()->with(['customer', 'event', 'items'])
                 ->where(fn (Builder $query) => $query->where('event_id', $event->id)->orWhere('id', $event->covered_by))
                 ->orderByDesc('id')->get()->map(OrderController::row(...)),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function party(Rsvp $rsvp, Event $event): array
-    {
-        return [
-            ...$rsvp->only(['id', 'name', 'phone', 'reply', 'pax', 'wish']),
-            'members' => $rsvp->members ?? [],
-            'table' => $rsvp->seat_table,
-            'tableName' => collect($event->floor)->firstWhere('id', $rsvp->seat_table)['label'] ?? null,
         ];
     }
 

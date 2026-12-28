@@ -1,4 +1,6 @@
 @php($home = lroute('home'))
+{{-- Laman hadapan tiada sesi, jadi hanya halaman pelanggan tahu siapa yang sudah masuk. --}}
+@php($door = request()->hasSession() && auth('customer')->check() ? ['majlis', 'majlis.title'] : ['log-masuk', 'nav.login'])
 @php($stages = config('site.menu_features'))
 @inject('catalog', 'App\Support\CardCatalog')
 @php($shop = lroute('kad-digital'))
@@ -63,7 +65,7 @@
         </nav>
         <div class="col-start-3 flex items-center gap-1 justify-self-end lg:gap-2">
             <x-marketing.languages />
-            <a href="{{ lroute('log-masuk') }}" class="link px-3 py-2 t-small font-semibold whitespace-nowrap max-lg:hidden">{{ __('nav.login') }}</a>
+            <a href="{{ lroute($door[0]) }}" class="link px-3 py-2 t-small font-semibold whitespace-nowrap max-lg:hidden">{{ __($door[1]) }}</a>
             <a href="{{ lroute('tempah') }}" class="btn btn-primary nav-create">{{ __('nav.create') }}</a>
             <button type="button" data-menu="phone" class="-mr-2 grid size-11 place-items-center lg:hidden" x-on:click="open = ! open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="menu" aria-label="{{ __('nav.menu') }}">
                 <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path x-show="! open" d="M3 8h18M3 16h18"/><path x-show="open" x-cloak d="M5 5l14 14M19 5L5 19"/></svg>
@@ -111,7 +113,7 @@
             </div>
             <a href="{{ $home }}#harga">{{ __('nav.pricing') }}</a>
             <a href="{{ $home }}#cara">{{ __('nav.how') }}</a>
-            <a href="{{ lroute('log-masuk') }}" class="nav-login">{{ __('nav.login') }}</a>
+            <a href="{{ lroute($door[0]) }}" class="nav-login">{{ __($door[1]) }}</a>
             <a href="{{ lroute('tempah') }}" class="btn btn-primary">{{ __('nav.create') }}</a>
         </nav>
     </div>

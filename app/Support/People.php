@@ -52,8 +52,16 @@ class People
             'name' => $data['name'],
             'type' => $data['type'],
             'venue' => $data['venue'] ?? null,
-            'starts_at' => $date ? CarbonImmutable::createFromFormat('!Y-m-d H:i', $date.' '.($data['time'] ?? '11:00'), config('admin.timezone'))->utc() : null,
+            'starts_at' => self::moment($date, $data['time'] ?? null),
         ];
+    }
+
+    /**
+     * Tarikh dan masa di Malaysia sebagai UTC. Tanpa masa, majlis dianggap bermula jam 11 pagi.
+     */
+    public static function moment(?string $date, ?string $time): ?CarbonImmutable
+    {
+        return $date ? CarbonImmutable::createFromFormat('!Y-m-d H:i', $date.' '.($time ?? '11:00'), config('admin.timezone'))->utc() : null;
     }
 
     /**

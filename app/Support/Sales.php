@@ -112,6 +112,24 @@ class Sales
     }
 
     /**
+     * Halaman yang patut dibuka pelanggan untuk membayar. Jika CHIP tidak dapat dihubungi, halaman tempahan menerangkannya.
+     */
+    public function payUrl(Order $order): string
+    {
+        if (! $this->chip->ready()) {
+            return $order->url();
+        }
+
+        try {
+            return $this->checkout($order) ?? $order->url();
+        } catch (Throwable $error) {
+            report($error);
+
+            return $order->url().'?ralat=1';
+        }
+    }
+
+    /**
      * Bayaran yang diterima di luar CHIP.
      */
     public function recordPayment(Order $order, string $method, ?string $reference, Staff $staff): void
@@ -317,7 +335,14 @@ class Sales
 
     private function openPayment(Order $order): ?Payment
     {
-        return $order->payments()->incoming()->where('provider', Payment::CHIP)->where('status', Payment::PENDING)->latest('id')->first();
+        $open = $order->payments()->incoming()->where('provider', Payment::CHIP)->where('status', Payment::PENDING);
+
+        // CHIP sebenar tidak mengenali halaman bayaran ujian yang ditinggalkan sebelum akaunnya disambungkan.
+        if (! $this->chip->simulated()) {
+            (clone $open)->where('reference', 'like', ChipSimulator::PREFIX.'%')->update(['status' => Payment::CANCELLED]);
+        }
+
+        return $open->latest('id')->first();
     }
 
     /**

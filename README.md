@@ -16,6 +16,8 @@ npm run build
 php artisan serve
 ```
 
+Selagi kunci CHIP belum diisi, `CHIP_SIMULATE=true` dalam `.env` membuka halaman bayaran ujian, jadi seluruh tempahan boleh dicuba tanpa akaun CHIP. Bayaran itu ditanda ujian, dan halaman ini tidak pernah aktif apabila `APP_ENV=production`.
+
 Ujian: `php artisan test`. Semakan TypeScript: `npm run types`.
 
 ## Panel admin
@@ -29,7 +31,7 @@ php artisan admin:create
 Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terlupa kata laluan.
 
 - Bahasa lalai ialah English. Setiap staf boleh memilih BM.
-- Akaun staf (`staff`) berasingan daripada akaun pelanggan (`users`).
+- Akaun staf (`staff`) berasingan daripada akaun pelanggan (`customers`). Pelanggan yang didaftarkan oleh staf mendapat kata laluan melalui butang Login link pada halamannya.
 - Menu, tab dan matrix kebenaran datang daripada `config/admin.php`. Tukar `ready` kepada `true` apabila sesuatu modul siap.
 - Settings dan Integrations disimpan dalam jadual `settings` dan mengatasi nilai `.env` melalui `app/Support/Settings.php`. Kod lain hanya membaca `config()`.
 - Kunci CHIP, R2, SMTP dan WhatsApp disulitkan dengan `APP_KEY`. Jika `APP_KEY` ditukar, kunci itu perlu dimasukkan semula.
@@ -53,7 +55,11 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 | Seksyen laman utama | `resources/views/components/marketing/` |
 | Warna, fon dan animasi | `resources/css/app.css` |
 | Kamera demo dan interaksi | `resources/js/` |
-| Laluan awam | `routes/marketing.php` |
+| Laluan awam tanpa sesi | `routes/marketing.php` |
+| Tempahan dan akaun pelanggan | `routes/web.php`, `app/Http/Controllers/Customer/`, `resources/views/customer/` |
+| Dashboard pelanggan: rupa dan halaman | `resources/css/dash.css`, `resources/views/customer/`, `resources/views/components/customer/` |
+| Kad sebenar dan RSVP tetamu (`/k/...`) | `app/Http/Controllers/CardPageController.php`, `resources/views/kad/` |
+| Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
 | Panel admin: skrin, rupa dan teks | `resources/js/admin/`, `resources/css/admin.css`, `lang/{en,ms}/admin.php` |
 
 Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SSM]`.
@@ -62,9 +68,9 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 
 - Panel admin: hanya Promotions belum dibina.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
-- Butang bayar pada halaman tempahan kad belum dibuka. Staf boleh membuat tempahan dalam panel dan menghantar pautan bayarannya kepada pelanggan.
-- Pelanggan belum boleh log masuk, dan halaman RSVP serta muat naik gambar tetamu belum ada. Staf boleh menambah RSVP dalam panel.
-- Halaman tempahan, korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
+- Dashboard pelanggan: muat naik gambar tetamu ke album, kad QR meja dan urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
+- E-mel pelanggan belum disahkan semasa mendaftar.
+- Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
 - Nota suara hanya paparan contoh. Rakaman sebenar belum ada.
 - Babak hero ialah animasi, menunggu video sebenar.
 - Gambar ialah contoh daripada Flickr (CC BY 2.0, kredit di kaki laman). Ganti sebelum pelancaran.
@@ -73,6 +79,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 ## cPanel
 
 Tetapkan document root domain kepada folder `public`. `public/build` tidak disimpan dalam Git, jadi jalankan `npm run build` di pelayan atau muat naik folder itu selepas membinanya.
+Tetapkan `APP_URL` kepada alamat sebenar laman, contohnya `https://domain-anda.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
 Selepas mengubah `.env`, jalankan `php artisan optimize`.
 Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan dan rekod webhook lama dibuang:
 

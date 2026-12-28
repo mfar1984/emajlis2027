@@ -41,7 +41,7 @@ class CardShopTest extends TestCase
         foreach (app(CardCatalog::class)->all() as $slug => $card) {
             $this->get("/kad-digital/$slug")->assertOk()->assertSee([$card['names']['ms'], $card['code'], "RM{$card['price']}"])
                 ->assertSee('hreflang="en" href="'.url("/en/kad-digital/$slug").'"', false);
-            $this->get("/en/kad-digital/$slug/tempah")->assertOk()->assertSee(['Digital card only', 'RM99', 'RM149'])
+            $this->get("/en/kad-digital/$slug/tempah")->assertOk()->assertSee('Fill in your card')
                 ->assertSee('name="robots" content="noindex"', false);
         }
     }

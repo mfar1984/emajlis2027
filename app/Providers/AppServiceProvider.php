@@ -4,7 +4,12 @@ namespace App\Providers;
 
 use App\Support\CardCatalog;
 use App\Support\CardStudio;
+use App\Support\Chip;
+use App\Support\ChipSimulator;
 use App\Support\Settings;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -16,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(CardCatalog::class, fn () => new CardCatalog(public_path('koleksi-kad'), public_path('koleksi-kad-panel')));
         $this->app->singleton(CardStudio::class, fn ($app) => new CardStudio($app->make(CardCatalog::class), public_path('koleksi-kad-panel')));
+        $this->app->bind(Chip::class, fn () => ChipSimulator::wanted() ? new ChipSimulator : new Chip);
         $this->app->singleton(Settings::class, fn () => new Settings(config('admin.settings_file')));
     }
 
@@ -24,6 +30,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Ramai tetamu menjawab melalui IP telco atau WiFi yang sama, jadi had dikira bagi setiap kad atau pautan keluarga.
+        RateLimiter::for('rsvp', fn (Request $request) => $request->route('token')
+            ? Limit::perMinutes(10, 30)->by('keluarga|'.$request->route('token'))
+            : Limit::perMinutes(10, 60)->by("umum|{$request->route('slug')}|{$request->ip()}"));
+
         // Cache config mesti kekal dengan nilai .env sahaja. Jika tidak, kunci rahsia tertulis di dalamnya
         // dan tetapan lama tetap hidup selepas ia ditukar dalam panel.
         if (! $this->app->runningConsoleCommand('config:cache', 'optimize')) {

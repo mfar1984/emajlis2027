@@ -62,18 +62,18 @@ class AdminHallsTest extends TestCase
         $save = fn (array ...$items) => $this->post('/admin/halls', ['name' => 'X', 'published' => false, 'items' => $items]);
 
         $save($this->item('m1'), $this->item('m2', ['label' => 'm1']))->assertSessionHasErrors('items.1.label');
-        $save($this->item('m1', ['x' => 5000]))->assertSessionHasErrors('items.0.x');
+        $save($this->item('m1', ['x' => 50000]))->assertSessionHasErrors('items.0.x');
         $save($this->item('m1', ['seats' => 0, 'shape' => 'star', 'turn' => 45]))->assertSessionHasErrors(['items.0.seats', 'items.0.shape', 'items.0.turn']);
         $save(['id' => 'k1', 'kind' => 'marker', 'x' => 1, 'y' => 1, 'turn' => 0])->assertSessionHasErrors('items.0.what');
     }
 
     public function test_defaults_are_shared_with_the_rest_of_the_site(): void
     {
-        $this->put('/admin/halls/defaults', ['round_seats' => 12, 'square_seats' => 6, 'long_seats' => 14])->assertSessionHasNoErrors();
+        $this->put('/admin/halls/defaults', ['round_seats' => 12, 'half_seats' => 5, 'square_seats' => 6, 'long_seats' => 14])->assertSessionHasNoErrors();
         $this->put('/admin/halls/defaults', ['markers' => ['surau', 'pelamin']])->assertSessionHasNoErrors();
         $this->put('/admin/halls/defaults', ['seat_numbers' => false, 'lock_reserved' => true])->assertSessionHasNoErrors();
 
-        $this->assertSame(['round_seats' => 12, 'square_seats' => 6, 'long_seats' => 14, 'markers' => ['pelamin', 'surau'], 'seat_numbers' => false, 'lock_reserved' => true], config('site.floor'));
+        $this->assertSame(['round_seats' => 12, 'half_seats' => 5, 'square_seats' => 6, 'long_seats' => 14, 'markers' => ['pelamin', 'surau'], 'seat_numbers' => false, 'lock_reserved' => true], config('site.floor'));
     }
 
     public function test_viewing_does_not_allow_changing(): void

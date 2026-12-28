@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\CardPageController;
+use App\Http\Controllers\ChipSimulatorController;
 use App\Http\Controllers\ChipWebhookController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OrderController;
@@ -22,24 +24,38 @@ foreach (config('site.locales') as $locale => $options) {
 
             Route::get('/kad-digital', [CardController::class, 'index'])->name('kad-digital');
             Route::get('/kad-digital/{card}', [CardController::class, 'show'])->name('kad-digital.kad');
-            Route::get('/kad-digital/{card}/tempah', [CardController::class, 'order'])->name('kad-digital.tempah');
 
             // Pautan peribadi satu tempahan. Halaman ini membaca pangkalan data, tetapi masih tanpa sesi.
-            Route::middleware('throttle:30,1')->group(function () {
+            Route::middleware('throttle:30,1,tempahan')->group(function () {
                 Route::get('/tempahan/{token}', [OrderController::class, 'show'])->name('tempahan');
                 Route::post('/tempahan/{token}/bayar', [OrderController::class, 'pay'])->name('tempahan.bayar');
             });
 
+            // Wujud semasa ujian sahaja, apabila CHIP belum disambungkan.
+            Route::get('/bayaran-ujian/{id}', [ChipSimulatorController::class, 'show'])->name('bayaran-ujian');
+            Route::post('/bayaran-ujian/{id}', [ChipSimulatorController::class, 'store']);
+
             Route::get('/tiket', [TicketController::class, 'create'])->name('tiket');
-            Route::post('/tiket', [TicketController::class, 'store'])->middleware('throttle:6,10');
-            Route::get('/tiket/{token}', [TicketController::class, 'show'])->middleware('throttle:30,1')->name('tiket.papar');
-            Route::post('/tiket/{token}', [TicketController::class, 'reply'])->middleware('throttle:10,10');
+            Route::post('/tiket', [TicketController::class, 'store'])->middleware('throttle:6,10,tiket-baru');
+            Route::get('/tiket/{token}', [TicketController::class, 'show'])->middleware('throttle:30,1,tiket')->name('tiket.papar');
+            Route::post('/tiket/{token}', [TicketController::class, 'reply'])->middleware('throttle:10,10,tiket-balas');
 
             foreach (array_keys(config('site.upcoming')) as $page) {
                 Route::get("/$page", [LandingController::class, 'upcoming'])->defaults('page', $page)->name($page);
             }
         });
 }
+
+// Kad pelanggan yang dikongsi kepada tetamu. Bahasanya dipilih oleh tuan rumah, jadi alamatnya satu sahaja.
+Route::controller(CardPageController::class)->prefix('k/{slug}')->name('kad.')->group(function () {
+    Route::get('/', 'show')->name('papar');
+    Route::get('/fail/{file}', 'file')->whereIn('file', ['gambar', 'qr'])->name('fail');
+    Route::get('/lagu', 'song')->name('lagu');
+    Route::get('/kongsi.jpg', 'image')->name('kongsi');
+    Route::post('/', 'reply')->middleware('throttle:rsvp');
+    Route::get('/{token}', 'show')->name('keluarga');
+    Route::post('/{token}', 'reply')->middleware('throttle:rsvp');
+});
 
 // CHIP memanggil laluan ini, jadi ia tiada sesi dan CSRF. Setiap panggilan disahkan dengan tandatangan.
 Route::post('/chip/webhook', ChipWebhookController::class)->middleware('throttle:240,1')->name('chip.webhook');

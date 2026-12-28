@@ -49,6 +49,13 @@ if (! function_exists('lcurrent')) {
             return lroute('home', [], $locale);
         }
 
-        return lroute(substr($route->getName(), strlen($prefix)), array_intersect_key($route->parameters(), array_flip($route->parameterNames())), $locale);
+        // Borang (POST, PUT, DELETE) tidak boleh dibuka sebagai halaman, jadi halaman pada alamat yang sama digunakan.
+        $name = in_array('GET', $route->methods(), true) ? $route->getName() : (app('router')->getRoutes()->get('GET')[$route->uri()] ?? null)?->getName();
+
+        if (! $name) {
+            return lroute('home', [], $locale);
+        }
+
+        return lroute(substr($name, strlen($prefix)), array_intersect_key($route->parameters(), array_flip($route->parameterNames())), $locale);
     }
 }

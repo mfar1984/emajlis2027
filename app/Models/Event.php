@@ -8,20 +8,32 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Satu majlis pelanggan.
  */
-#[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor'])]
+#[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
+    'locale', 'hosts', 'address', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats'])]
 class Event extends Model
 {
-    protected $attributes = ['active' => false, 'album_days' => 0, 'hall_display' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0];
+    protected $attributes = ['active' => false, 'album_days' => 0, 'hall_display' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
+        'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4];
+
+    protected static function booted(): void
+    {
+        // Pautan kekal walaupun nama majlis diubah, kerana ia mungkin sudah dihantar kepada tetamu.
+        static::creating(fn (self $event) => $event->slug ??= ltrim(Str::limit(Str::slug($event->name), 30, '').'-'.Str::lower(Str::random(6)), '-'));
+        static::deleted(fn (self $event) => Storage::disk('local')->delete(array_filter([$event->photo, $event->gift_qr])));
+    }
 
     protected function casts(): array
     {
         return [
             'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'hall_display' => 'boolean',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
+            'programme' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
         ];
     }
 
@@ -56,11 +68,69 @@ class Event extends Model
     }
 
     /**
+     * Masa mula di Malaysia.
+     */
+    public function localStart(): ?CarbonImmutable
+    {
+        return $this->starts_at?->setTimezone(config('admin.timezone'));
+    }
+
+    /**
+     * Hari sebelum majlis: 0 pada hari itu, negatif selepasnya, null jika belum bertarikh.
+     */
+    public function daysLeft(): ?int
+    {
+        return $this->starts_at ? (int) round(CarbonImmutable::today(config('admin.timezone'))->diffInDays($this->localStart()->startOfDay())) : null;
+    }
+
+    /**
+     * RSVP ditutup selepas hari majlis.
+     */
+    public function isOver(): bool
+    {
+        return ($this->daysLeft() ?? 0) < 0;
+    }
+
+    /**
+     * Pautan umum kad ini, untuk kumpulan WhatsApp dan media sosial.
+     */
+    public function url(): string
+    {
+        return route('kad.papar', $this->slug);
+    }
+
+    /**
+     * Harga kad (dalam sen) yang telah dibayar untuk majlis ini.
+     */
+    public function cardPaid(): int
+    {
+        return (int) OrderItem::query()->where('kind', OrderItem::CARD)
+            ->whereHas('order', fn (Builder $order) => $order->where('event_id', $this->id)->where('status', Order::PAID))->sum('price');
+    }
+
+    /**
+     * Harga kad (dalam sen) paling mahal yang boleh dipilih tanpa bayaran tambahan. Null bermaksud semua kad.
+     */
+    public function cardCeiling(): ?int
+    {
+        return $this->plan ? null : (int) OrderItem::query()->where('kind', OrderItem::CARD)
+            ->whereHas('order', fn (Builder $order) => $order->where('event_id', $this->id)->whereIn('status', [Order::PENDING, Order::PAID]))->max('list_price');
+    }
+
+    /**
+     * Jumlah orang yang sudah mengesahkan kehadiran.
+     */
+    public function coming(): int
+    {
+        return (int) $this->rsvps()->coming()->sum('pax');
+    }
+
+    /**
      * Hari terakhir album dibuka, atau null jika majlis ini tiada kamera atau belum bertarikh.
      */
     public function albumUntil(): ?CarbonImmutable
     {
-        return $this->album_days ? $this->starts_at?->setTimezone(config('admin.timezone'))->addDays($this->album_days) : null;
+        return $this->album_days ? $this->localStart()?->addDays($this->album_days) : null;
     }
 
     /**

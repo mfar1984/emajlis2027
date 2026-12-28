@@ -86,7 +86,7 @@ export default function Halls({ tab, plans, floor, markers }: Props) {
             )}
 
             {tab === 'tables' && (
-                <Defaults key={tab} values={{ round_seats: floor.round_seats, square_seats: floor.square_seats, long_seats: floor.long_seats }}>
+                <Defaults key={tab} values={{ round_seats: floor.round_seats, half_seats: floor.half_seats, square_seats: floor.square_seats, long_seats: floor.long_seats }}>
                     {(data, set, locked, errors) => (
                         <>
                             <p className="note">{t('halls.defaults_about')}</p>

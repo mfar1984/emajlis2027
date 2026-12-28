@@ -10,7 +10,7 @@ return [
 
     'pages' => [
         'ensure_pages_exist' => true,
-        'paths' => [resource_path('js/admin/pages')],
+        'paths' => [resource_path('js/admin/pages'), resource_path('js/customer/pages')],
         'extensions' => ['tsx'],
     ],
 

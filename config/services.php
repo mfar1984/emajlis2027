@@ -40,6 +40,8 @@ return [
         'url' => 'https://gate.chip-in.asia/api/v1',
         'brand_id' => env('CHIP_BRAND_ID'),
         'secret' => env('CHIP_SECRET_KEY'),
+        // Halaman bayaran ujian apabila CHIP belum disambungkan. Tidak pernah aktif dalam production.
+        'simulate' => env('CHIP_SIMULATE', false),
         // Diisi oleh panel apabila webhook didaftarkan dengan CHIP.
         'webhook_id' => null,
         'webhook_key' => null,
