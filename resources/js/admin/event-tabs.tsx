@@ -31,7 +31,7 @@ export type DetailsData = {
 type AlbumPeriod = {
     first: string | null; until: string | null; keep: boolean; on: boolean; any: boolean; grace: number;
     keptUntil: string | null; warnedAt: string | null; lastWarnedAt: string | null; deletedAt: string | null;
-    obstacle: 'mail' | 'email' | 'blocked' | null;
+    obstacle: 'mail' | 'email' | 'unverified' | 'blocked' | null;
 };
 
 const LONG = { day: 'numeric', month: 'long', year: 'numeric' } as const;

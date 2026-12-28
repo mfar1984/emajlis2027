@@ -114,7 +114,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 ## Penghujung album
 
 - Apabila tempoh album tamat, tetamu tidak lagi boleh melihatnya. Gambar disimpan sekurang-kurangnya 30 hari lagi untuk tuan rumah, kemudian gambar dan nota suara dipadam terus. Kad, RSVP dan ucapan bertulis kekal.
-- Tuan rumah menerima dua e-mel: 14 hari sebelum tempoh album tamat, dan sekurang-kurangnya 7 hari sebelum pemadaman. Jika e-mel tidak dapat dihantar, tiada apa-apa dipadam.
+- Tuan rumah menerima dua e-mel: 14 hari sebelum tempoh album tamat, dan sekurang-kurangnya 7 hari sebelum pemadaman. Jika e-mel tidak dapat dihantar atau alamatnya belum disahkan oleh pelanggan, tiada apa-apa dipadam.
 - Ubah 30 hari itu, atau matikan pemadaman, dalam Settings, tab Albums. Untuk satu majlis sahaja, lanjutkan album atau pilih Never delete the photos pada halaman majlis itu.
 - Dijalankan oleh `php artisan album:expire` pada 10 pagi dan 4 petang melalui cron job di bawah. Peraturannya dalam `app/Support/AlbumLife.php`.
 

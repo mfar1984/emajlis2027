@@ -988,6 +988,7 @@ return [
         'album_obstacle' => [
             'mail' => 'E-mel belum disambungkan, jadi tuan rumah tidak dapat diberi amaran. Tiada apa-apa dipadam.',
             'email' => 'Pelanggan ini tiada e-mel, jadi amaran tidak dapat dihantar. Tiada apa-apa dipadam.',
+            'unverified' => 'Pelanggan ini belum mengesahkan e-melnya, jadi amaran mungkin tidak sampai. Tiada apa-apa dipadam.',
             'blocked' => 'Pelanggan ini disekat dan mungkin tidak dapat memuat turun gambar. Tiada apa-apa dipadam.',
         ],
         'included' => 'Termasuk',

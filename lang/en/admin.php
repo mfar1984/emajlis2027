@@ -989,6 +989,7 @@ return [
         'album_obstacle' => [
             'mail' => 'Email is not connected, so the host cannot be warned. Nothing is deleted.',
             'email' => 'This customer has no email, so they cannot be warned. Nothing is deleted.',
+            'unverified' => 'This customer has not confirmed their email, so a warning may not reach them. Nothing is deleted.',
             'blocked' => 'This customer is blocked and may not be able to download the photos. Nothing is deleted.',
         ],
         'included' => 'Included',

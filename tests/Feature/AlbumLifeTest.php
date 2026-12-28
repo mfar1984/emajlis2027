@@ -36,6 +36,7 @@ class AlbumLifeTest extends TestCase
         Notification::fake();
         File::delete(config('admin.settings_file'));
         $this->customer = Customer::query()->create(['name' => 'Nadia', 'email' => 'nadia@contoh.my', 'phone' => '60123456789', 'locale' => 'ms']);
+        $this->customer->markEmailVerified();
         $this->event = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'album_view' => 'live', 'starts_at' => $this->at('2027-01-16 11:00')]);
         // Tempoh album tamat pada 16 April 2027.
         $this->event->forceFill(['active' => true, 'plan' => 'basic', 'album_days' => 90])->save();
@@ -109,14 +110,15 @@ class AlbumLifeTest extends TestCase
 
         // E-mel yang lambat memberi tempoh penuh dari hari ia dihantar.
         $this->customer->update(['email' => 'nadia@contoh.my']);
+        $this->customer->markEmailVerified();
         $this->on('2028-01-02');
         $this->assertSame(['2028-02-01', 0], [AlbumLife::keptUntil($this->event->refresh())->toDateString(), AlbumLife::waiting()]);
 
         // Peringatan terakhir yang lewat juga menolak tarikh itu.
-        $this->customer->update(['email' => null]);
+        $this->customer->forceFill(['blocked_at' => now()])->save();
         $this->on('2028-03-01');
         $this->assertSame(2, $this->event->media()->count());
-        $this->customer->update(['email' => 'nadia@contoh.my']);
+        $this->customer->forceFill(['blocked_at' => null])->save();
         $this->on('2028-03-02');
         $this->on('2028-03-09');
         $this->assertSame(2, $this->event->media()->count());
@@ -156,11 +158,27 @@ class AlbumLifeTest extends TestCase
         $this->on('2027-05-10');
         $this->assertSame(1, AlbumLife::waiting());
         $this->customer->update(['email' => 'nadia@contoh.my']);
+        $this->customer->markEmailVerified();
         $this->on('2027-05-10');
         $this->sent(2);
         $this->customer->update(['email' => null]);
         $this->on('2027-06-01');
         $this->assertSame(2, $this->event->media()->count());
+    }
+
+    public function test_an_unconfirmed_address_is_not_a_warning(): void
+    {
+        $this->on('2027-04-02');
+        $this->on('2027-05-09');
+        // Alamat baharu belum disahkan, walaupun kedua-dua amaran sudah pergi ke alamat lama.
+        $this->customer->update(['email' => 'nadai@contoh.my']);
+        $this->on('2027-06-01');
+        $this->assertSame([2, 'unverified'], [$this->event->media()->count(), AlbumLife::obstacle($this->event->refresh())]);
+
+        $this->customer->markEmailVerified();
+        $this->on('2027-06-02');
+        $this->sent(3);
+        $this->assertSame([2, '2027-07-02'], [$this->event->media()->count(), $this->event->refresh()->album_kept_until]);
     }
 
     public function test_staff_can_stop_a_deletion_that_has_started(): void

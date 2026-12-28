@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\AlbumLife;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -28,6 +29,9 @@ class Customer extends Authenticatable implements HasLocalePreference
         static::updating(function (self $customer) {
             if ($customer->isDirty('email')) {
                 $customer->forceFill(['email_verified_at' => null, 'verification_sent_at' => null]);
+
+                // Amaran pemadaman album pergi ke alamat lama, jadi alamat baharu mesti menerimanya dari awal.
+                $customer->events()->whereNotNull('album_kept_until')->update(AlbumLife::PROMISE);
 
                 // Pautan kata laluan dalam peti e-mel lama tidak lagi boleh membuka akaun ini.
                 if ($customer->link_emailed) {
