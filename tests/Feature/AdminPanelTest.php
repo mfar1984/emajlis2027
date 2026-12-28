@@ -10,6 +10,7 @@ use App\Support\Permissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -369,7 +370,8 @@ class AdminPanelTest extends TestCase
         $this->assertSame(array_keys($en), array_keys($ms));
 
         foreach ($en as $key => $line) {
-            preg_match_all('/:\w+/', $line, $a);
+            // English ada bentuk tunggal di depan "|", dan Bahasa Melayu tidak memerlukannya.
+            preg_match_all('/:\w+/', Str::afterLast($line, '|'), $a);
             preg_match_all('/:\w+/', $ms[$key], $b);
             $this->assertEqualsCanonicalizing($a[0], $b[0], $key);
         }

@@ -14,7 +14,7 @@
             <p class="d-big">{{ $totals['yes'] }} <small>{{ __('urus.rsvp.coming') }}</small></p>
             @if ($edit)<button type="button" class="d-lk" x-on:click="$refs.had.showModal()">{{ $totals['limit'] ? __('urus.limit.change', ['n' => $totals['limit']]) : __('urus.limit.set') }}</button>@endif
             @if ($totals['limit'])<div class="d-bar" aria-hidden="true"><i class="yes" style="flex:{{ $totals['yes'] }}"></i><i style="flex:{{ $left }}"></i></div>@endif
-            <div class="d-lg d-mu">@if ($left !== null)<span>{{ __('urus.limit.left', ['n' => $left]) }}</span>@endif<span>{{ __('urus.families', ['n' => $totals['families']]) }}</span>@if ($totals['waiting'])<span>{{ __('urus.waiting', ['n' => $totals['waiting']]) }}</span>@endif</div>
+            <div class="d-lg d-mu">@if ($left !== null)<span>{{ trans_choice('urus.limit.left', $left, ['n' => $left]) }}</span>@endif<span>{{ trans_choice('urus.families', $totals['families'], ['n' => $totals['families']]) }}</span>@if ($totals['waiting'])<span>{{ __('urus.waiting', ['n' => $totals['waiting']]) }}</span>@endif</div>
         </div>
         @if ($rows->isEmpty())
             <div class="d-box d-nil"><h2 class="d-h2">{{ __('urus.guest.none') }}</h2>@if ($edit)<p>{{ __('urus.guest.none.about') }}</p>@endif</div>
@@ -29,8 +29,8 @@
                     <div>
                         <button type="button" x-on:click="edit(row)" @disabled(! $edit)>
                             <b x-text="row.name"></b>
-                            <small x-text="row.pax ? row.people.filter((p) => p.coming).map((p) => p.name).join(', ') : @js(__('urus.guest.upto')).replace(':n', row.max)"></small>
-                            <small x-text="row.table ? @js(__('urus.table')).replace(':name', row.table) : (row.pax ? @js(__('urus.people')).replace(':n', row.pax) : '')"></small>
+                            <small x-text="row.pax ? row.people.filter((p) => p.coming).map((p) => p.name).join(', ') : (row.max === 1 ? @js(trans_choice('urus.guest.upto', 1)) : @js(trans_choice('urus.guest.upto', 2))).replace(':n', row.max)"></small>
+                            <small x-text="row.table ? @js(__('urus.table')).replace(':name', row.table) : (row.pax ? (row.pax === 1 ? @js(trans_choice('urus.people', 1)) : @js(trans_choice('urus.people', 2))).replace(':n', row.pax) : '')"></small>
                             <span class="d-st" x-bind:data-state="row.state" x-text="@js(collect(['yes', 'maybe', 'no', 'wait', 'unsent'])->mapWithKeys(fn ($state) => [$state => __("urus.state.$state")]))[row.state]"></span>
                         </button>
                         @if ($edit)<form method="post" x-bind:action="row.send" target="_blank" x-on:submit="sent(row)">

@@ -57,6 +57,23 @@ class LanguageTest extends TestCase
         $this->get('/ms/events')->assertRedirect(url('/ms/login'));
     }
 
+    public function test_a_missing_page_keeps_the_language_of_its_address(): void
+    {
+        $this->get('/ms/no-such-page')->assertNotFound()->assertSee('<html lang="ms">', false);
+        $this->get('/zh/no-such-page')->assertNotFound()->assertSee('<html lang="zh-Hans">', false);
+        $this->get('http://'.config('admin.host').'/ms/no-such-page')->assertNotFound()->assertDontSee('<html lang="ms">', false);
+    }
+
+    public function test_the_dashboard_uses_the_language_of_the_account_and_not_of_the_card(): void
+    {
+        $customer = $this->customer('ms');
+        $event = Event::query()->create(['customer_id' => $customer->id, 'name' => 'Nadia & Amir', 'type' => 'resepsi', 'card' => 'songket', 'locale' => 'en', 'starts_at' => now()->addDays(40)]);
+        $day = $event->localStart();
+
+        $this->actingAs($customer, 'customer')->get("/ms/events/$event->id")->assertOk()
+            ->assertSee('<p>'.$day->locale('ms')->isoFormat('dddd, LL'), false)->assertSee('40 hari lagi');
+    }
+
     public function test_every_address_is_in_english(): void
     {
         $malay = '/(tempah|daftar|masuk|keluar|laluan|majlis|akaun|lagu|bayar|kamera|semua|kad|tetamu|senarai|hantar|meja|cetak|tiket|gambar|kongsi|korporat|rakan|semak|terma|polisi|hubungi)/';
