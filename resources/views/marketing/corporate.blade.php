@@ -15,7 +15,7 @@
             <p class="mt-7 flex flex-wrap items-baseline gap-x-3"><span class="t-body">{{ __('pricing.from') }}</span><span class="t-price">RM{{ $plan['price'] }}</span></p>
             <p class="mt-4 t-small text-white/90">{{ __('pricing.once') }}</p>
             <ul class="mt-8 grid gap-3.5 t-body">
-                @foreach ([1, 4, 3] as $n)<li class="flex gap-3"><x-marketing.tick class="mt-1 !text-white" />{{ __("pricing.corporate.$n", plan_terms('corporate')) }}</li>@endforeach
+                @foreach ([1, 3, 2] as $n)<li class="flex gap-3"><x-marketing.tick class="mt-1 !text-white" />{{ __("pricing.corporate.$n", plan_terms('corporate')) }}</li>@endforeach
             </ul>
         </div>
         <div>

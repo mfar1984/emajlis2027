@@ -49,7 +49,7 @@ return [
             ],
             'sharing' => ['Who can see it',
                 [
-                    '**The hosts** see their guests’ replies, wishes, photos and voice notes, and can download them.',
+                    '**The hosts** see their guests’ replies, wishes, photos and voice notes, and can download them. The hosts can also invite a partner or family to help. Helpers see what the hosts allow, and we keep a record of the changes made for 6 months.',
                     '**Other guests** see photos only if the hosts open the album to them. If the hosts use the hall display, photos and wishes may also appear on the screen at the event.',
                     '**Our staff** see only what their role allows, for example to help you with a ticket.',
                     '**CHIP** processes payments and receives your name, email, phone number, order number and the amount. You enter card or bank details with CHIP or your bank, and we do not receive your full card number.',

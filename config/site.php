@@ -82,7 +82,7 @@ return [
     'plans' => [
         'basic' => ['price' => 99, 'was' => null, 'days' => 90, 'events' => 1, 'route' => 'tempah', 'features' => 5],
         'double' => ['price' => 149, 'was' => null, 'days' => 120, 'events' => 2, 'route' => 'tempah', 'features' => 5],
-        'corporate' => ['price' => 499, 'was' => null, 'days' => 180, 'events' => 5, 'route' => 'korporat', 'features' => 5],
+        'corporate' => ['price' => 499, 'was' => null, 'days' => 180, 'events' => 5, 'route' => 'korporat', 'features' => 3],
     ],
     // Tempahan yang tidak dibayar dibatalkan secara automatik selepas tempoh ini.
     'order_days' => 7,

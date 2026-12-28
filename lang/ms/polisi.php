@@ -45,7 +45,7 @@ return [
             ],
             'sharing' => ['Siapa yang boleh melihatnya',
                 [
-                    '**Tuan rumah** melihat jawapan, ucapan, gambar dan nota suara tetamu mereka, dan boleh memuat turunnya.',
+                    '**Tuan rumah** melihat jawapan, ucapan, gambar dan nota suara tetamu mereka, dan boleh memuat turunnya. Tuan rumah juga boleh menjemput pasangan atau keluarga untuk membantu. Pembantu melihat apa yang dibenarkan oleh tuan rumah, dan kami menyimpan rekod perubahan yang dibuat selama 6 bulan.',
                     '**Tetamu lain** hanya melihat gambar jika tuan rumah membuka album kepada mereka. Jika tuan rumah menggunakan skrin dewan, gambar dan ucapan juga mungkin dipaparkan semasa majlis.',
                     '**Staf kami** hanya melihat apa yang dibenarkan oleh peranan mereka, contohnya untuk membantu tiket anda.',
                     '**CHIP** memproses bayaran dan menerima nama, e-mel, nombor telefon, nombor tempahan dan jumlah bayaran anda. Butiran kad atau bank diisi dengan CHIP atau bank anda, dan kami tidak menerima nombor penuh kad anda.',
