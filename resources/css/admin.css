@@ -288,6 +288,8 @@ article + .day { border-top: 1px solid var(--line); }
 /* Tetapan dan integrasi */
 .duo { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
 .duo > form { display: grid; gap: 16px; }
+.duo:has(> .tall) { grid-template-rows: auto 1fr; }
+.duo > .tall { grid-row: 1 / span 2; grid-column: 2; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #c9c9ce; }
 .dot.connected { background: #4f9a6d; }
 .dot.untested { background: #d9a21f; }
@@ -301,6 +303,9 @@ article + .day { border-top: 1px solid var(--line); }
 .mail-preview .avatar { width: 38px; height: 38px; font-size: 16px; }
 .mail-preview b, .mail-preview small { display: block; overflow-wrap: anywhere; }
 .reply { margin: 14px 0; padding: 12px 14px; border-radius: 6px; background: var(--soft); overflow-wrap: anywhere; }
+.outcome { display: grid; gap: 14px; margin: 16px 0; padding: 14px; border-radius: 6px; background: var(--soft); overflow-wrap: anywhere; }
+.outcome .state { font-weight: 500; }
+.outcome small { display: block; margin: 2px 0 0 22px; }
 .reply small { display: block; margin-bottom: 2px; }
 .box > .state { margin-bottom: 10px; font-weight: 500; }
 .box > .note { margin: 6px 0 14px; }
@@ -489,6 +494,8 @@ i.tag { margin-left: 8px; font-style: normal; }
 dialog { width: min(440px, 100%); height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 22px; border: 0; background: #fff; color: var(--ink); box-shadow: var(--shadow-pop); overflow-y: auto; }
 dialog[open] { animation: slide .18s ease-out; }
 dialog::backdrop { background: rgb(0 0 0 / .34); }
+dialog.popup { height: fit-content; max-height: calc(100dvh - 48px); margin: auto; border-radius: 10px; }
+dialog.popup[open] { animation-name: rise; }
 dialog h2 { padding-right: 44px; margin-bottom: 4px; font-size: 18px; }
 dialog > .icon-button { position: absolute; top: 14px; right: 14px; }
 dialog p { color: var(--mute); }
@@ -539,6 +546,7 @@ dialog .menu .icon { color: var(--mute); }
 
 @media (max-width: 1120px) {
     .dash, .split, .duo, .seating { grid-template-columns: minmax(0, 1fr); }
+    .duo > .tall { grid-area: auto; }
     .dash { grid-auto-rows: auto; }
     .seating > .stack { display: contents; }
     .seating > .stack:last-child > :first-child { order: -1; }
@@ -626,7 +634,7 @@ dialog .menu .icon { color: var(--mute); }
     .log > b { grid-area: 1 / 1; }
     .log time { grid-area: 1 / 2; }
     .soon { padding: 36px 16px; }
-    dialog { width: 100%; max-width: none; height: auto; max-height: 88dvh; margin: auto 0 0; border-radius: 12px 12px 0 0; padding-bottom: 30px; }
+    dialog, dialog.popup { width: 100%; max-width: none; height: fit-content; max-height: 88dvh; margin: auto 0 0; border-radius: 12px 12px 0 0; padding-bottom: 30px; }
     dialog[open] { animation-name: rise; }
     .gate { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     .gate aside { padding: 18px 24px; }

@@ -43,6 +43,7 @@ return [
         'locale' => 'bahasa',
         'whatsapp' => 'nombor WhatsApp',
         'price' => 'harga',
+        'amount' => 'jumlah',
         'was' => 'harga lama',
         'days' => 'tempoh',
         'title' => 'tajuk',

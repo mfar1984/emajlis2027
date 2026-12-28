@@ -56,6 +56,26 @@ class Chip
     }
 
     /**
+     * Bayaran ujian dari panel admin. Halaman bayarannya tamat selepas sejam.
+     *
+     * @return array<string, mixed>
+     */
+    public function createTest(int $amount, string $email, string $back): array
+    {
+        return $this->http()->post('/purchases/', [
+            'brand_id' => config('services.chip.brand_id'),
+            'reference' => 'TEST',
+            'client' => ['email' => $email],
+            'purchase' => ['currency' => 'MYR', 'products' => [['name' => config('site.name').' test', 'price' => $amount, 'quantity' => 1]]],
+            'due' => now()->addHour()->timestamp,
+            'due_strict' => true,
+            'success_redirect' => $back,
+            'failure_redirect' => $back,
+            'cancel_redirect' => $back,
+        ])->throw()->json();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function purchase(string $id): array

@@ -2,6 +2,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import { inShell, Page } from '../layout';
 import { useMe, useText } from '../lib';
+import { PaymentTest, type TestPayment } from '../payment-test';
 import { Card, Field, Icon, Sheet, State, Tabs } from '../ui';
 
 const TABS = ['chip', 'r2', 'smtp', 'whatsapp'] as const;
@@ -17,6 +18,7 @@ type Props = {
     status: { state: ConnectionState; detail: string | null; at: string | null };
     states: Record<Service, ConnectionState>;
     webhook: { connected: boolean; byHand: boolean; url: string } | null;
+    payment: TestPayment | null;
 };
 
 const STATE_KIND = { off: 'off', untested: 'wait', connected: 'ok', failed: 'bad' } as const;
@@ -115,7 +117,7 @@ function Webhook({ webhook, ready, locked }: { webhook: NonNullable<Props['webho
     );
 }
 
-export default function Integrations({ tab, values, hasSecret, status, states, webhook }: Props) {
+export default function Integrations({ tab, values, hasSecret, status, states, webhook, payment }: Props) {
     const { t, day, time } = useText();
     const me = useMe();
     const [testing, setTesting] = useState(false);
@@ -142,7 +144,7 @@ export default function Integrations({ tab, values, hasSecret, status, states, w
                     </div>
                 </Card>
 
-                <Card title={t('integrations.test')} icon="shield">
+                <Card title={t('integrations.test')} icon="shield" className={webhook ? 'tall' : ''}>
                     <div className="box">
                         <p className="note" style={{ margin: 0 }}>{hasSecret ? t(`integrations.test_about.${tab}`, { email: me.email }) : t('integrations.test_first')}</p>
                         {hasSecret && (
@@ -158,6 +160,7 @@ export default function Integrations({ tab, values, hasSecret, status, states, w
                                 )}
                             </div>
                         )}
+                        {tab === 'chip' && hasSecret && <PaymentTest payment={payment} may={mayEdit && Boolean(values.brand_id)} />}
                         {hasSecret && mayEdit && (
                             <div className="row">
                                 <button

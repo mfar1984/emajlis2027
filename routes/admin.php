@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PackageController;
+use App\Http\Controllers\Admin\PaymentTestController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -180,6 +181,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::put('/{tab}', 'update')->middleware('can.do:settings.edit')->name('settings.update');
     });
 
+    Route::post('/integrations/chip/payment', PaymentTestController::class)->middleware(['can.do:integrations.edit', 'throttle:10,1'])->name('integrations.payment');
     Route::controller(IntegrationController::class)->prefix('integrations')->group(function () {
         Route::get('/', 'index')->middleware('can.do:integrations.view')->name('integrations');
         Route::put('/chip/webhook', 'webhook')->middleware('can.do:integrations.edit')->name('integrations.webhook');

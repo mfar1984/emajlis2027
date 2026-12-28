@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ChipTest;
 use App\Support\Audit;
 use App\Support\IntegrationTester;
+use App\Support\PaymentTester;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +33,7 @@ class IntegrationController extends Controller
                 'byHand' => filled(config('services.chip.webhook_key')) && blank(config('services.chip.webhook_id')),
                 'url' => route('chip.webhook'),
             ] : null,
+            'payment' => $tab === 'chip' ? $this->payment($request) : null,
             'states' => collect(self::TABS)->mapWithKeys(fn (string $service) => [$service => $settings->status($service)['state']]),
         ]);
     }
@@ -62,6 +65,7 @@ class IntegrationController extends Controller
             // Webhook milik akaun lama tidak berguna untuk akaun baharu.
             if ($service === 'chip') {
                 $settings->forget('chip_webhook');
+                ChipTest::query()->delete();
             }
         }
 
@@ -111,12 +115,43 @@ class IntegrationController extends Controller
 
         if ($service === 'chip') {
             $settings->forget('chip_webhook');
+            ChipTest::query()->delete();
         }
 
         Audit::security('integration_removed', $service, status: 'bad');
         Inertia::flash('done', 'disconnected');
 
         return back();
+    }
+
+    /**
+     * Bayaran ujian yang dibuka melalui pautannya, atau yang terakhir.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function payment(Request $request): ?array
+    {
+        $token = $request->string('payment')->toString();
+        $test = ChipTest::query()->when($token, fn ($query) => $query->where('token', $token))->latest('id')->first();
+
+        if (! $test) {
+            return null;
+        }
+
+        $tester = app(PaymentTester::class);
+        $error = $token ? $tester->check($test) : null;
+
+        return [
+            'open' => $token !== '',
+            'amount' => $test->amount,
+            'isTest' => $test->is_test,
+            'status' => $test->status,
+            'method' => $test->method,
+            'detail' => $error ?? $test->detail,
+            'webhook' => $tester->webhook($test),
+            'url' => $test->checkout_url,
+            'at' => ($test->paid_at ?? $test->created_at)->toIso8601String(),
+        ];
     }
 
     private function known(string $service): void

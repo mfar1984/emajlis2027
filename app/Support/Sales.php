@@ -21,9 +21,9 @@ use Throwable;
  */
 class Sales
 {
-    private const PAID_STATES = ['paid', 'cleared', 'settled', 'refunded', 'pending_refund', 'chargeback'];
+    public const PAID_STATES = ['paid', 'cleared', 'settled', 'refunded', 'pending_refund', 'chargeback'];
 
-    private const ENDED_STATES = ['cancelled', 'expired', 'error', 'blocked'];
+    public const ENDED_STATES = ['cancelled', 'expired', 'error', 'blocked'];
 
     public function __construct(private readonly Chip $chip, private readonly CardCatalog $catalog) {}
 

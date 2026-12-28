@@ -17,7 +17,7 @@ const EVENT_ICONS: Record<string, IconName> = {
     event_created: 'ring', event_updated: 'ring', event_deleted: 'trash', event_rsvp_added: 'users', event_rsvp_updated: 'users', event_rsvp_deleted: 'users', event_seating_updated: 'plan',
     event_media_hidden: 'eye', event_media_shown: 'eye', event_media_deleted: 'trash', customer_deleted: 'trash', customer_blocked: 'cross', customers_exported: 'down',
     ticket_created: 'tick', ticket_replied: 'chat', ticket_resolved: 'check', ticket_reopened: 'undo', ticket_deleted: 'trash',
-    settings_updated: 'cog', integration_saved: 'plug', integration_tested: 'plug', integration_removed: 'plug',
+    settings_updated: 'cog', integration_saved: 'plug', integration_tested: 'plug', payment_tested: 'pay', integration_removed: 'plug',
 };
 
 export const iconOf = (log: LogRow): IconName => EVENT_ICONS[log.event] ?? 'user';
