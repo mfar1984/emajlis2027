@@ -16,7 +16,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
- * Perlindungan kunci API: Settings, tab API security, dan Integrations, tab All.
+ * Perlindungan kunci API: Settings, tab API security, dan ujian sambungan dalam Integrations.
  */
 class AdminKeysTest extends TestCase
 {
@@ -98,14 +98,15 @@ class AdminKeysTest extends TestCase
         $this->assertStringNotContainsString(self::CHIP['secret'], $page->getContent());
     }
 
-    public function test_every_connection_is_checked_together(): void
+    public function test_a_connection_is_checked_without_leaving_its_tab(): void
     {
         app(Settings::class)->save('chip', self::CHIP);
         $this->chip(200);
 
-        $this->post(self::HOST.'/integrations/check')->assertSessionHasNoErrors();
-        $this->get(self::HOST.'/integrations')->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'all')
+        $this->post(self::HOST.'/integrations/check', ['only' => 'chip'])->assertSessionHasNoErrors();
+        $this->get(self::HOST.'/integrations')->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'chip')
             ->where('services.0.state', 'connected')->where('services.1.state', 'off')->etc());
+        $this->post(self::HOST.'/integrations/check')->assertSessionHasErrors('only');
         $this->post(self::HOST.'/integrations/check', ['only' => 'lain'])->assertSessionHasErrors('only');
     }
 

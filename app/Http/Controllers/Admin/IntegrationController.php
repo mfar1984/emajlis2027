@@ -25,18 +25,11 @@ class IntegrationController extends Controller
 
     public function index(Request $request, Settings $settings): Response
     {
-        $tab = in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : null;
-        $common = [
-            'tab' => $tab ?? 'all',
-            'services' => array_map(fn (string $service) => ['key' => $service, 'saved' => $settings->hasSecret($service), 'ending' => $settings->ending($service), ...$settings->status($service)], self::TABS),
-        ];
-
-        if (! $tab) {
-            return Inertia::render('Integrations', $common);
-        }
+        $tab = in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : self::TABS[0];
 
         return Inertia::render('Integrations', [
-            ...$common,
+            'tab' => $tab,
+            'services' => array_map(fn (string $service) => ['key' => $service, 'state' => $settings->status($service)['state']], self::TABS),
             'confirm' => ConfirmPassword::wanted(),
             'values' => $settings->values($tab),
             'hasSecret' => $settings->hasSecret($tab),
@@ -119,12 +112,12 @@ class IntegrationController extends Controller
     }
 
     /**
-     * Semak semua sambungan, atau satu sahaja selepas kuncinya disimpan. Tiada e-mel dan bayaran dihantar.
+     * Uji satu sambungan, dari butang Test now atau selepas kuncinya disimpan. Tiada e-mel dan bayaran dihantar.
      */
     public function check(Request $request, ConnectionCheck $check): RedirectResponse
     {
-        $only = $request->validate(['only' => ['nullable', 'string', Rule::in(self::TABS)]])['only'] ?? null;
-        $results = $check->run($only ? [$only] : self::TABS);
+        $only = $request->validate(['only' => ['required', 'string', Rule::in(self::TABS)]])['only'];
+        $results = $check->run([$only]);
 
         foreach ($results as $service => $ok) {
             Audit::security('integration_tested', $service, status: $ok ? 'ok' : 'bad');
