@@ -44,7 +44,7 @@ class Media extends Model
 
     protected function casts(): array
     {
-        return ['hidden_at' => 'datetime', 'starred_at' => 'datetime', 'size' => 'integer', 'seconds' => 'integer'];
+        return ['hidden_at' => 'datetime', 'starred_at' => 'datetime', 'size' => 'integer', 'seconds' => 'integer', 'on_screen' => 'boolean'];
     }
 
     public function event(): BelongsTo

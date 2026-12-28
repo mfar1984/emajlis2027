@@ -16,12 +16,12 @@ use Illuminate\Support\Str;
  */
 #[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
     'locale', 'hosts', 'address', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
-    'shots', 'film_tone', 'album_view', 'album_at', 'album_review'])]
+    'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes'])]
 class Event extends Model
 {
     protected $attributes = ['active' => false, 'album_days' => 0, 'hall_display' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
         'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
-        'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false];
+        'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true];
 
     protected static function booted(): void
     {
@@ -36,7 +36,7 @@ class Event extends Model
             'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'hall_display' => 'boolean',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
             'programme' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
-            'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean',
+            'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
         ];
     }
 
@@ -144,6 +144,17 @@ class Event extends Model
         $day = $this->localStart()?->startOfDay();
 
         return $this->plan && $day && now()->between($day, $day->addDay()->addHours(12));
+    }
+
+    /**
+     * Skrin dewan berhenti bersama kamera, supaya alamat yang tertinggal pada komputer dewan tidak terus membuka gambar.
+     * Sebelum hari majlis ia sudah boleh dibuka untuk menguji projektor.
+     */
+    public function screenOver(): bool
+    {
+        $day = $this->localStart()?->startOfDay();
+
+        return $day && now()->gt($day->addDay()->addHours(12));
     }
 
     /**

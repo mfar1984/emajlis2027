@@ -3,6 +3,7 @@
         <div class="d-hd"><h1 class="d-h1">{{ __('urus.tab.urus.lagi') }}</h1></div>
         <div class="d-wall">
             @foreach ([
+                ['screen', __('menu.wall'), __('skrin.more'), lroute('urus.skrin', ['event' => $event])],
                 ['pay', __('urus.payments'), $event->plan ? __('urus.payments.camera') : __('order.card.only'), lroute('urus.bayaran', ['event' => $event])],
                 ['help', __('urus.help'), __('urus.help.about'), lroute('tiket')],
                 ['user', __('urus.account'), auth('customer')->user()->email, lroute('akaun')],

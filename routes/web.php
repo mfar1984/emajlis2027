@@ -6,6 +6,7 @@ use App\Http\Controllers\Customer\CardController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\EventController;
 use App\Http\Controllers\Customer\GuestController;
+use App\Http\Controllers\Customer\ScreenController;
 use App\Http\Controllers\Customer\SeatingController;
 use App\Http\Middleware\OwnLanguage;
 use App\Http\Middleware\SeatingPanel;
@@ -69,6 +70,16 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                         Route::delete('/album/{media}', 'destroy')->whereNumber('media');
                         Route::get('/qr-cards', 'cards')->name('urus.kad-qr');
                         Route::get('/try-camera', 'preview')->name('urus.cuba-kamera');
+                    });
+
+                    Route::controller(ScreenController::class)->prefix('screen')->group(function () {
+                        Route::get('/', 'show')->name('urus.skrin');
+                        Route::post('/', 'settings');
+                        Route::get('/items', 'items')->name('urus.skrin.isi');
+                        Route::post('/items', 'mark');
+                        Route::post('/link', 'renew')->name('urus.skrin.pautan');
+                        Route::get('/try', 'preview')->name('urus.skrin.cuba');
+                        Route::post('/buy', 'buy')->middleware('throttle:20,10')->block(30, 30)->name('urus.skrin.beli');
                     });
 
                     Route::controller(CardController::class)->group(function () {

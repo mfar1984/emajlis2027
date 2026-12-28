@@ -39,11 +39,18 @@ class Rsvp extends Model
     protected static function booted(): void
     {
         static::creating(fn (self $rsvp) => $rsvp->token ??= Str::random(24));
+        // Ucapan yang diubah selepas diluluskan untuk skrin dewan mesti diluluskan semula.
+        // Kelulusan dibaca daripada pangkalan data, kerana ia boleh diberi semasa tetamu sedang mengubah ucapannya.
+        static::updated(function (self $rsvp) {
+            if ($rsvp->wasChanged('wish') && self::query()->whereKey($rsvp->id)->where('on_screen', true)->update(['on_screen' => null])) {
+                $rsvp->setRawAttributes([...$rsvp->getAttributes(), 'on_screen' => null]);
+            }
+        });
     }
 
     protected function casts(): array
     {
-        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime'];
+        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'on_screen' => 'boolean'];
     }
 
     protected function phone(): Attribute

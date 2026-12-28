@@ -1,0 +1,93 @@
+/*
+ | Skrin dewan (/screen/...). Dibaca dari jauh, jadi semua saiz mengikut lebar atau tinggi skrin.
+ | Semua kelas bermula dengan "sk-", kerana fail ini dimuatkan bersama app.css. Warna datang daripada kad (--k-*).
+ */
+:where(.sk) { --k-wall: #3a231b; --k-text: #f6ece6; --k-paper: #fffaf6; --k-ink: #3a231b; }
+.sk {
+    --sk-gap: 1.25vw; --sk-u: min(1vw, 1.78vh);
+    /* Bayang setiap blok, bernada warna dinding kad. Cukup pekat untuk kelihatan pada projektor yang pudar. */
+    --sk-dark: color-mix(in srgb, var(--k-wall) 28%, #000);
+    --sk-shade: 0 .15vw .35vw color-mix(in srgb, var(--sk-dark) 38%, transparent), 0 .75vw 1.7vw color-mix(in srgb, var(--sk-dark) 52%, transparent);
+    display: grid; grid-template-columns: 63.3vw minmax(0, 1fr); height: 100vh; margin: 0; overflow: hidden; background: var(--k-wall); color: var(--k-text);
+    font-family: var(--font-sans);
+}
+.sk-stage { display: grid; min-height: 0; gap: var(--sk-gap); padding: var(--sk-gap) 0 var(--sk-gap) var(--sk-gap); }
+.sk-stage figure { position: relative; min-width: 0; min-height: 0; margin: 0; overflow: hidden; border-radius: .7vw; background: rgb(0 0 0 / .12); box-shadow: var(--sk-shade); }
+.sk-stage img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.sk-stage figcaption { position: absolute; inset: auto 0 0; background: linear-gradient(transparent, rgb(15 8 5 / .78)); padding: calc(4 * var(--sk-u)) calc(1.6 * var(--sk-u)) calc(1.1 * var(--sk-u)); font-size: calc(1.5 * var(--sk-u)); font-weight: 600; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+.sk-stage figure:not(:first-child) figcaption { display: none; }
+
+/* Gambar menegak: satu besar dan dua di sebelah. Gambar melintang: satu di atas dan empat di bawah. */
+.sk-stage[data-lead='tall'] { grid-template: repeat(2, minmax(0, 1fr)) / 2fr 1fr; }
+.sk-stage[data-lead='tall'] figure:first-child, .sk-stage[data-count='2'][data-lead='tall'] figure { grid-row: 1 / -1; }
+.sk-stage[data-lead='wide'] { grid-template-rows: minmax(0, 2.6fr) minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+.sk-stage[data-lead='wide'] figure:first-child { grid-area: 1 / 1 / 2 / 5; }
+.sk-stage[data-lead='wide'] figure:not(:first-child) { grid-row: 2; }
+.sk-stage[data-lead='wide'][data-count='4'] figure:first-child { grid-column-end: 4; }
+.sk-stage[data-lead='wide'][data-count='3'] figure:first-child { grid-column-end: 3; }
+.sk-stage[data-lead='wide'][data-count='2'] figure:first-child { grid-column-end: 2; }
+.sk-stage[data-lead='wide'][data-count='2'] { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.sk-stage[data-count='1'] figure { grid-area: 1 / 1 / -1 / -1; }
+
+.sk-side { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: calc(1.9 * var(--sk-u)); padding: calc(2.2 * var(--sk-u)) calc(2 * var(--sk-u)) var(--sk-gap) calc(1.8 * var(--sk-u)); }
+.sk-side header p { font-size: calc(1.35 * var(--sk-u)); font-weight: 500; }
+.sk-side h1 { margin-top: calc(.5 * var(--sk-u)); font-family: var(--font-serif); font-size: calc(4.2 * var(--sk-u)); font-weight: 500; line-height: 1.08; overflow-wrap: anywhere; text-wrap: balance; }
+.sk-side h1[data-huruf='skrip'] { font-family: 'Great Vibes', 'Noto Serif SC', 'Songti SC', cursive; font-size: calc(4.7 * var(--sk-u)); font-weight: 400; }
+.sk-side h1[data-huruf='anggun'] { font-family: Marcellus, 'Noto Serif SC', 'Songti SC', serif; font-weight: 400; }
+.sk-side h1[data-huruf='moden'] { font-family: inherit; letter-spacing: -.03em; }
+.sk-side h1.sk-long { font-size: calc(3.1 * var(--sk-u)); }
+.sk-wish, .sk-qr { border-radius: .7vw; background: var(--k-paper); color: var(--k-ink); box-shadow: var(--sk-shade); }
+.sk-wish { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: center; margin: 0; overflow: hidden; padding: calc(2 * var(--sk-u)) calc(2.2 * var(--sk-u)); }
+.sk-wish[hidden] { display: none; }
+.sk-wish blockquote { min-height: 0; margin: 0; overflow: hidden; font-size: calc(3.1 * var(--sk-u)); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; text-wrap: pretty; }
+.sk-wish[data-size='m'] blockquote { font-size: calc(2.2 * var(--sk-u)); }
+.sk-wish[data-size='s'] blockquote { font-size: calc(1.45 * var(--sk-u)); }
+.sk-wish figcaption { flex: none; margin-top: calc(1.2 * var(--sk-u)); font-size: calc(1.5 * var(--sk-u)); font-weight: 700; overflow-wrap: anywhere; }
+.sk-qr { display: flex; align-items: center; gap: calc(1.4 * var(--sk-u)); margin-top: auto; padding: calc(1.2 * var(--sk-u)); }
+.sk-qr svg { width: calc(11 * var(--sk-u)); height: calc(11 * var(--sk-u)); flex: none; border-radius: .5vw; }
+.sk-qr b, .sk-qr span { display: block; }
+.sk-qr b { font-size: calc(1.75 * var(--sk-u)); font-weight: 700; line-height: 1.25; }
+.sk-qr span { margin-top: calc(.5 * var(--sk-u)); font-size: calc(1.3 * var(--sk-u)); line-height: 1.4; }
+
+/* Tiada ucapan: kod QR mengambil ruangnya. */
+.sk-wish[hidden] + .sk-qr { flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; padding: calc(2.2 * var(--sk-u)); }
+.sk-wish[hidden] + .sk-qr svg { width: calc(22 * var(--sk-u)); height: calc(22 * var(--sk-u)); }
+
+/* Sebelum gambar pertama: muka depan kad, nama dan kod QR memenuhi skrin. */
+.sk-card { display: none; }
+.sk:is([data-empty], [data-over]) { grid-template-columns: auto minmax(0, 1fr); }
+.sk:is([data-empty], [data-over]) .sk-card { position: relative; display: block; width: auto; height: 100vh; box-shadow: .3vw 0 2vw color-mix(in srgb, var(--sk-dark) 60%, transparent); }
+.sk:is([data-empty], [data-over]):not(:has(.sk-card)) { grid-template-columns: minmax(0, 1fr); }
+.sk:is([data-empty], [data-over]) .sk-stage { display: none; }
+.sk:is([data-empty], [data-over]) .sk-side { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; column-gap: calc(4 * var(--sk-u)); padding: calc(5 * var(--sk-u)); }
+.sk:is([data-empty], [data-over]) h1 { font-size: calc(6 * var(--sk-u)); }
+.sk:is([data-empty], [data-over]) h1[data-huruf='skrip'] { font-size: calc(7.4 * var(--sk-u)); }
+.sk:is([data-empty], [data-over]) h1.sk-long { font-size: calc(4.4 * var(--sk-u)); }
+.sk:is([data-empty], [data-over]) header p { font-size: calc(2 * var(--sk-u)); }
+.sk[data-empty] .sk-wish { align-self: end; max-height: 100%; }
+.sk[data-empty] header:has(+ .sk-wish[hidden]) { grid-row: 1 / 3; align-self: center; }
+.sk[data-empty] .sk-qr { grid-area: 1 / 2 / 3 / 3; align-self: center; width: calc(27 * var(--sk-u)); flex-direction: column; align-items: flex-start; margin: 0; padding: calc(1.8 * var(--sk-u)); }
+.sk[data-empty] .sk-qr svg { width: 100%; height: auto; }
+.sk[data-empty] .sk-qr b { font-size: calc(2.4 * var(--sk-u)); }
+.sk[data-empty] .sk-qr span { font-size: calc(1.6 * var(--sk-u)); }
+.sk-end { align-self: end; font-size: calc(2.4 * var(--sk-u)); line-height: 1.4; }
+
+.sk-full { position: fixed; bottom: 24px; left: 50%; translate: -50% 0; border-radius: 99px; background: #1c1917; padding: 14px 28px; font-size: 18px; font-weight: 600; color: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / .4); transition: opacity .3s; }
+.sk-full[hidden] { display: none; }
+.sk-still { cursor: none; }
+.sk-still .sk-full:not(:focus-visible) { opacity: 0; pointer-events: none; }
+
+/* TV menegak atau telefon: gambar di atas, ucapan di bawah. */
+@media (max-aspect-ratio: 1/1) {
+    .sk { --sk-u: min(1.7vw, 1.1vh); grid-template: 62vh minmax(0, 1fr) / minmax(0, 1fr); }
+    .sk-stage { padding: var(--sk-gap) var(--sk-gap) 0; }
+    .sk:is([data-empty], [data-over]) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+    .sk:is([data-empty], [data-over]) .sk-card { display: none; }
+    .sk:is([data-empty], [data-over]) .sk-side { display: flex; }
+    .sk[data-empty] .sk-qr { width: calc(38 * var(--sk-u)); align-self: flex-start; margin-top: auto; }
+}
+
+/* Hanya gambar yang bergerak antara petak. Bahagian lain tidak dirakam, supaya komputer dewan yang lama masih lancar. */
+:root { view-transition-name: none; }
+::view-transition-group(*) { animation-duration: .9s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
+::view-transition-old(*), ::view-transition-new(*) { height: 100%; object-fit: cover; object-position: 50% 35%; }

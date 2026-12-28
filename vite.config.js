@@ -13,6 +13,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/css/dash.css',
                 'resources/css/kamera.css',
+                'resources/css/skrin.css',
+                'resources/js/skrin.js',
                 'resources/css/seating.css',
                 'resources/js/customer/app.tsx',
                 'resources/css/admin.css',
