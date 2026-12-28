@@ -351,7 +351,7 @@ return [
         'tabs' => ['chip' => 'CHIP', 'r2' => 'Cloudflare R2', 'smtp' => 'SMTP', 'whatsapp' => 'WhatsApp'],
         'states' => ['off' => 'Belum disambungkan', 'untested' => 'Disimpan, belum diuji', 'connected' => 'Disambungkan', 'failed' => 'Ujian gagal'],
         'about' => [
-            'chip' => 'Bayaran FPX, kad dan e-wallet. Brand ID dan secret key ada dalam portal CHIP, di bahagian Developers.',
+            'chip' => 'Bayaran FPX, kad dan e-wallet. Dalam portal CHIP, API key ada di Developers, API Keys, dan Brand ID ada di halaman Brands.',
             'r2' => 'Storan gambar dan nota suara tetamu. Cipta token API R2 dengan Object Read & Write untuk bucket ini.',
             'smtp' => 'Jemputan staf, resit dan peringatan. Butirannya ada dalam cPanel, di Email Accounts, Connect Devices.',
             'whatsapp' => 'Peringatan RSVP melalui WhatsApp Cloud API. Anda boleh menyambungkannya kemudian.',
@@ -381,7 +381,7 @@ return [
         'disconnect' => 'Putuskan sambungan',
         'disconnect_confirm' => 'Putuskan sambungan :name? Kunci yang disimpan dipadam daripada panel ini.',
         'brand_id' => 'Brand ID',
-        'secret' => 'Secret key',
+        'secret' => 'API key (Secret key)',
         'account_id' => 'Account ID',
         'account_id_hint' => '32 huruf dan nombor, dipaparkan di halaman R2 dalam Cloudflare.',
         'bucket' => 'Nama bucket',
@@ -394,6 +394,20 @@ return [
         'password' => 'Kata laluan',
         'phone_id' => 'Phone number ID',
         'token' => 'Access token',
+        'webhook' => [
+            'title' => 'Webhook',
+            'on' => 'Disambungkan',
+            'off' => 'Belum disambungkan',
+            'about' => 'CHIP memberitahu laman ini sebaik wang diterima, supaya tempahan ditanda sudah bayar walaupun pelanggan menutup pelayar. Butang di bawah mendaftarkannya untuk anda.',
+            'after' => 'Simpan API key dan Brand ID dahulu.',
+            'mode' => 'CHIP mengasingkan webhook ujian dan sebenar. Selepas menukar API key, sambungkan webhook sekali lagi.',
+            'url' => 'Callback URL',
+            'by_hand' => 'Saya sudah cipta webhook dalam portal CHIP',
+            'by_hand_about' => 'Guna Callback URL di atas dan pilih semua peristiwa purchase dan payment. Kemudian tampal Public Key webhook itu di sini.',
+            'public_key' => 'Public Key',
+            'save' => 'Simpan Public Key',
+            'invalid' => 'Ini bukan Public Key yang sah. Salin semuanya, dari BEGIN PUBLIC KEY hingga END PUBLIC KEY.',
+        ],
     ],
 
     'cards' => [

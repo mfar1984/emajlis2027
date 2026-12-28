@@ -20,7 +20,11 @@ class PrivatePage
         $response->headers->set('X-Frame-Options', $request->routeIs('*.urus.pratonton') ? 'SAMEORIGIN' : 'DENY');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'same-origin');
-        $response->headers->set('Cache-Control', 'no-store, private');
+
+        // Gambar album boleh disimpan dalam pelayar pemiliknya, supaya grid tidak dimuat semula setiap kali.
+        if (! $request->routeIs('*.urus.album.fail')) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
 
         return $response;
     }

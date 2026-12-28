@@ -13,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\MessageBag;
@@ -25,8 +24,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class CardPageController extends Controller
 {
-    /** Alamat salah yang dibenarkan dari satu IP dalam 10 minit. */
-    private const GUESSES = 60;
+    use FindsCards;
 
     private const FILES = ['gambar' => 'photo', 'qr' => 'gift_qr'];
 
@@ -175,32 +173,8 @@ class CardPageController extends Controller
         ])->withHeaders(['Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex', 'X-Content-Type-Options' => 'nosniff', 'Referrer-Policy' => 'strict-origin-when-cross-origin', ...$preview ? [] : ['X-Frame-Options' => 'DENY']]);
     }
 
-    private function find(string $slug): Event
-    {
-        $event = $this->known(Event::query()->where('slug', $slug)->where('active', true)->first());
-        app()->setLocale($event->locale);
-
-        return $event;
-    }
-
     private function invited(Event $event, string $token): Rsvp
     {
         return $event->rsvps()->where('token', $token)->firstOrFail();
-    }
-
-    /**
-     * Hanya alamat yang salah dikira, supaya kad tidak boleh dicari dengan meneka tetapi tetamu yang berkongsi satu WiFi tidak disekat.
-     */
-    private function known(?Event $event): Event
-    {
-        $key = 'kad-salah:'.request()->ip();
-        abort_if(RateLimiter::tooManyAttempts($key, self::GUESSES), 429);
-
-        if (! $event) {
-            RateLimiter::hit($key, 10 * 60);
-            abort(404);
-        }
-
-        return $event;
     }
 }

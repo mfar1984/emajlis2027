@@ -50,14 +50,10 @@ class EventController extends Controller
             'latest' => $rows->whereNotNull('answered_at')->sortByDesc('answered_at')->take(5),
             'waiting' => $event->isOver() ? collect() : $rows->where('reply', Rsvp::WAIT)->take(5),
             'tags' => $event->plan ? Seating::tags($event, $rows) : collect(),
+            'shots' => $event->plan ? $event->media()->where('kind', 'photo')->whereNull('hidden_at')->latest('id')->limit(8)->get() : collect(),
             'steps' => $this->steps($event, $totals),
             'pending' => $event->active ? null : $event->orders()->where('status', Order::PENDING)->latest('id')->first(),
         ]);
-    }
-
-    public function album(Event $event): View
-    {
-        return view('customer.album', ['event' => $event]);
     }
 
     public function more(Event $event): View

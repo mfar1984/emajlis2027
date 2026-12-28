@@ -39,7 +39,7 @@ class CardController extends Controller
             'event' => $event,
             // Kad semasa sentiasa ada, walaupun ia sudah tidak dijual.
             'cards' => ($current ? $cards->union([$current['slug'] => $current]) : $cards)->sortByDesc(fn (array $card) => $card['slug'] === $event->card),
-            'fits' => fn (array $card) => $card['slug'] === $event->card || $ceiling === null || $card['price'] * 100 <= $ceiling,
+            'fits' => fn (array $card) => $card['slug'] === $event->card || $ceiling === null || $ceiling >= $card['price'] * 100,
             'songs' => $this->songs($event)->with('category')->orderBy('title')->get(),
             'summary' => $this->summary($event),
         ]);
@@ -52,7 +52,7 @@ class CardController extends Controller
                 $card = $this->catalog->find($value);
                 $ceiling = $event->cardCeiling();
 
-                if ($value !== $event->card && (! $card || ($ceiling !== null && $card['price'] * 100 > $ceiling))) {
+                if ($value !== $event->card && (! $card || ($ceiling !== null && $ceiling < $card['price'] * 100))) {
                     $fail(__('urus.error.card'));
                 }
             }],

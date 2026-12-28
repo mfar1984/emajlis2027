@@ -1,0 +1,2 @@
+@props(['rows'])
+@if ($rows->hasPages())<nav class="d-row d-mt">@if ($rows->previousPageUrl())<a class="d-btn" href="{{ $rows->previousPageUrl() }}">{{ __('album.newer') }}</a>@endif<span class="d-num">{{ __('album.page', ['n' => $rows->currentPage(), 'all' => $rows->lastPage()]) }}</span>@if ($rows->nextPageUrl())<a class="d-btn" href="{{ $rows->nextPageUrl() }}">{{ __('album.older') }}</a>@endif</nav>@endif

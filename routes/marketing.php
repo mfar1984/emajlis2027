@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CameraController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\CardPageController;
 use App\Http\Controllers\ChipSimulatorController;
@@ -52,6 +53,12 @@ Route::controller(CardPageController::class)->prefix('k/{slug}')->name('kad.')->
     Route::get('/fail/{file}', 'file')->whereIn('file', ['gambar', 'qr'])->name('fail');
     Route::get('/lagu', 'song')->name('lagu');
     Route::get('/kongsi.jpg', 'image')->name('kongsi');
+    Route::controller(CameraController::class)->group(function () {
+        Route::get('/kamera', 'show')->name('kamera');
+        Route::post('/kamera', 'store')->middleware('throttle:kamera');
+        Route::get('/album', 'album')->name('album');
+        Route::get('/album/{media}', 'photo')->whereNumber('media')->name('gambar');
+    });
     Route::post('/', 'reply')->middleware('throttle:rsvp');
     Route::get('/{token}', 'show')->name('keluarga');
     Route::post('/{token}', 'reply')->middleware('throttle:rsvp');

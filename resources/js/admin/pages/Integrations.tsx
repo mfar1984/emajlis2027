@@ -1,5 +1,5 @@
-import { router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { useId, useState } from 'react';
 import { inShell, Page } from '../layout';
 import { useMe, useText } from '../lib';
 import { Card, Field, Icon, Sheet, State, Tabs } from '../ui';
@@ -16,6 +16,7 @@ type Props = {
     hasSecret: boolean;
     status: { state: ConnectionState; detail: string | null; at: string | null };
     states: Record<Service, ConnectionState>;
+    webhook: { connected: boolean; byHand: boolean; url: string } | null;
 };
 
 const STATE_KIND = { off: 'off', untested: 'wait', connected: 'ok', failed: 'bad' } as const;
@@ -66,7 +67,55 @@ function ServiceForm({ service, values, hasSecret, locked }: { service: Service;
     );
 }
 
-export default function Integrations({ tab, values, hasSecret, status, states }: Props) {
+/* Perkara ketiga yang diperlukan oleh CHIP, selepas API key dan Brand ID. */
+function Webhook({ webhook, ready, locked }: { webhook: NonNullable<Props['webhook']>; ready: boolean; locked: boolean }) {
+    const { t } = useText();
+    const { errors } = usePage().props;
+    const [busy, setBusy] = useState(false);
+    const form = useForm({ public_key: '' });
+    const id = useId();
+
+    return (
+        <Card title={t('integrations.webhook.title')} icon="plug" aside={<State kind={webhook.connected ? 'ok' : 'off'}>{t(`integrations.webhook.${webhook.connected ? 'on' : 'off'}`)}</State>}>
+            <div className="box">
+                <p className="note" style={{ margin: '0 0 16px' }}>{t('integrations.webhook.about')}</p>
+                <Field label={t('integrations.webhook.url')} value={webhook.url} readOnly onFocus={(event) => event.target.select()} hint={t('integrations.webhook.mode')} />
+                {errors.webhook && <p className="error">{errors.webhook}</p>}
+                {!ready && <p className="note">{t('integrations.webhook.after')}</p>}
+                {ready && !locked && (
+                    <>
+                        <div className="row" style={{ marginTop: 16 }}>
+                            <button type="button" className={`button ${webhook.connected ? '' : 'primary'}`} disabled={busy} onClick={() => router.post('/admin/transactions/webhook', {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>
+                                <Icon name="plug" />
+                                {t(webhook.connected ? 'transactions.reconnect' : 'transactions.connect')}
+                            </button>
+                        </div>
+                        <details style={{ marginTop: 20 }} open={webhook.byHand || undefined}>
+                            <summary>{t('integrations.webhook.by_hand')}</summary>
+                            <form
+                                style={{ marginTop: 12 }}
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    form.put('/admin/integrations/chip/webhook', { preserveScroll: true, onSuccess: () => form.reset() });
+                                }}
+                            >
+                                <p className="note" style={{ margin: '0 0 14px' }}>{t('integrations.webhook.by_hand_about')}</p>
+                                <div className="field">
+                                    <label htmlFor={id}>{t('integrations.webhook.public_key')}</label>
+                                    <textarea id={id} rows={5} required spellCheck={false} placeholder="-----BEGIN PUBLIC KEY-----" aria-invalid={Boolean(form.errors.public_key)} value={form.data.public_key} onChange={(event) => form.setData('public_key', event.target.value)} />
+                                    {form.errors.public_key && <p className="error">{form.errors.public_key}</p>}
+                                </div>
+                                <div className="row" style={{ marginTop: 12 }}><button className="button" disabled={form.processing}>{t('integrations.webhook.save')}</button></div>
+                            </form>
+                        </details>
+                    </>
+                )}
+            </div>
+        </Card>
+    );
+}
+
+export default function Integrations({ tab, values, hasSecret, status, states, webhook }: Props) {
     const { t, day, time } = useText();
     const me = useMe();
     const [testing, setTesting] = useState(false);
@@ -127,6 +176,7 @@ export default function Integrations({ tab, values, hasSecret, status, states }:
                         )}
                     </div>
                 </Card>
+                {webhook && <Webhook webhook={webhook} ready={hasSecret && Boolean(values.brand_id)} locked={!mayEdit} />}
             </div>
 
             {leaving && (

@@ -26,6 +26,11 @@ class IntegrationController extends Controller
             'values' => $settings->values($tab),
             'hasSecret' => $settings->hasSecret($tab),
             'status' => $settings->status($tab),
+            'webhook' => $tab === 'chip' ? [
+                'connected' => filled(config('services.chip.webhook_key')),
+                'byHand' => filled(config('services.chip.webhook_key')) && blank(config('services.chip.webhook_id')),
+                'url' => route('chip.webhook'),
+            ] : null,
             'states' => collect(self::TABS)->mapWithKeys(fn (string $service) => [$service => $settings->status($service)['state']]),
         ]);
     }
@@ -75,6 +80,25 @@ class IntegrationController extends Controller
         $settings->recordTest($service, $ok, $detail);
         Audit::security('integration_tested', $service, status: $ok ? 'ok' : 'bad');
         Inertia::flash('done', $ok ? 'test_ok' : 'test_failed');
+
+        return back();
+    }
+
+    /**
+     * Kunci awam webhook yang dicipta sendiri dalam portal CHIP. Tanpa ID, panel ini tidak akan memadam webhook itu di CHIP.
+     */
+    public function webhook(Request $request, Settings $settings): RedirectResponse
+    {
+        abort_unless($settings->hasSecret('chip'), 404);
+        $key = trim(str_replace(['\\n', '\/', "\r"], ["\n", '/', ''], $request->validate(['public_key' => ['required', 'string', 'max:4000']])['public_key']), " \n\"");
+
+        if (! str_starts_with($key, '-----BEGIN PUBLIC KEY-----') || ! openssl_pkey_get_public($key)) {
+            throw ValidationException::withMessages(['public_key' => __('admin.integrations.webhook.invalid')]);
+        }
+
+        $settings->save('chip_webhook', ['id' => null, 'key' => $key]);
+        Audit::security('webhook_connected', 'chip');
+        Inertia::flash('done', 'webhook');
 
         return back();
     }

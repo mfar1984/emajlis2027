@@ -182,6 +182,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
 
     Route::controller(IntegrationController::class)->prefix('integrations')->group(function () {
         Route::get('/', 'index')->middleware('can.do:integrations.view')->name('integrations');
+        Route::put('/chip/webhook', 'webhook')->middleware('can.do:integrations.edit')->name('integrations.webhook');
         Route::put('/{service}', 'update')->middleware('can.do:integrations.edit')->name('integrations.update');
         Route::post('/{service}/test', 'test')->middleware(['can.do:integrations.edit', 'throttle:10,1'])->name('integrations.test');
         Route::delete('/{service}', 'destroy')->middleware('can.do:integrations.edit');

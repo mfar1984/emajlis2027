@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/css/zh.css',
                 'resources/js/app.js',
                 'resources/css/dash.css',
+                'resources/css/kamera.css',
                 'resources/css/seating.css',
                 'resources/js/customer/app.tsx',
                 'resources/css/admin.css',
