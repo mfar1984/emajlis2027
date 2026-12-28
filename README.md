@@ -80,6 +80,7 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 | Skrin dewan (`/screen/...`) dan kawalannya | `app/Support/HallScreen.php`, `app/Http/Controllers/ScreenController.php`, `app/Http/Controllers/Customer/ScreenController.php`, `resources/js/skrin.js`, `resources/js/papan.js`, `resources/css/skrin.css` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
 | Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
+| Pengesahan e-mel pelanggan | `app/Support/EmailVerification.php`, `app/Notifications/VerifyEmail.php`, `resources/views/customer/verify.blade.php` |
 | Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
 | Panel admin: skrin, rupa dan teks | `resources/js/admin/`, `resources/css/admin.css`, `lang/{en,ms}/admin.php` |
 
@@ -101,12 +102,18 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Gambar yang disorok atau dipadam hilang dari skrin pada pertanyaan seterusnya. Nota suara tidak dipaparkan.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
 
+## E-mel
+
+- E-mel hanya keluar melalui SMTP yang diisi dalam Integrations, tab SMTP. Selagi ia kosong, tiada e-mel dihantar.
+- Butang Send a test email di tab itu menghantar e-mel sebenar ke alamat yang ditaip, dan menunjukkan sebabnya jika gagal. Penerimanya direkodkan dalam Logs.
+- Pelanggan menerima pautan pengesahan semasa mendaftar dan selepas menukar e-mel. Pautan itu sah selama 3 hari.
+- Pengesahan ini hanya peringatan. Pelanggan yang belum mengesahkan e-mel masih boleh membayar dan mengurus majlis, dan peringatan tidak muncul selagi SMTP belum disambungkan.
+
 ## Belum siap
 
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
 - Dashboard pelanggan: urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
-- E-mel pelanggan belum disahkan semasa mendaftar.
 - Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
 - Kamera tetamu diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar.

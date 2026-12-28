@@ -2,6 +2,7 @@
     <div class="d-in">
         <a class="d-back" href="{{ lroute('majlis') }}"><x-customer.icon name="back" />{{ __('majlis.title') }}</a>
         <div class="d-hd"><h1 class="d-h1">{{ __('urus.account') }}</h1></div>
+        <x-customer.verify />
         <form method="post" action="{{ lroute('akaun') }}" >
             @csrf
             <div class="d-pair">

@@ -184,13 +184,13 @@ class Settings
         }
     }
 
-    public function recordTest(string $service, bool $ok, ?string $detail): void
+    public function recordTest(string $service, bool $ok, ?string $detail, ?string $reason = null): void
     {
-        $this->write(["$service.status" => json_encode(['ok' => $ok, 'detail' => $detail, 'at' => now()->toIso8601String()], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)]);
+        $this->write(["$service.status" => json_encode(['ok' => $ok, 'detail' => $detail, 'reason' => $reason, 'at' => now()->toIso8601String()], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)]);
     }
 
     /**
-     * @return array{state: 'off'|'untested'|'connected'|'failed', detail: string|null, at: string|null}
+     * @return array{state: 'off'|'untested'|'connected'|'failed', detail: string|null, reason: string|null, at: string|null}
      */
     public function status(string $service): array
     {
@@ -203,6 +203,7 @@ class Settings
                 default => $test['ok'] ? 'connected' : 'failed',
             },
             'detail' => $test['detail'] ?? null,
+            'reason' => $test['reason'] ?? null,
             'at' => $test['at'] ?? null,
         ];
     }

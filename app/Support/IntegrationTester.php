@@ -2,10 +2,10 @@
 
 namespace App\Support;
 
+use App\Notifications\TestEmail;
 use Illuminate\Http\Client\Response;
-use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -17,19 +17,20 @@ use Throwable;
 class IntegrationTester
 {
     /**
-     * @return array{0: bool, 1: string|null} Berjaya atau tidak, dan butiran ringkas daripada perkhidmatan itu
+     * @param  string  $to  Penerima e-mel ujian
+     * @return array{0: bool, 1: string|null, 2: string|null} Berjaya atau tidak, butiran ringkas daripada perkhidmatan itu, dan sebab SMTP gagal
      */
-    public function run(string $service, string $staffEmail): array
+    public function run(string $service, string $to): array
     {
         try {
             return [true, match ($service) {
                 'chip' => $this->chip(),
                 'r2' => $this->r2(),
-                'smtp' => $this->smtp($staffEmail),
+                'smtp' => $this->smtp($to),
                 'whatsapp' => $this->whatsapp(),
-            }];
+            }, null];
         } catch (Throwable $error) {
-            return [false, Str::limit($this->withoutSecrets($service, $error->getMessage()), 240)];
+            return [false, Str::limit($this->withoutSecrets($service, $error->getMessage()), 240), $service === 'smtp' ? $this->reason($error) : null];
         }
     }
 
@@ -75,11 +76,27 @@ class IntegrationTester
 
     private function smtp(string $to): string
     {
-        Mail::mailer('smtp')->raw(__('admin.mail.test.line', ['site' => config('site.name')]), fn (Message $message) => $message
-            ->to($to)
-            ->subject(__('admin.mail.test.subject', ['site' => config('site.name')])));
+        Notification::route('mail', $to)->notify(new TestEmail);
 
         return $to;
+    }
+
+    /**
+     * Punca kegagalan SMTP yang boleh dibaiki oleh staf. Penerangannya ada dalam admin.integrations.reasons.
+     */
+    private function reason(Throwable $error): string
+    {
+        $message = strtolower($error->getMessage());
+        $has = fn (string ...$words) => Str::contains($message, $words);
+
+        return match (true) {
+            $has('authenticat', 'code "535"', 'code "534"') => 'login',
+            $has('getaddrinfo', 'name or service not known', 'no such host') => 'host',
+            $has('certificate', 'ssl', 'tls', 'crypto') => 'tls',
+            $has('refused', 'timed out', 'unreachable', 'could not be established') => 'port',
+            $has('but got code "4', 'but got code "5') => 'refused',
+            default => 'other',
+        };
     }
 
     private function whatsapp(): string

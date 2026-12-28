@@ -28,6 +28,7 @@ class IntegrationController extends Controller
             'values' => $settings->values($tab),
             'hasSecret' => $settings->hasSecret($tab),
             'status' => $settings->status($tab),
+            'sender' => $tab === 'smtp' ? config('mail.from.address') : null,
             'webhook' => $tab === 'chip' ? [
                 'connected' => filled(config('services.chip.webhook_key')),
                 'byHand' => filled(config('services.chip.webhook_key')) && blank(config('services.chip.webhook_id')),
@@ -80,10 +81,12 @@ class IntegrationController extends Controller
         $this->known($service);
         abort_unless($settings->hasSecret($service), 404);
 
-        [$ok, $detail] = $tester->run($service, $request->user('staff')->email);
+        // E-mel ujian boleh dihantar ke mana-mana alamat, jadi penerimanya direkodkan dalam log.
+        $to = $service === 'smtp' ? $request->validate(['to' => ['nullable', 'string', 'email', 'max:255']])['to'] ?? $request->user('staff')->email : null;
+        [$ok, $detail, $reason] = $tester->run($service, (string) $to);
 
-        $settings->recordTest($service, $ok, $detail);
-        Audit::security('integration_tested', $service, status: $ok ? 'ok' : 'bad');
+        $settings->recordTest($service, $ok, $detail, $reason);
+        Audit::security('integration_tested', $service, $to ? [['field' => 'to', 'old' => null, 'new' => $to]] : [], status: $ok ? 'ok' : 'bad');
         Inertia::flash('done', $ok ? 'test_ok' : 'test_failed');
 
         return back();
