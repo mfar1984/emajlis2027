@@ -78,19 +78,32 @@ class HallScreen
     }
 
     /**
-     * Apa yang dipaparkan sekarang, yang terbaharu dahulu.
+     * Apa yang dipaparkan sekarang, yang terbaharu dahulu. Tanpa tarikh, skrin tidak tahu bila ia patut ditutup,
+     * jadi ia hanya memaparkan nama majlis dan kod QR.
      *
      * @return array{photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>}
      */
     public static function feed(Event $event): array
     {
+        if (! $event->starts_at) {
+            return ['photos' => [], 'wishes' => []];
+        }
+
         return [
             'photos' => self::photos($event)->latest('id')->limit(self::PHOTOS)->get(['id', 'guest', 'table_label'])
                 ->map(fn (Media $photo) => ['id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'url' => route('skrin.gambar', [$event->screen_token, $photo->id])])->all(),
             'wishes' => self::wishes($event)->latest('answered_at')->latest('id')->limit(self::WISHES)->get(['id', 'name', 'wish'])
                 // Ucapan yang disunting ialah ucapan baharu bagi skrin.
-                ->map(fn (Rsvp $rsvp) => ['id' => $rsvp->id.'-'.substr(md5($rsvp->wish), 0, 6), 'name' => $rsvp->name, 'text' => $rsvp->wish])->all(),
+                ->map(fn (Rsvp $rsvp) => ['id' => $rsvp->id.'-'.self::stamp($rsvp->wish), 'name' => $rsvp->name, 'text' => $rsvp->wish])->all(),
         ];
+    }
+
+    /**
+     * Cap isi satu ucapan, supaya kelulusan hanya terpakai pada teks yang dibaca oleh tuan rumah.
+     */
+    public static function stamp(string $wish): string
+    {
+        return substr(md5($wish), 0, 12);
     }
 
     private static function in(HasMany $rows, string $state, Event $event, ?string $hidden = null): HasMany

@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Media;
 use App\Models\Order;
+use App\Models\Rsvp;
 use App\Support\HallScreen;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -101,6 +102,7 @@ class HallScreenTest extends TestCase
         $album = "/events/{$this->event->id}/album";
         $this->postJson("$album/$one->id", ['hidden' => true])->assertOk();
         $this->assertSame([$two->id], $this->live()[0]);
+        $this->getJson("$this->home/items")->assertJsonPath('counts', ['waiting' => 0, 'showing' => 1, 'off' => 1]);
         $this->get("$url/photos/$one->id")->assertNotFound();
         $this->postJson("$album/$one->id", ['hidden' => false]);
         $this->assertSame([$two->id, $one->id], $this->live()[0]);
@@ -127,12 +129,17 @@ class HallScreenTest extends TestCase
         $this->assertSame([[$photo->id], []], $this->live());
         $this->getJson("$this->home/items")->assertJsonPath('counts', ['waiting' => 2, 'showing' => 1, 'off' => 0]);
         $mark('photo', $late->id, true);
-        $mark('wish', $wish->id, true);
+        // Teks yang diubah selepas senarai dibaca tidak diluluskan oleh ketikan yang lama.
+        $this->postJson("$this->home/items", ['kind' => 'wish', 'id' => $wish->id, 'show' => true, 'stamp' => HallScreen::stamp('Teks lama')])->assertOk();
+        $this->assertNull($wish->refresh()->on_screen);
+        $stale = Rsvp::query()->find($wish->id);
+        $this->postJson("$this->home/items", ['kind' => 'wish', 'id' => $wish->id, 'show' => true, 'stamp' => HallScreen::stamp('Tahniah')])->assertOk();
         $this->assertSame([[$late->id, $photo->id], ['Tahniah']], $this->live());
 
         // Ucapan yang diubah selepas diluluskan menunggu semula.
-        $wish->refresh()->update(['wish' => 'Lain pula']);
+        $stale->update(['wish' => 'Lain pula']);
         $this->assertSame([], $this->live()[1]);
+        $this->assertNull($wish->refresh()->on_screen);
 
         $this->post($this->home, ['screen_review' => 0, 'screen_wishes' => 0]);
         $this->assertSame([], $this->live()[1]);
@@ -192,7 +199,9 @@ class HallScreenTest extends TestCase
         $this->get($home)->assertSee('RM49');
         $pending = fn () => $event->orders()->where('status', Order::PENDING);
         $this->post("$home/buy")->assertRedirect();
+        $first = $pending()->sole()->id;
         $this->post("$home/buy")->assertRedirect();
+        $this->assertSame($first, $pending()->sole()->id);
         $this->assertSame(4900, $pending()->sole()->total);
         config(['site.addons.hall.price' => 59]);
         $this->post("$home/buy")->assertRedirect();
@@ -210,6 +219,24 @@ class HallScreenTest extends TestCase
         $bare = $this->makeEvent($this->customer, ['plan' => null, 'hall_display' => false]);
         $this->get("/events/$bare->id/screen")->assertOk()->assertSee('memerlukan kamera');
         $this->post("/events/$bare->id/screen/buy")->assertForbidden();
+    }
+
+    public function test_an_undated_event_shows_no_photos(): void
+    {
+        $photo = $this->photo();
+        $this->event->update(['starts_at' => null]);
+        $url = $this->screen();
+        $this->get($url)->assertOk()->assertSee('Imbas untuk hantar gambar')->assertDontSee("photos/$photo->id");
+        $this->assertSame([[], []], $this->live());
+        $this->get("$url/photos/$photo->id")->assertNotFound();
+        $this->get($this->home)->assertOk()->assertSee('Tetapkan tarikh majlis dahulu');
+    }
+
+    public function test_older_items_can_still_be_reached(): void
+    {
+        $this->event->media()->createMany(array_fill(0, 70, ['kind' => 'photo', 'disk' => 'local', 'path' => 'x.jpg', 'mime' => 'image/jpeg', 'size' => 1]));
+        $this->getJson("$this->home/items")->assertJsonCount(60, 'items.showing')->assertJsonPath('counts.showing', 70);
+        $this->getJson("$this->home/items?rows=120")->assertJsonCount(70, 'items.showing');
     }
 
     public function test_only_the_owner_controls_the_screen(): void

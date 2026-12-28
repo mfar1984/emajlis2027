@@ -8,6 +8,7 @@
                 <a class="d-btn d-pri" href="{{ $url }}" target="_blank" rel="noopener"><x-customer.icon name="screen" />{{ __('skrin.open') }}</a>
             </div>
         </div>
+        @unless ($event->starts_at)<p class="d-ban"><span>{{ __('skrin.undated') }}</span><a class="d-btn" href="{{ lroute('urus.kad', ['event' => $event]) }}#when">{{ __('urus.change') }}</a></p>@endunless
         <div class="d-live">
             <aside>
                 <section class="d-box" id="pautan">
@@ -49,7 +50,7 @@
                     </template>
                 </div>
                 @foreach (App\Support\HallScreen::STATES as $state)<p class="d-nil" x-show="tab === '{{ $state }}' && ! items.{{ $state }}.length" x-cloak>{{ __("skrin.empty.$state") }}</p>@endforeach
-                <p class="d-mu d-sm d-mt" x-show="counts[tab] > items[tab].length" x-cloak>{{ __('skrin.newest') }}</p>
+                <button type="button" class="d-btn d-mt" x-show="counts[tab] > items[tab].length && rows < 1200" x-on:click="more" x-cloak>{{ __('skrin.older') }}</button>
             </section>
         </div>
     </div>

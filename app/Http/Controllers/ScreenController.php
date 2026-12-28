@@ -61,7 +61,7 @@ class ScreenController extends Controller
     public function photo(string $token, string $media): HttpResponse
     {
         $event = $this->withScreen($token);
-        abort_if($event->screenOver(), 404);
+        abort_if(! $event->starts_at || $event->screenOver(), 404);
 
         return Album::response(HallScreen::photos($event)->findOrFail($media));
     }

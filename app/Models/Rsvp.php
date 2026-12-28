@@ -40,9 +40,10 @@ class Rsvp extends Model
     {
         static::creating(fn (self $rsvp) => $rsvp->token ??= Str::random(24));
         // Ucapan yang diubah selepas diluluskan untuk skrin dewan mesti diluluskan semula.
-        static::updating(function (self $rsvp) {
-            if ($rsvp->isDirty('wish') && $rsvp->on_screen) {
-                $rsvp->on_screen = null;
+        // Kelulusan dibaca daripada pangkalan data, kerana ia boleh diberi semasa tetamu sedang mengubah ucapannya.
+        static::updated(function (self $rsvp) {
+            if ($rsvp->wasChanged('wish') && self::query()->whereKey($rsvp->id)->where('on_screen', true)->update(['on_screen' => null])) {
+                $rsvp->setRawAttributes([...$rsvp->getAttributes(), 'on_screen' => null]);
             }
         });
     }

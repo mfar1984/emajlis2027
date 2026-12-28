@@ -16,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -25,8 +26,10 @@ use Illuminate\View\View;
  */
 class ScreenController extends Controller
 {
-    /** Yang terbaharu dalam setiap kumpulan. Nombor pada tab ialah jumlah sebenar. */
+    /** Yang terbaharu dalam setiap kumpulan, dan had selepas butang "Lagi" ditekan. Nombor pada tab ialah jumlah sebenar. */
     private const ROWS = 60;
+
+    private const MOST = 1200;
 
     public function show(Event $event): View
     {
@@ -53,25 +56,31 @@ class ScreenController extends Controller
         return back()->with('done', __('skrin.link.changed'));
     }
 
-    public function items(Event $event): JsonResponse
+    public function items(Request $request, Event $event): JsonResponse
     {
         $this->allowed($event);
 
-        return response()->json($this->board($event));
+        return response()->json($this->board($event, $request->integer('rows')));
     }
 
     public function mark(Request $request, Event $event): JsonResponse
     {
         $this->allowed($event);
-        $data = $request->validate(['kind' => ['required', Rule::in(['photo', 'wish'])], 'id' => ['required', 'integer'], 'show' => ['required', 'boolean']]);
+        $data = $request->validate(['kind' => ['required', Rule::in(['photo', 'wish'])], 'id' => ['required', 'integer'], 'show' => ['required', 'boolean'], 'stamp' => ['nullable', 'string', 'max:12']]);
         $show = (bool) $data['show'];
         $rows = $data['kind'] === 'photo' ? $event->media()->where('kind', 'photo') : $event->rsvps()->whereNotNull('wish');
         // Yang sudah dipadam sementara itu diabaikan. Jawapannya ialah senarai terkini.
         $row = $rows->find($data['id']);
+
+        // Tetamu mengubah ucapannya selepas senarai ini dibaca: teks baharu mesti dilihat dahulu.
+        if ($show && $row instanceof Rsvp && HallScreen::stamp($row->wish) !== ($data['stamp'] ?? null)) {
+            $row = null;
+        }
+
         // Gambar yang ditunjukkan di hadapan semua tetamu tidak lagi disorok dalam album.
         $row?->forceFill(['on_screen' => $show, ...$show && $row instanceof Media ? ['hidden_at' => null] : []])->save();
 
-        return response()->json($this->board($event));
+        return response()->json($this->board($event, $request->integer('rows')));
     }
 
     /**
@@ -103,6 +112,12 @@ class ScreenController extends Controller
             throw ValidationException::withMessages(['screen' => __('tempah.error.blocked')]);
         }
 
+        // Kunci bagi setiap majlis, kerana dua peranti mempunyai dua sesi dan boleh membuat dua tempahan serentak.
+        return Cache::lock("beli-skrin-$event->id", 60)->block(30, fn () => redirect()->away($this->checkout($event, $sales)));
+    }
+
+    private function checkout(Event $event, Sales $sales): string
+    {
         $lines = $sales->lines(null, null, ['hall']);
         $total = array_sum(array_column($lines, 'price'));
 
@@ -112,18 +127,19 @@ class ScreenController extends Controller
                 continue;
             }
 
+            // Tempahan yang disusun oleh staf bersama item lain kekal dengan harga yang sudah dipersetujui.
             if ($order->total === $total || $order->items->count() > 1) {
-                return redirect()->away($sales->payUrl($order));
+                return $sales->payUrl($order);
             }
 
             try {
                 $sales->cancel($order);
             } catch (SalesError) {
-                return redirect()->away($order->url());
+                return $order->url();
             }
         }
 
-        return redirect()->away($sales->payUrl($sales->order($event->customer, $event, $lines)));
+        return $sales->payUrl($sales->order($event->customer, $event, $lines));
     }
 
     /**
@@ -142,17 +158,18 @@ class ScreenController extends Controller
     /**
      * @return array{on: bool, counts: array<string, int>, items: array<string, list<array<string, mixed>>>}
      */
-    private function board(Event $event): array
+    private function board(Event $event, int $rows = 0): array
     {
+        $rows = max(self::ROWS, min(self::MOST, $rows));
         $counts = $items = [];
 
         foreach (HallScreen::STATES as $state) {
             [$photos, $wishes] = [HallScreen::photos($event, $state), HallScreen::wishes($event, $state)];
             $counts[$state] = $photos->count() + $wishes->count();
             $items[$state] = collect()
-                ->concat($photos->latest('id')->limit(self::ROWS)->get()->map(fn (Media $photo) => ['key' => "photo-$photo->id", 'kind' => 'photo', 'id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'src' => lroute('urus.album.fail', ['event' => $event, 'media' => $photo]).'?small=1', 'at' => $photo->created_at?->timestamp ?? 0]))
-                ->concat($wishes->latest('answered_at')->latest('id')->limit(self::ROWS)->get()->map(fn (Rsvp $rsvp) => ['key' => "wish-$rsvp->id", 'kind' => 'wish', 'id' => $rsvp->id, 'name' => $rsvp->name, 'text' => $rsvp->wish, 'at' => $rsvp->answered_at?->timestamp ?? 0]))
-                ->sortByDesc('at')->take(self::ROWS)->values()->all();
+                ->concat($photos->latest('id')->limit($rows)->get()->map(fn (Media $photo) => ['key' => "photo-$photo->id", 'kind' => 'photo', 'id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'src' => lroute('urus.album.fail', ['event' => $event, 'media' => $photo]).'?small=1', 'at' => $photo->created_at?->timestamp ?? 0]))
+                ->concat($wishes->latest('answered_at')->latest('id')->limit($rows)->get()->map(fn (Rsvp $rsvp) => ['key' => "wish-$rsvp->id", 'kind' => 'wish', 'id' => $rsvp->id, 'name' => $rsvp->name, 'text' => $rsvp->wish, 'stamp' => HallScreen::stamp($rsvp->wish), 'at' => $rsvp->answered_at?->timestamp ?? 0]))
+                ->sortByDesc('at')->take($rows)->values()->all();
         }
 
         return ['on' => HallScreen::isOn($event), 'counts' => $counts, 'items' => $items];
