@@ -36,6 +36,7 @@ class SalesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['admin.keys.confirm_password' => false]);
         $this->withoutVite();
         Notification::fake();
         $this->actingAs(Staff::factory()->administrator()->create(), 'staff');

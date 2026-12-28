@@ -4,6 +4,7 @@ use App\Http\Middleware\AdminPanel;
 use App\Http\Middleware\AdminRequest;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureStaffIsActive;
+use App\Http\Middleware\Guard;
 use App\Http\Middleware\MainHost;
 use App\Http\Middleware\MarketingGate;
 use App\Http\Middleware\OwnEvent;
@@ -31,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(MainHost::class);
+        // Berjalan selepas proksi dikenali, supaya yang disekat ialah alamat pelawat dan bukan alamat Cloudflare.
+        $middleware->append(Guard::class);
+        $middleware->trustProxies(at: (require __DIR__.'/../config/proxies.php')['cloudflare'], headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->alias([
             'own.event' => OwnEvent::class,
             'staff.active' => EnsureStaffIsActive::class,

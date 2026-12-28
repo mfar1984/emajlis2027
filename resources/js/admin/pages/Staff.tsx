@@ -14,6 +14,7 @@ type Person = {
     status: 'active' | 'invited' | 'suspended';
     seen: string | null;
     expires: string | null;
+    twoFactor: boolean;
     isMe: boolean;
     manageable: boolean;
 };
@@ -58,21 +59,23 @@ function PersonSheet({ person, roles, onClose }: { person: Person; roles: Role[]
     const { t } = useText();
     const me = useMe();
     const { errors } = usePage().props;
-    const [confirming, setConfirming] = useState<'suspend' | 'delete' | null>(null);
+    const [confirming, setConfirming] = useState<'suspend' | 'delete' | 'reset' | null>(null);
     const post = (action: string) => router.post(`/users/${person.id}/${action}`, {}, { preserveScroll: true, onSuccess: onClose });
+
+    const confirmLabel = t(confirming === 'delete' ? 'common.delete' : `staff.${confirming}`);
 
     if (confirming) {
         return (
-            <Sheet title={t(confirming === 'delete' ? 'common.delete' : 'staff.suspend')} onClose={onClose}>
+            <Sheet title={confirmLabel} onClose={onClose}>
                 <p>{t(`staff.${confirming}_confirm`, { name: person.name })}</p>
                 {errors.staff && <p className="error">{errors.staff}</p>}
                 <div className="row after">
                     <button
                         type="button"
                         className="button danger primary"
-                        onClick={() => (confirming === 'delete' ? router.delete(`/users/${person.id}`, { preserveScroll: true, onSuccess: onClose }) : post('suspend'))}
+                        onClick={() => (confirming === 'delete' ? router.delete(`/users/${person.id}`, { preserveScroll: true, onSuccess: onClose }) : post(confirming === 'reset' ? 'reset-two-factor' : 'suspend'))}
                     >
-                        {t(confirming === 'delete' ? 'common.delete' : 'staff.suspend')}
+                        {confirmLabel}
                     </button>
                     <button type="button" className="button" onClick={() => setConfirming(null)}>
                         {t('common.cancel')}
@@ -98,6 +101,12 @@ function PersonSheet({ person, roles, onClose }: { person: Person; roles: Role[]
                     <button type="button" className="button" onClick={() => post('activate')}>
                         <Icon name="check" />
                         {t('staff.activate')}
+                    </button>
+                )}
+                {me.may('users.edit') && person.twoFactor && (
+                    <button type="button" className="button" onClick={() => setConfirming('reset')}>
+                        <Icon name="shield" />
+                        {t('staff.reset')}
                     </button>
                 )}
                 {me.may('users.edit') && person.status !== 'suspended' && (
@@ -153,7 +162,7 @@ export default function Staff({ tab, counts, staff, roles }: Props) {
                 <div className="tools">
                     <input className="text" type="search" value={query} placeholder={t('common.filter')} aria-label={t('common.filter')} onChange={(event) => setQuery(event.target.value)} />
                 </div>
-                <div className="list" style={{ '--columns': '1.2fr 1.5fr 1.1fr 1.1fr 120px 20px' } as React.CSSProperties}>
+                <div className="list" style={{ '--columns': '1.7fr 1.5fr 1.1fr 1fr 110px 20px' } as React.CSSProperties}>
                     <div className="list-head">
                         <span>{t('staff.name')}</span>
                         <span>{t('staff.email')}</span>
@@ -174,6 +183,7 @@ export default function Staff({ tab, counts, staff, roles }: Props) {
                             <span className="main">
                                 <Avatar name={person.name} />
                                 <span>{person.name}</span>
+                                {person.twoFactor && <i className="tag" style={{ fontStyle: 'normal' }} title={t('two_factor.title')}>2FA</i>}
                                 {person.isMe && <i className="tag" style={{ fontStyle: 'normal' }}>{t('staff.you')}</i>}
                             </span>
                             <span className="quiet">{person.email}</span>

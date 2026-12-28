@@ -34,6 +34,8 @@ class AdminPanel extends Middleware
                 'role' => $staff->role->name,
                 'can' => $staff->role->granted(),
             ] : null,
+            // Halaman yang dibiarkan terbuka mengeluarkan staf sendiri. 0 bermaksud tidak dihidupkan.
+            'idle' => $staff ? config('admin.security.idle_minutes') : 0,
             'nav' => $staff ? $this->nav($staff) : [],
         ];
     }

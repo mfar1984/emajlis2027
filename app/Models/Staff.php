@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 
 #[Table('staff')]
 #[Fillable(['name', 'email', 'locale'])]
-#[Hidden(['password', 'remember_token', 'invite_token'])]
+#[Hidden(['password', 'remember_token', 'invite_token', 'two_factor_secret', 'recovery_codes'])]
 class Staff extends Authenticatable
 {
     /** @use HasFactory<StaffFactory> */
@@ -34,6 +34,7 @@ class Staff extends Authenticatable
             'password' => 'hashed',
             'invite_expires_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'recovery_codes' => 'array',
         ];
     }
 
@@ -48,6 +49,11 @@ class Staff extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === self::ACTIVE;
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_secret !== null;
     }
 
     public function isAdministrator(): bool

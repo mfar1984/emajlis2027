@@ -33,7 +33,16 @@ return [
     'max' => ['string' => ':Attribute tidak boleh melebihi :max aksara.'],
     'min' => ['string' => ':Attribute mesti sekurang-kurangnya :min aksara.'],
 
+    'password' => [
+        'mixed' => ':Attribute mesti ada huruf besar dan huruf kecil.',
+        'numbers' => ':Attribute mesti ada nombor.',
+        'symbols' => ':Attribute mesti ada simbol.',
+    ],
+
     'attributes' => [
+        'code' => 'kod',
+        'login_attempts' => 'bilangan percubaan',
+        'password_min' => 'panjang minimum',
         'name' => 'nama',
         'email' => 'e-mel',
         'password' => 'kata laluan',

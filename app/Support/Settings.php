@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -18,10 +19,17 @@ class Settings
      * Kumpulan => medan => laluan config.
      */
     public const FIELDS = [
-        'general' => ['name' => 'site.name', 'whatsapp' => 'site.whatsapp', 'tiktok' => 'site.tiktok', 'instagram' => 'site.instagram', 'maintenance' => 'site.maintenance'],
+        'general' => ['name' => 'site.name', 'whatsapp' => 'site.whatsapp', 'tiktok' => 'site.tiktok', 'instagram' => 'site.instagram', 'facebook' => 'site.facebook', 'description' => 'site.description', 'maintenance' => 'site.maintenance', 'notice' => 'site.notice'],
+        'images' => ['logo' => 'site.images.logo', 'icon' => 'site.images.icon', 'share' => 'site.images.share'],
         'company' => ['company' => 'site.company', 'ssm' => 'site.ssm', 'address' => 'site.address', 'email' => 'site.email', 'hours' => 'site.hours'],
         'languages' => ['default_locale' => 'admin.default_locale', 'site_locale' => 'site.default_locale', 'hidden_locales' => 'site.hidden_locales'],
         'albums' => ['delete_albums' => 'site.album.delete', 'album_grace' => 'site.album.grace'],
+        'security' => [
+            'require_two_factor' => 'admin.security.require_two_factor', 'login_attempts' => 'admin.security.login_attempts', 'lock_minutes' => 'admin.security.lock_minutes', 'idle_minutes' => 'admin.security.idle_minutes',
+            'password_min' => 'admin.security.password_min', 'password_mixed' => 'admin.security.password_mixed', 'password_numbers' => 'admin.security.password_numbers', 'password_symbols' => 'admin.security.password_symbols',
+        ],
+        'keys' => ['confirm_password' => 'admin.keys.confirm_password', 'mail_changes' => 'admin.keys.mail_changes', 'daily_check' => 'admin.keys.daily_check', 'remind_months' => 'admin.keys.remind_months'],
+        'attacks' => ['auto_block' => 'admin.attacks.auto_block', 'block_after' => 'admin.attacks.block_after', 'block_hours' => 'admin.attacks.block_hours', 'trap' => 'admin.attacks.trap', 'alarm' => 'admin.attacks.alarm'],
         'email' => ['from_name' => 'mail.from.name', 'from_address' => 'mail.from.address', 'reply_to' => 'mail.reply_to.address'],
         'packages' => [
             'basic_price' => 'site.plans.basic.price', 'basic_was' => 'site.plans.basic.was', 'basic_days' => 'site.plans.basic.days',
@@ -127,6 +135,42 @@ class Settings
         }
 
         return filled(config(self::FIELDS[$service][self::SECRETS[$service]]));
+    }
+
+    /**
+     * Empat aksara terakhir satu kunci, supaya staf dapat mengenalinya. Kata laluan e-mel tidak ditunjukkan langsung.
+     */
+    public function ending(string $service): ?string
+    {
+        $secret = (string) config(self::FIELDS[$service][self::SECRETS[$service]]);
+
+        return $service !== 'smtp' && $this->hasSecret($service) && strlen($secret) >= 16 ? substr($secret, -4) : null;
+    }
+
+    /**
+     * Bila kunci setiap perkhidmatan terakhir ditukar dalam panel. Kunci daripada .env tiada tarikh.
+     *
+     * @return array<string, CarbonImmutable>
+     */
+    public function changedAt(): array
+    {
+        $keys = collect(self::SECRETS)->map(fn (string $field, string $service) => "$service.$field");
+        $rows = DB::table('settings')->whereIn('key', $keys)->pluck('updated_at', 'key');
+
+        return $keys->filter(fn (string $key, string $service) => $rows->has($key) && $this->hasSecret($service))
+            ->map(fn (string $key) => CarbonImmutable::parse($rows[$key]))->all();
+    }
+
+    /**
+     * Bila kunci setiap perkhidmatan patut ditukar, mengikut Settings, tab API keys.
+     *
+     * @return array<string, CarbonImmutable>
+     */
+    public function dueAt(): array
+    {
+        $months = config('admin.keys.remind_months');
+
+        return $months ? array_map(fn (CarbonImmutable $changed) => $changed->addMonthsNoOverflow($months), $this->changedAt()) : [];
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\Staff;
 use App\Notifications\StaffLink;
 use App\Support\Audit;
+use App\Support\TwoFactor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,7 @@ class StaffController extends Controller
                 'status' => $staff->status,
                 'seen' => $staff->last_seen_at?->toIso8601String(),
                 'expires' => $staff->status === Staff::INVITED ? $staff->invite_expires_at?->toIso8601String() : null,
+                'twoFactor' => $staff->hasTwoFactor(),
                 'isMe' => $staff->is($me),
                 'manageable' => $me->mayManage($staff),
             ]),
@@ -138,6 +140,23 @@ class StaffController extends Controller
         Audit::security('link_created', $staff->name);
 
         return $this->sendLink($staff, back());
+    }
+
+    /**
+     * Untuk staf yang kehilangan telefon dan kod pemulihannya.
+     */
+    public function resetTwoFactor(Request $request, Staff $staff): RedirectResponse
+    {
+        $this->authorizeManage($request, $staff);
+
+        if ($staff->hasTwoFactor()) {
+            TwoFactor::disable($staff);
+            Audit::security('two_factor_reset', $staff->name, status: 'bad');
+        }
+
+        Inertia::flash('done', 'two_factor_reset');
+
+        return back();
     }
 
     public function destroy(Request $request, Staff $staff): RedirectResponse

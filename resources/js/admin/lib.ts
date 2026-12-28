@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import type { Shared, Text } from './types';
+import type { PasswordRule, Shared, Text } from './types';
 
 function find(text: Text, key: string): string | string[] | undefined {
     let value: Text | string | string[] | undefined = text;
@@ -64,6 +64,13 @@ export function useText() {
     };
 
     return { t, lines, format, day, dayKey, time, ago };
+}
+
+/** Petunjuk di bawah medan kata laluan baharu. */
+export function usePasswordHint({ min, needs }: PasswordRule) {
+    const { t } = useText();
+
+    return [t('invitation.rule', { n: min }), needs.length ? t('invitation.needs', { needs: needs.map((need) => t(`invitation.need.${need}`)).join(', ') }) : t('invitation.tip')].join(' ');
 }
 
 export function useMe() {

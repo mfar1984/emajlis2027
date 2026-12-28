@@ -5,10 +5,12 @@ namespace App\Support;
 use App\Notifications\TestEmail;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
 use Throwable;
 
 /**
@@ -17,16 +19,16 @@ use Throwable;
 class IntegrationTester
 {
     /**
-     * @param  string  $to  Penerima e-mel ujian
+     * @param  string|null  $to  Penerima e-mel ujian. Tanpanya, SMTP hanya disemak dengan log masuk dan tiada e-mel dihantar
      * @return array{0: bool, 1: string|null, 2: string|null} Berjaya atau tidak, butiran ringkas daripada perkhidmatan itu, dan sebab SMTP gagal
      */
-    public function run(string $service, string $to): array
+    public function run(string $service, ?string $to = null): array
     {
         try {
             return [true, match ($service) {
                 'chip' => $this->chip(),
                 'r2' => $this->r2(),
-                'smtp' => $this->smtp($to),
+                'smtp' => $to ? $this->smtp($to) : $this->signIn(),
                 'whatsapp' => $this->whatsapp(),
             }, null];
         } catch (Throwable $error) {
@@ -79,6 +81,21 @@ class IntegrationTester
         Notification::route('mail', $to)->notify(new TestEmail);
 
         return $to;
+    }
+
+    /**
+     * Log masuk ke pelayan e-mel, kemudian tutup. Panel menerangkan keputusan tanpa butiran ini sendiri.
+     */
+    private function signIn(): null
+    {
+        $transport = Mail::mailer('smtp')->getSymfonyTransport();
+
+        if ($transport instanceof SmtpTransport) {
+            $transport->start();
+            $transport->stop();
+        }
+
+        return null;
     }
 
     /**

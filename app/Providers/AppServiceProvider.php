@@ -6,6 +6,7 @@ use App\Support\CardCatalog;
 use App\Support\CardStudio;
 use App\Support\Chip;
 use App\Support\ChipSimulator;
+use App\Support\Firewall;
 use App\Support\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CardCatalog::class, fn () => new CardCatalog(public_path('koleksi-kad'), public_path('koleksi-kad-panel')));
         $this->app->singleton(CardStudio::class, fn ($app) => new CardStudio($app->make(CardCatalog::class), public_path('koleksi-kad-panel')));
         $this->app->bind(Chip::class, fn () => ChipSimulator::wanted() ? new ChipSimulator : new Chip);
+        $this->app->singleton(Firewall::class, fn () => new Firewall(config('admin.firewall_file')));
         $this->app->singleton(Settings::class, fn () => new Settings(config('admin.settings_file')));
     }
 

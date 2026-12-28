@@ -1,8 +1,10 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { inShell, Page } from '../layout';
-import { useMe, useText } from '../lib';
-import type { Shared } from '../types';
-import { Card, Field, Select } from '../ui';
+import { useMe, usePasswordHint, useText } from '../lib';
+import { TwoFactorCard } from '../two-factor';
+import type { TwoFactorState } from '../two-factor';
+import type { PasswordRule, Shared } from '../types';
+import { Card, Field, Icon, Select } from '../ui';
 
 function Profile() {
     const { t } = useText();
@@ -34,8 +36,9 @@ function Profile() {
     );
 }
 
-function Password() {
+function Password({ rule }: { rule: PasswordRule }) {
     const { t } = useText();
+    const hint = usePasswordHint(rule);
     const { data, setData, put, processing, errors, reset } = useForm({ current_password: '', password: '', password_confirmation: '' });
 
     return (
@@ -48,7 +51,7 @@ function Password() {
                 }}
             >
                 <Field label={t('account.current')} type="password" autoComplete="current-password" required value={data.current_password} error={errors.current_password} onChange={(event) => setData('current_password', event.target.value)} />
-                <Field label={t('account.new')} type="password" autoComplete="new-password" required minLength={10} hint={t('invitation.rule')} value={data.password} error={errors.password} onChange={(event) => setData('password', event.target.value)} />
+                <Field label={t('account.new')} type="password" autoComplete="new-password" required minLength={rule.min} hint={hint} value={data.password} error={errors.password} onChange={(event) => setData('password', event.target.value)} />
                 <Field label={t('account.confirm')} type="password" autoComplete="new-password" required value={data.password_confirmation} onChange={(event) => setData('password_confirmation', event.target.value)} />
                 <div className="row">
                     <button className="button primary" disabled={processing}>{t('account.password')}</button>
@@ -59,7 +62,7 @@ function Password() {
     );
 }
 
-export default function Account() {
+export default function Account({ rule, twoFactor }: { rule: PasswordRule; twoFactor: TwoFactorState }) {
     const { t } = useText();
     const { nav } = usePage<Shared>().props;
     const me = useMe();
@@ -67,9 +70,16 @@ export default function Account() {
 
     return (
         <Page title={t('modules.account.name')} about={t('modules.account.about')}>
+            {twoFactor.required && !twoFactor.on && (
+                <p className="warning">
+                    <Icon name="alert" />
+                    {t('two_factor.required')}
+                </p>
+            )}
             <div className="pair">
                 <Profile />
-                <Password />
+                <TwoFactorCard state={twoFactor} />
+                <Password rule={rule} />
                 <Card title={t('account.access')} icon="grid">
                     <div className="box">
                         <h2>{me.role}</h2>

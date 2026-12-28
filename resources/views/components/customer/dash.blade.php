@@ -28,7 +28,7 @@
     <title>{{ $title }} | {{ config('site.name') }}</title>
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#ffffff">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ site_image('icon') }}">
     {{ $head }}
     <script>document.documentElement.classList.add('js')</script>
     @if ($seating)

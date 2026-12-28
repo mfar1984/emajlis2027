@@ -20,7 +20,7 @@ type Props = {
     events: { today: number; month: number; later: number; next: EventBrief[] } | null;
     tickets: { new: number; replied: number; resolved: number; oldest: string | null } | null;
     cards: { total: number; min: number | null; max: number | null; themes: number[] } | null;
-    attention: { webhooks: number; signins: number };
+    attention: { webhooks: number; signins: number; connections: { failed: string[]; old: string[] } };
     staff: { id: number; name: string; role: string; seen: string }[] | null;
     activity: LogRow[] | null;
     security: LogRow[] | null;
@@ -176,10 +176,13 @@ type Alert = { icon: IconName; tone: Tone; title: string; about: string; href: s
 
 function useAlerts({ tickets, orders, attention }: Props): Alert[] {
     const { t, ago } = useText();
+    const names = (services: string[]) => services.map((service) => t(`integrations.tabs.${service}`)).join(', ');
     const alerts: (Alert | false | null)[] = [
         tickets && tickets.new > 0 && { icon: 'tick', tone: 'red', title: t('overview.alerts.tickets', { n: tickets.new }), about: t('overview.alerts.tickets_about', { time: ago(tickets.oldest) }), href: '/tickets' },
         attention.webhooks > 0 && { icon: 'alert', tone: 'red', title: t('overview.alerts.webhooks', { n: attention.webhooks }), about: t('overview.alerts.webhooks_about'), href: '/transactions?tab=webhook' },
         attention.signins > 0 && { icon: 'shield', tone: 'red', title: t('overview.alerts.signins', { n: attention.signins }), about: t('overview.alerts.signins_about'), href: '/logs?tab=security' },
+        attention.connections.failed.length > 0 && { icon: 'plug', tone: 'red', title: t('overview.alerts.connections', { names: names(attention.connections.failed) }), about: t('overview.alerts.connections_about'), href: '/integrations' },
+        attention.connections.old.length > 0 && { icon: 'lock', tone: 'warn', title: t('overview.alerts.old_keys', { names: names(attention.connections.old) }), about: t('overview.alerts.old_keys_about'), href: '/settings?tab=keys' },
         orders && orders.waiting > 0 && { icon: 'cart', tone: 'warn', title: t('overview.alerts.orders', { n: orders.waiting }), about: t('overview.alerts.orders_about', { total: money(orders.owed) }), href: '/orders?tab=pending' },
     ];
 
@@ -192,7 +195,7 @@ export default function Overview(props: Props) {
     const alerts = useAlerts(props);
     const now = sales ? sum(sales.map((day) => day.now)) : 0;
     const before = sales ? sum(sales.map((day) => day.before)) : 0;
-    const watching = Boolean(orders || tickets || sales || activity);
+    const watching = Boolean(orders || tickets || sales || activity || alerts.length);
     const left = setup?.filter((step) => !step.done).length ?? 0;
     const empty = !watching && !events && !staff;
 

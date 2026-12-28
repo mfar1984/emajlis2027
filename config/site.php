@@ -16,6 +16,12 @@ return [
     'hours' => env('SITE_HOURS'),
     'tiktok' => env('SITE_TIKTOK'),
     'instagram' => env('SITE_INSTAGRAM'),
+    'facebook' => env('SITE_FACEBOOK'),
+
+    // Diisi dalam panel admin, Settings. Selagi kosong, teks dalam lang/*.json dan gambar asal digunakan.
+    'description' => null,
+    'notice' => null,
+    'images' => ['logo' => null, 'icon' => null, 'share' => null],
 
     // Ditukar dalam panel admin, Settings.
     'maintenance' => false,

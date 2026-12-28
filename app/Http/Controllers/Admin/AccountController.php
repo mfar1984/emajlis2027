@@ -4,19 +4,46 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Support\Audit;
+use App\Support\QrSvg;
+use App\Support\StaffPassword;
+use App\Support\Totp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AccountController extends Controller
 {
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
-        return Inertia::render('Account');
+        $staff = $request->user('staff');
+
+        return Inertia::render('Account', [
+            'rule' => StaffPassword::facts(),
+            'twoFactor' => [
+                'on' => $staff->hasTwoFactor(),
+                'required' => config('admin.security.require_two_factor'),
+                'codesLeft' => count($staff->recovery_codes ?? []),
+                'setup' => $staff->hasTwoFactor() ? null : $this->setup($request),
+            ],
+        ]);
+    }
+
+    /**
+     * @return array{secret: string, qr: array{size: int, path: string}}|null
+     */
+    private function setup(Request $request): ?array
+    {
+        if (! $setup = $request->session()->get(TwoFactorController::SETUP)) {
+            return null;
+        }
+
+        $secret = Crypt::decryptString($setup);
+
+        return ['secret' => $secret, 'qr' => QrSvg::make(Totp::uri($secret, $request->user('staff')->email, config('site.name')))];
     }
 
     public function update(Request $request): RedirectResponse
@@ -43,7 +70,7 @@ class AccountController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'string', 'current_password:staff'],
-            'password' => ['required', 'confirmed', 'different:current_password', Password::min(10), 'max:72'],
+            'password' => ['required', 'confirmed', 'different:current_password', StaffPassword::rule(), 'max:72'],
         ]);
 
         // Middleware auth.session mengeluarkan semua peranti lain apabila kata laluan berubah.

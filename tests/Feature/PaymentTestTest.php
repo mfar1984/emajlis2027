@@ -31,6 +31,7 @@ class PaymentTestTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['admin.keys.confirm_password' => false]);
         $this->withoutVite();
         $this->actingAs(Staff::factory()->administrator()->create(['email' => 'staf@contoh.my']), 'staff');
         $this->key = openssl_pkey_new(['private_key_bits' => 2048]);
