@@ -29,10 +29,19 @@ return new class extends Migration
             $table->unique(['event_id', 'upload_key']);
             $table->index(['event_id', 'device', 'kind']);
         });
+
+        // Fail yang sedang ditulis atau perlu dibuang. Barisnya hilang apabila gambar siap disimpan atau failnya sudah dipadam.
+        Schema::create('stray_files', function (Blueprint $table) {
+            $table->id();
+            $table->string('disk', 10);
+            $table->string('path')->index();
+            $table->timestamp('created_at')->index();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('stray_files');
         Schema::table('media', function (Blueprint $table) {
             $table->dropUnique(['event_id', 'upload_key']);
             $table->dropIndex(['event_id', 'device', 'kind']);

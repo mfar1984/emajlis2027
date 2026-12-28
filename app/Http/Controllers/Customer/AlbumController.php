@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -45,8 +46,8 @@ class AlbumController extends Controller
                 'tersorok' => $media->whereNotNull('hidden_at'),
                 default => $media->where('kind', '<>', 'voice')->whereNull('hidden_at'),
             })->orderByDesc('id')->paginate(72, pageName: 'halaman')->withQueryString(),
-            'voices' => $tab === 'ucapan' ? $event->media()->where('kind', 'voice')->orderByDesc('id')->limit(300)->get() : collect(),
-            'wishes' => $tab === 'ucapan' ? $wishes->latest('answered_at')->limit(300)->get(['name', 'wish']) : collect(),
+            'voices' => $tab === 'ucapan' ? $event->media()->where('kind', 'voice')->orderByDesc('id')->paginate(40, pageName: 'suara')->withQueryString() : collect(),
+            'wishes' => $tab === 'ucapan' ? $wishes->latest('answered_at')->latest('id')->paginate(40, ['name', 'wish'], 'helaian')->withQueryString() : collect(),
         ]);
     }
 
@@ -62,7 +63,11 @@ class AlbumController extends Controller
         ], ['album_at' => __('album.error.at')]);
 
         $data['album_at'] = $data['album_view'] === 'later' ? CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $data['album_at'], config('admin.timezone'))->utc() : null;
-        $event->update($data);
+        // Hanya ubah apa yang ditukar dalam borang ini. Tab lama yang masih terbuka tidak boleh membuka semula album yang sudah ditutup.
+        $before = json_decode((string) $request->string('dulu'), true) ?: [];
+        $same = fn (string $field) => array_key_exists($field, $before) && (string) $before[$field] === (string) $request->input($field);
+        $kept = array_filter(['shots', 'film_tone', 'album_review'], $same);
+        $event->update(Arr::except($data, [...$kept, ...$same('album_view') && $same('album_at') ? ['album_view', 'album_at'] : []]));
 
         return back()->with('done', __('urus.saved'));
     }

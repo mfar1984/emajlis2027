@@ -86,7 +86,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 Tetapkan document root domain kepada folder `public`. `public/build` tidak disimpan dalam Git, jadi jalankan `npm run build` di pelayan atau muat naik folder itu selepas membinanya.
 Tetapkan `APP_URL` kepada alamat sebenar laman, contohnya `https://domain-anda.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
 Selepas mengubah `.env`, jalankan `php artisan optimize`.
-Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan dan rekod webhook lama dibuang:
+Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, rekod webhook lama dibuang dan fail album yang tertinggal dibersihkan:
 
 ```sh
 * * * * * cd /home/AKAUN/e-majlis && php artisan schedule:run >/dev/null 2>&1

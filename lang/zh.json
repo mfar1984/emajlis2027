@@ -880,5 +880,7 @@
     "qr.copies": "卡片数量",
     "qr.seats": "安排座位",
     "qr.card.lead": "帮我们记录今天",
-    "qr.card.how": "用手机相机扫描，输入姓名即可拍照。"
+    "qr.card.how": "用手机相机扫描，输入姓名即可拍照。",
+    "album.zip.missing": "未能下载",
+    "album.zip.missing.about": "制作 ZIP 时无法读取以下文件，请重新下载。"
 }

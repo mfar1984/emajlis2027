@@ -880,5 +880,7 @@
     "qr.copies": "Bilangan kad",
     "qr.seats": "Susun meja",
     "qr.card.lead": "Bantu kami merakam hari ini",
-    "qr.card.how": "Imbas dengan kamera telefon. Taip nama dan mula ambil gambar."
+    "qr.card.how": "Imbas dengan kamera telefon. Taip nama dan mula ambil gambar.",
+    "album.zip.missing": "Tidak dapat dimuat turun",
+    "album.zip.missing.about": "Fail ini tidak dapat dibaca semasa ZIP dibuat. Cuba muat turun sekali lagi."
 }

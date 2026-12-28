@@ -77,13 +77,13 @@ class CameraController extends Controller
         // Tona yang dipilih tuan rumah mengatasi apa yang dihantar oleh telefon.
         $tone = in_array($data['tone'] ?? null, Album::tones($event), true) ? $data['tone'] : Album::tones($event)[0];
         $photo = $data['kind'] === 'photo';
-        $media = Album::add($event, $data['file'], [
+        $kept = Album::add($event, $data['file'], [
             'kind' => $data['kind'], 'guest' => trim($data['guest']), 'device' => $data['device'], 'key' => $data['key'],
             'tone' => $photo ? $tone : null, 'table' => $this->table($event, $data['table'] ?? null),
             'seconds' => $photo ? null : max(1, min((int) ($data['seconds'] ?? 1), config('site.camera.seconds'))),
         ]);
 
-        return response()->json(['left' => Album::left($event, $data['device'], $data['kind']), 'full' => ! $media], $media ? 200 : 409, ['Cache-Control' => 'no-store']);
+        return response()->json(['left' => Album::left($event, $data['device'], $data['kind']), 'full' => ! $kept], $kept ? 200 : 409, ['Cache-Control' => 'no-store']);
     }
 
     public function album(string $slug): Response
@@ -104,7 +104,7 @@ class CameraController extends Controller
         abort_unless($event->guestsMayView(), 404);
         $photo = $event->media()->where('kind', 'photo')->whereNull('hidden_at')->findOrFail($media);
 
-        return Album::response($photo, $request->boolean('kecil') ? 'thumb' : 'path', $request->boolean('muat'));
+        return Album::response($photo, $request->boolean('kecil') ? 'thumb' : 'path', $request->boolean('muat'), guest: true);
     }
 
     private function withCamera(string $slug): Event

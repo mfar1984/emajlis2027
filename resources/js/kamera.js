@@ -34,9 +34,16 @@ const store = (() => {
             const saved = await run('readonly', (box) => box.getAll()).catch(() => []);
             return [...saved, ...memory.values()].filter((item) => item.slug === slug).sort((a, b) => a.at - b.at);
         },
+        /** True jika ia akan kekal selepas halaman ditutup. */
         async put(item) {
             // Safari lama gagal menyimpan Blob, jadi baitnya yang disimpan.
-            try { await run('readwrite', (box) => box.put(item)); } catch { memory.set(item.key, item); }
+            try {
+                await run('readwrite', (box) => box.put(item));
+                return true;
+            } catch {
+                memory.set(item.key, item);
+                return false;
+            }
         },
         async drop(key) {
             memory.delete(key);
@@ -64,7 +71,7 @@ async function squeeze(source, width, height, limit) {
 
 export default (setup) => {
     // Di luar data Alpine: strim dan perakam tidak boleh dibungkus sebagai proxy.
-    let stream = null, recorder = null, chunks = [], timer = 0, retry = 0, sending = false, wait = 4000, clip = null;
+    let stream = null, recorder = null, chunks = [], timer = 0, retry = 0, sending = false, wait = 4000, clip = null, turn = 0;
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
@@ -117,20 +124,23 @@ export default (setup) => {
 
         async start() {
             this.close();
+            const mine = turn;
             if (! navigator.mediaDevices?.getUserMedia) return void (this.blocked = true);
             try {
                 const next = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: this.back ? 'environment' : 'user', width: { ideal: 2560 }, height: { ideal: 1920 } } });
-                if (this.step !== 'kamera' || document.hidden) return void next.getTracks().forEach((track) => track.stop());
+                if (mine !== turn || document.hidden) return void next.getTracks().forEach((track) => track.stop());
                 stream = next;
                 this.$refs.video.srcObject = stream;
                 await this.$refs.video.play().catch(() => {});
                 this.live = true;
                 this.blocked = false;
             } catch {
-                this.blocked = true;
+                if (mine === turn) this.blocked = true;
             }
         },
         close() {
+            // Permintaan kamera yang masih berjalan menjadi lapuk, dan strimnya dihentikan apabila tiba.
+            turn++;
             stream?.getTracks().forEach((track) => track.stop());
             stream = null;
             this.live = false;
@@ -181,7 +191,6 @@ export default (setup) => {
             try {
                 const { blob } = await squeeze(source, width, height, setup.bytes);
                 this.used++;
-                remember.set(`${slug}:photo`, this.used);
                 this.note = '';
                 await this.queue({ kind: 'photo', tone: this.tone, bytes: await blob.arrayBuffer(), type: 'image/jpeg' });
             } catch {
@@ -195,7 +204,8 @@ export default (setup) => {
             if (item.kind === 'photo') this.keep(full, setup.preview ? 'sent' : 'waiting');
             if (setup.preview) return;
             this.pending++;
-            await store.put(full);
+            // Kiraan hanya diingat jika gambarnya juga selamat. Selain itu, pelayan membetulkannya selepas dihantar.
+            if (await store.put(full)) remember.set(`${slug}:${item.kind}`, item.kind === 'photo' ? this.used : this.spoken);
             this.send();
         },
         keep(item, state) {
@@ -293,7 +303,6 @@ export default (setup) => {
             if (! clip || ! this.voiceLeft) return;
             const { blob, seconds } = clip;
             this.spoken++;
-            remember.set(`${slug}:voice`, this.spoken);
             this.$refs.suara.close();
             await this.queue({ kind: 'voice', bytes: await blob.arrayBuffer(), type: blob.type.split(';')[0], seconds });
         },

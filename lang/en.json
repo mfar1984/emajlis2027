@@ -880,5 +880,7 @@
     "qr.copies": "Number of cards",
     "qr.seats": "Arrange tables",
     "qr.card.lead": "Help us capture today",
-    "qr.card.how": "Scan with your phone camera. Type your name and start shooting."
+    "qr.card.how": "Scan with your phone camera. Type your name and start shooting.",
+    "album.zip.missing": "Could not be downloaded",
+    "album.zip.missing.about": "These files could not be read while the ZIP was made. Please download it again."
 }

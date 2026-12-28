@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         // Satu telefon, dan semua telefon di belakang satu WiFi dewan.
         RateLimiter::for('kamera', fn (Request $request) => [
             Limit::perMinutes(10, 120)->by("kamera|{$request->route('slug')}|".sha1((string) json_encode($request->input('device')))),
-            Limit::perMinutes(10, 3000)->by("kamera-ip|{$request->ip()}"),
+            Limit::perMinutes(10, 1500)->by("kamera-ip|{$request->ip()}"),
         ]);
 
         // Cache config mesti kekal dengan nilai .env sahaja. Jika tidak, kunci rahsia tertulis di dalamnya

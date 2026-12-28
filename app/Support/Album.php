@@ -7,6 +7,7 @@ use App\Models\Media;
 use GdImage;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -61,26 +62,27 @@ class Album
     }
 
     /**
-     * Simpan satu gambar atau nota suara. Null bermaksud filem telefon ini, atau album ini, sudah penuh.
+     * Simpan satu gambar atau nota suara. False bermaksud filem telefon ini, atau album ini, sudah penuh.
      *
      * @param  array{kind: string, guest: string, device: string, key: string, tone: ?string, seconds: ?int, table: ?string}  $about
      */
-    public static function add(Event $event, UploadedFile $file, array $about): ?Media
+    public static function add(Event $event, UploadedFile $file, array $about): bool
     {
-        $sent = fn () => $event->media()->where('upload_key', $about['key'])->first();
+        $sent = fn () => $event->media()->where('upload_key', $about['key'])->exists() || Cache::has(Media::deletedKey($event->id, $about['key']));
 
-        if ($media = $sent()) {
-            return $media;
+        if ($sent()) {
+            return true;
         }
 
         if (self::full($event, $about)) {
-            return null;
+            return false;
         }
 
         $disk = self::disk();
         $name = "majlis/$event->id/".Str::lower((string) Str::ulid());
         $files = $about['kind'] === 'photo' ? self::develop($file, $about['tone'] ?? 'plain', $name) : self::sound($file, $name);
-        $paths = array_filter([$files['path'][0], $files['thumb'][0] ?? null, $files['original'][0] ?? null]);
+        $paths = array_values(array_filter([$files['path'][0], $files['thumb'][0] ?? null, $files['original'][0] ?? null]));
+        StrayFiles::note($disk, $paths);
 
         try {
             foreach (array_filter([$files['path'], $files['thumb'] ?? null, $files['original'] ?? null]) as [$path, $bytes]) {
@@ -89,31 +91,38 @@ class Album
                 }
             }
 
-            $media = DB::transaction(function () use ($event, $about, $disk, $files) {
+            $kept = DB::transaction(function () use ($event, $about, $disk, $files, $paths) {
                 // Dua gambar dari telefon yang sama boleh tiba serentak, jadi baki dikira semula di bawah kunci.
                 $now = Event::query()->lockForUpdate()->find($event->id);
 
-                return self::full($event, $about) ? null : $event->media()->create([
+                if (self::full($now, $about)) {
+                    return false;
+                }
+
+                StrayFiles::forget($paths);
+                $event->media()->create([
                     'kind' => $about['kind'], 'disk' => $disk, 'mime' => $files['mime'], 'guest' => $about['guest'], 'table_label' => $about['table'],
                     'path' => $files['path'][0], 'thumb' => $files['thumb'][0] ?? null, 'untoned' => $files['original'][0] ?? null,
                     'size' => array_sum(array_map(fn (?array $each) => strlen($each[1] ?? ''), [$files['path'], $files['thumb'] ?? null, $files['original'] ?? null])),
                     'tone' => $about['tone'], 'seconds' => $about['seconds'], 'device' => self::device($about['device']), 'upload_key' => $about['key'],
                     'hidden_at' => $now->album_review ? now() : null,
                 ]);
+
+                return true;
             });
         } catch (UniqueConstraintViolationException) {
-            $media = null;
+            $kept = false;
         } catch (Throwable $error) {
-            rescue(fn () => Storage::disk($disk)->delete($paths));
+            StrayFiles::remove($disk, $paths);
 
             throw $error;
         }
 
-        if (! $media) {
-            rescue(fn () => Storage::disk($disk)->delete($paths));
+        if (! $kept) {
+            StrayFiles::remove($disk, $paths);
         }
 
-        return $media ?? $sent();
+        return $kept || $sent();
     }
 
     /**
@@ -131,9 +140,11 @@ class Album
     }
 
     /**
+     * Tetamu boleh hilang hak melihat pada bila-bila masa, jadi pelayar mereka mesti bertanya semula dan pautan R2 mereka pendek.
+     *
      * @param  'path'|'thumb'|'untoned'  $which
      */
-    public static function response(Media $media, string $which = 'path', bool $download = false): Response
+    public static function response(Media $media, string $which = 'path', bool $download = false, bool $guest = false): Response
     {
         $path = $media->$which ?? $media->path;
         $disk = Storage::disk($media->disk);
@@ -142,14 +153,20 @@ class Album
         if ($media->disk !== 'local') {
             $options = $download ? ['ResponseContentDisposition' => "attachment; filename=\"$name\""] : [];
 
-            return redirect()->away($disk->temporaryUrl($path, now()->addMinutes(60), $options))->header('Cache-Control', 'private, max-age=3000');
+            return redirect()->away($disk->temporaryUrl($path, now()->addMinutes($guest ? 2 : 60), $options))->header('Cache-Control', $guest ? 'private, no-store' : 'private, max-age=3000');
         }
 
         abort_unless($disk->exists($path), 404);
-        $headers = ['Cache-Control' => 'private, max-age=3000', 'X-Content-Type-Options' => 'nosniff', 'Content-Type' => $media->mime];
+        $headers = ['Cache-Control' => $guest ? 'private, no-cache' : 'private, max-age=3000', 'X-Content-Type-Options' => 'nosniff', 'Content-Type' => $media->mime];
 
         // Pelayar iPhone hanya memainkan suara jika pelayan menyokong permintaan sebahagian fail.
-        return $download ? $disk->download($path, $name, $headers) : response()->file($disk->path($path), $headers);
+        $response = $download ? $disk->download($path, $name, $headers) : response()->file($disk->path($path), $headers);
+
+        if (! $download) {
+            $response->isNotModified(request());
+        }
+
+        return $response;
     }
 
     /**
@@ -169,18 +186,26 @@ class Album
             set_time_limit(0);
             $zip = new ZipStream(sendHttpHeaders: false, defaultCompressionMethod: CompressionMethod::STORE);
 
+            $missing = [];
+
             foreach ($rows->lazyById(200) as $media) {
-                // Satu fail yang hilang tidak merosakkan seluruh ZIP.
+                // Satu fail yang gagal dibaca tidak merosakkan seluruh ZIP, tetapi ia disenaraikan supaya tuan rumah tahu.
                 $stream = rescue(fn () => Storage::disk($media->disk)->readStream($what === 'original' ? $media->untoned ?? $media->path : $media->path));
 
                 if ($stream) {
                     $zip->addFileFromStream($folders[$media->kind].'/'.self::name($media, $what === 'original'), $stream, lastModificationDateTime: $media->created_at->setTimezone(config('admin.timezone')));
                     fclose($stream);
+                } else {
+                    $missing[] = self::name($media, $what === 'original');
                 }
             }
 
             if ($wishes->isNotEmpty()) {
                 $zip->addFile(__('album.zip.wishes').'.txt', "\u{FEFF}".$wishes->map(fn ($rsvp) => "$rsvp->name\r\n$rsvp->wish")->implode("\r\n\r\n"));
+            }
+
+            if ($missing) {
+                $zip->addFile(__('album.zip.missing').'.txt', "\u{FEFF}".__('album.zip.missing.about')."\r\n\r\n".implode("\r\n", $missing));
             }
 
             $zip->finish();

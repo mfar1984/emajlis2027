@@ -3,7 +3,7 @@
     $at = $event->localStart()?->locale($locale);
     $until = $event->albumUntil()?->locale($locale)->isoFormat('LL');
     $file = fn ($media, string $more = '') => lroute('urus.album.fail', ['event' => $event, 'media' => $media]).$more;
-    $rows = ($shots ? $shots->getCollection() : $voices)->map(fn ($media) => [
+    $rows = collect(($shots ?? $voices)->items())->map(fn ($media) => [
         'id' => $media->id, 'kind' => $media->kind, 'url' => $file($media), 'guest' => $media->guest, 'table' => $media->table_label, 'original' => $media->untoned !== null,
         'starred' => $media->starred_at !== null, 'hidden' => $media->hidden_at !== null,
         'when' => $media->created_at->setTimezone(config('admin.timezone'))->locale($locale)->isoFormat('D MMM, LT'),
@@ -55,7 +55,7 @@
                     </button>
                 @endforeach
             </div>
-            @if ($shots->hasPages())<nav class="d-row d-mt">@if ($shots->previousPageUrl())<a class="d-btn" href="{{ $shots->previousPageUrl() }}">{{ __('album.newer') }}</a>@endif<span class="d-num">{{ __('album.page', ['n' => $shots->currentPage(), 'all' => $shots->lastPage()]) }}</span>@if ($shots->nextPageUrl())<a class="d-btn" href="{{ $shots->nextPageUrl() }}">{{ __('album.older') }}</a>@endif</nav>@endif
+            <x-customer.pages :rows="$shots" />
         @elseif ($shots && $any)
             <p class="d-nil">{{ __("album.empty.$tab") }}</p>
         @endif
@@ -74,10 +74,12 @@
                     @empty
                         <p class="d-mu d-mt">{{ __('album.voices.none') }}</p>
                     @endforelse
+                    <x-customer.pages :rows="$voices" />
                 </section>
                 <section class="d-box">
                     <h2 class="d-h2">{{ __('album.wishes') }}</h2>
                     @forelse ($wishes as $wish)<div class="d-li"><span class="d-av">{{ Str::upper(Str::substr($wish->name, 0, 1)) }}</span><span><b>{{ $wish->name }}</b><small>{{ $wish->wish }}</small></span></div>@empty<p class="d-mu d-mt">{{ __('album.wishes.none') }}</p>@endforelse
+                    <x-customer.pages :rows="$wishes" />
                 </section>
             </div>
         @endif

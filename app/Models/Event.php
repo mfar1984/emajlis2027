@@ -161,7 +161,7 @@ class Event extends Model
      */
     public function guestsMayView(): bool
     {
-        return $this->plan && $this->starts_at && now()->lte($this->albumUntil()->endOfDay()) && match ($this->album_view) {
+        return $this->plan && now()->lte($this->albumUntil()?->endOfDay() ?? '1970-01-01') && match ($this->album_view) {
             'live' => true,
             'later' => $this->album_at?->isPast() ?? false,
             default => false,

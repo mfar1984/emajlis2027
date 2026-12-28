@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Media;
 use App\Support\Album;
 use App\Support\Settings;
+use App\Support\StrayFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -231,6 +232,57 @@ class GuestCameraTest extends TestCase
         $this->event->update(['floor' => null]);
         $this->get("$home/kad-qr?salinan=8")->assertOk();
         $this->get("$home/cuba-kamera")->assertOk()->assertSee('Ini cubaan');
+    }
+
+    public function test_unfinished_and_deleted_files_are_cleaned_up_later(): void
+    {
+        $this->send(1)->assertOk();
+        $this->assertDatabaseCount('stray_files', 0);
+        $photo = $this->event->media()->sole();
+
+        // Fail tertinggal daripada proses yang terputus dibuang, tetapi fail yang masih dipakai tidak.
+        Storage::disk('local')->put('majlis/1/sesat.jpg', 'x');
+        StrayFiles::note('local', ['majlis/1/sesat.jpg', $photo->path]);
+        $this->assertSame(0, StrayFiles::clean());
+        $this->travel(2)->days();
+        $this->artisan('album:clean')->assertSuccessful();
+        $this->travelBack();
+        Storage::disk('local')->assertMissing('majlis/1/sesat.jpg');
+        Storage::disk('local')->assertExists($photo->path);
+        $this->assertDatabaseCount('stray_files', 0);
+
+        // Gambar yang dipadam tidak muncul semula apabila telefon menghantarnya sekali lagi.
+        $photo->delete();
+        $this->assertDatabaseCount('stray_files', 0);
+        $this->send(1)->assertOk();
+        $this->assertSame(0, $this->event->media()->count());
+
+        // Storan yang gagal tidak menggagalkan pemadaman, dan failnya dicatat untuk dicuba semula.
+        $this->send(2)->assertOk();
+        $photo = $this->event->media()->sole();
+        $photo->update(['disk' => 'tiada']);
+        $photo->delete();
+        $this->assertModelMissing($photo);
+        $this->assertDatabaseCount('stray_files', 3);
+    }
+
+    public function test_an_old_settings_tab_does_not_reopen_the_album(): void
+    {
+        $this->actingAs($this->customer, 'customer');
+        $was = ['shots' => 3, 'film_tone' => 'choose', 'album_view' => 'live', 'album_at' => '', 'album_review' => 0];
+        $this->event->update(['album_view' => 'private']);
+        $this->post("/majlis/{$this->event->id}/album", [...$was, 'shots' => 20, 'dulu' => json_encode($was)])->assertSessionHasNoErrors();
+        $this->assertSame([20, 'private'], [$this->event->refresh()->shots, $this->event->album_view]);
+    }
+
+    public function test_a_plan_without_album_days_does_not_break_the_card(): void
+    {
+        $this->event->forceFill(['album_days' => 0])->save();
+        $this->event->update(['album_view' => 'live']);
+
+        foreach (['', '/kamera', '/album'] as $page) {
+            $this->get($this->url.$page)->assertOk();
+        }
     }
 
     public function test_photos_move_to_r2_once_it_is_connected(): void
