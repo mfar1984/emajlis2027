@@ -464,7 +464,7 @@ article + .day { border-top: 1px solid var(--line); }
 .find-seat { width: 100%; margin-bottom: 12px; }
 .tag-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 24px; max-height: 420px; overflow-y: auto; padding: 16px 18px; }
 .tag-list label { display: grid; grid-template-columns: 52px minmax(0, 1fr) 44px; align-items: center; gap: 10px; }
-.tag-list .link { overflow: hidden; text-align: left; text-overflow: ellipsis; }
+.tag-list .link { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .tag-list .text { width: 100%; }
 .tag-list small { text-align: right; font-variant-numeric: tabular-nums; }
 .seating.wide { position: fixed; z-index: 40; inset: 0 0 60px; overflow: hidden; background: var(--ground, #f1f1f2); padding: 12px; align-items: stretch; }
@@ -477,6 +477,9 @@ form:has(.seating.wide) .savebar { position: fixed; z-index: 41; inset: auto 0 0
 .floor text { text-anchor: middle; font-size: 17px; font-weight: 500; fill: #3f3f46; pointer-events: none; }
 .floor .name { font-size: 18px; font-weight: 600; fill: var(--ink); }
 .floor .number { font-size: 16px; }
+.floor .tag.label { font-size: 14px; fill: var(--ink); }
+.floor .seat-no { font-size: 9.5px; font-weight: 600; }
+.floor .seat-no.taken { fill: #fff; }
 .floor .seat { fill: #fff; stroke: #9a9aa3; stroke-width: 1.2; }
 .floor .top { fill: #fff; stroke: #71717a; stroke-width: 1.4; }
 .floor .top.vip { fill: #fbf1d9; stroke: #b98a2c; }
@@ -487,6 +490,7 @@ form:has(.seating.wide) .savebar { position: fixed; z-index: 41; inset: auto 0 0
 .floor .top.reserved { fill: #efeff0; stroke: #b4b4bb; stroke-dasharray: 4 4; }
 .floor .number.reserved { font-size: 12px; }
 .floor .tagged-top .top { stroke: var(--tag); stroke-width: 2.6; }
+.floor .coloured .top { fill: color-mix(in srgb, var(--tag) 14%, #fff); }
 .floor .tagged-top .seat.taken { fill: var(--tag); stroke: var(--tag); }
 .floor .tagged-top .top.full { fill: var(--tag); }
 .floor .free .top { fill: #e5f2ea; stroke: var(--ok); stroke-width: 2.4; }
@@ -561,8 +565,20 @@ i.tag { margin-left: 8px; font-style: normal; }
 .waiting b { color: var(--mute); }
 .waiting [aria-pressed=true] { border-color: var(--accent); background: #f9ece6; }
 .sitters { display: grid; }
-.sitters > div { display: flex; align-items: center; gap: 12px; min-height: 38px; border-top: 1px solid var(--line); }
-.sitters span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sitters h3 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.sitters > div:not(.field) { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 8px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.sitters b { font-weight: 500; }
+.sitters small { display: block; color: var(--mute); }
+.sitters .seats { color: var(--mute); font-variant-numeric: tabular-nums; }
+.sitters .row { grid-column: 2; flex-wrap: nowrap; gap: 4px; margin-top: 6px; }
+.sitters .row select { flex: 1; min-width: 0; height: var(--control); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; }
+.sitters > .field { margin-top: 10px; }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 5px; }
+.swatches span { width: 100%; font-weight: 500; }
+.swatches button { width: 28px; height: 28px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong); }
+.swatches .none { background: linear-gradient(to top right, #fff 46%, var(--bad) 46% 54%, #fff 54%); }
+.swatches [aria-pressed=true] { box-shadow: 0 0 0 2px var(--ink); }
+.seating .chosen { order: -1; }
 .layouts { display: grid; gap: 16px; }
 .layouts button { border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
 .layouts b { display: block; padding: 10px 14px; }
@@ -642,6 +658,7 @@ dialog .menu .icon { color: var(--mute); }
     .dash { grid-auto-rows: auto; }
     .seating > .stack { display: contents; }
     .seating > .stack:last-child > :first-child { order: -1; }
+    .seating .chosen { order: 0; }
     .seating .tags { order: 5; }
     .fresh > .add-tables { order: -2; }
     .preview { position: static; }

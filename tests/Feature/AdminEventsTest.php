@@ -86,7 +86,8 @@ class AdminEventsTest extends TestCase
         [$faiz, $geng, $rosnah] = Rsvp::query()->orderBy('id')->get()->all();
         $this->assertSame(4, $faiz->pax);
 
-        $save = fn (array $items, array $seats) => $this->put("http://portal.localhost/events/$event->id/seating", ['items' => $items, 'seats' => $seats]);
+        $this->actingAs($event->customer, 'customer');
+        $save = fn (array $items, array $seats) => $this->put("http://localhost/events/$event->id/tables", ['items' => $items, 'seats' => $seats]);
         $save([$this->table('m1', 8)], [$faiz->id => 'm1', $geng->id => 'm1'])->assertSessionHasErrors('seats');
         $this->assertNull($event->refresh()->floor);
 
@@ -103,6 +104,16 @@ class AdminEventsTest extends TestCase
         $this->put("http://portal.localhost/events/$other->id/rsvps/$faiz->id", ['name' => 'X', 'reply' => 'yes', 'pax' => 1, 'members' => []])->assertNotFound();
         $this->delete("http://portal.localhost/events/$event->id/rsvps/$faiz->id")->assertSessionHasNoErrors();
         $save(FloorPlan::query()->first()->items, [])->assertSessionHasNoErrors();
+    }
+
+    public function test_staff_see_the_floor_plan_but_cannot_change_it(): void
+    {
+        $event = $this->event(['floor' => [$this->table('m1', 10, ['colour' => 'teal'])]]);
+        $rsvp = $event->rsvps()->create(['name' => 'Faiz', 'reply' => 'yes', 'pax' => 2, 'seat_table' => 'm1', 'seat_order' => 0]);
+
+        $this->get("http://portal.localhost/events/$event->id?tab=seating")->assertInertia(fn ($page) => $page->where('data.items.0.colour', 'teal')->where('data.parties.0.table', 'm1')->where('data.parties.0.order', 0));
+        $this->put("http://portal.localhost/events/$event->id/seating", ['items' => [], 'seats' => []])->assertNotFound();
+        $this->assertSame('m1', $rsvp->refresh()->seat_table);
     }
 
     public function test_guest_photos_need_the_special_permission(): void
@@ -184,7 +195,7 @@ class AdminEventsTest extends TestCase
             $this->get($url)->assertForbidden();
         }
 
-        foreach (["http://portal.localhost/events/$event->id", "http://portal.localhost/events/$event->id/card", "http://portal.localhost/events/$event->id/seating", "http://portal.localhost/customers/$event->customer_id"] as $url) {
+        foreach (["http://portal.localhost/events/$event->id", "http://portal.localhost/events/$event->id/card", "http://portal.localhost/customers/$event->customer_id"] as $url) {
             $this->put($url)->assertForbidden();
         }
 

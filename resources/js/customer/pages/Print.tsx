@@ -1,5 +1,6 @@
+import { inOrder, peopleOf } from '../../admin/event-tabs';
 import type { SeatingData } from '../../admin/event-tabs';
-import { FloorPlan } from '../../admin/floor';
+import { FloorPlan, tableName } from '../../admin/floor';
 import type { Table } from '../../admin/floor';
 import { useText } from '../../admin/lib';
 
@@ -7,7 +8,7 @@ import { useText } from '../../admin/lib';
 export default function Print({ name, back, data }: { name: string; back: string; data: SeatingData }) {
     const { t } = useText();
     const tables = data.items.filter((item): item is Table => item.kind === 'table').sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-    const at = (table: Table) => data.parties.filter((party) => party.table === table.id);
+    const at = (table: Table) => inOrder(data.parties.filter((party) => party.table === table.id));
     const taken = Object.fromEntries(tables.map((table) => [table.id, at(table).reduce((sum, party) => sum + party.pax, 0)]));
 
     return (
@@ -21,12 +22,12 @@ export default function Print({ name, back, data }: { name: string; back: string
             <div className="cetak-meja">
                 {tables.map((table) => (
                     <section key={table.id}>
-                        <h2>{t('halls.table_title', { name: table.label })} {table.tag && <span>{table.tag}</span>} <small>{table.reserved ? t('events.reserved') : `${taken[table.id]}/${table.seats}`}</small></h2>
+                        <h2>{tableName(table, t)} {table.tag && <span>{table.tag}</span>} <small>{table.reserved ? t('events.reserved') : `${taken[table.id]}/${table.seats}`}</small></h2>
                         <ul>
                             {at(table).map((party) => {
-                                const extra = party.pax - party.members.length - 1;
+                                const others = peopleOf(party).filter((name) => name !== party.name);
 
-                                return <li key={party.id}><b>{party.name}</b>{party.members.length > 0 && `, ${party.members.join(', ')}`}{extra > 0 && ` +${extra}`}</li>;
+                                return <li key={party.id}><b>{party.name}</b>{others.length > 0 && `, ${others.join(', ')}`}</li>;
                             })}
                         </ul>
                     </section>

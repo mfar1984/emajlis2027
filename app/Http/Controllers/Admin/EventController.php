@@ -222,15 +222,6 @@ class EventController extends Controller
         return back();
     }
 
-    public function updateSeating(Request $request, Event $event): RedirectResponse
-    {
-        Seating::save($request, $event);
-        Audit::activity('event_seating_updated', $event->name);
-        Inertia::flash('done', 'saved');
-
-        return back();
-    }
-
     public function media(Request $request, Event $event, Media $media): HttpResponse
     {
         return Album::response($media, $request->boolean('thumb') ? 'thumb' : 'path');

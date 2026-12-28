@@ -115,6 +115,12 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Gambar yang disorok atau dipadam hilang dari skrin pada pertanyaan seterusnya. Nota suara tidak dipaparkan.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
 
+## Pelan dewan
+
+- Percuma untuk setiap majlis, dengan atau tanpa kamera. Pelanggan dan orang yang dijemputnya menyusunnya; staf hanya melihatnya dalam tab Seating.
+- Meja, penanda dan tag boleh dinamakan apa sahaja, hingga 40 huruf. Warna meja disenaraikan dalam `FloorItems::COLOURS` dan `TONES` dalam `floor-plan.ts`; kedua-duanya mesti sama.
+- Satu keluarga duduk semeja. Giliran mereka di sekeliling meja disimpan dalam `rsvps.seat_order`.
+
 ## E-mel
 
 - E-mel hanya keluar melalui SMTP yang diisi dalam Integrations, tab SMTP. Selagi ia kosong, tiada e-mel dihantar.

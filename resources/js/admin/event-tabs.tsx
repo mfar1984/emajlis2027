@@ -1,7 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { FloorEditor, FloorSketch } from './floor';
+import { FloorEditor, FloorSketch, tableName } from './floor';
 import type { FloorDefaults, FloorItem, Table } from './floor';
 import type { IconName } from './icons';
 import { useMe, useText } from './lib';
@@ -15,7 +15,7 @@ import type { Paged, Tone } from './ui';
 export type EventHead = EventBrief & { card: string | null };
 
 type Reply = 'yes' | 'maybe' | 'no' | 'wait';
-export type Party = { id: number; name: string; phone: string | null; reply: Reply; pax: number; members: string[]; wish: string | null; table: string | null; tableName: string | null };
+export type Party = { id: number; name: string; phone: string | null; reply: Reply; pax: number; members: string[]; wish: string | null; table: string | null; order: number | null; tableName: string | null };
 
 const REPLY_KIND = { yes: 'ok', maybe: 'wait', no: 'off', wait: 'wait' } as const;
 
@@ -389,17 +389,35 @@ export function Album({ event, data }: { event: EventHead; data: AlbumData | nul
 export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDefaults; expected: number | null; tableSeats: number | null; stamp: string; layouts: { id: number; name: string; items: FloorItem[] }[] };
 
 export function Seating({ event, data }: { event: EventHead; data: SeatingData }) {
-    return <SeatingPlan url={`/events/${event.id}/seating`} locked={!useMe().may('events.edit')} data={data} />;
+    const { t } = useText();
+
+    return (
+        <>
+            <p className="note" style={{ margin: 0 }}>{t(data.items.length ? 'events.plan_view_only' : 'events.no_plan')}</p>
+            {data.items.length > 0 && <SeatingPlan key={event.id} locked data={data} />}
+        </>
+    );
 }
 
-/** Pelan yang sama untuk staf dan pelanggan. Hanya alamat simpanannya berbeza. */
-export function SeatingPlan({ url, locked, data }: { url: string; locked: boolean; data: SeatingData }) {
+/** Keluarga di sebuah meja, mengikut giliran kerusi. Yang belum disusun kekal mengikut senarai asal. */
+export const inOrder = (parties: Party[], order: (party: Party) => number | null = (party) => party.order) =>
+    [...parties].sort((a, b) => (order(a) ?? Infinity) - (order(b) ?? Infinity) || 0);
+
+/** Nama bagi setiap kerusi. Orang yang tidak dinamakan ditulis "Faiz +1". Wakil yang tidak hadir tidak diberi kerusi. */
+export const peopleOf = (party: Party) => {
+    const names = party.members.length >= party.pax ? party.members.slice(0, party.pax) : [party.name, ...party.members];
+
+    return [...names, ...Array.from({ length: party.pax - names.length }, (_, i) => `${party.name} +${i + 1}`)];
+};
+
+/** Pelan yang sama untuk staf dan pelanggan. Hanya pelanggan boleh menyimpannya, jadi staf tiada alamat simpanan. */
+export function SeatingPlan({ url = '', locked, data }: { url?: string; locked: boolean; data: SeatingData }) {
     const { t } = useText();
     const [picked, setPicked] = useState<number | null>(null);
     const [notice, setNotice] = useState('');
     const [choosing, setChoosing] = useState(false);
     const [query, setQuery] = useState('');
-    const fresh = () => ({ items: data.items, expected: data.expected, table_seats: data.tableSeats, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) as Record<number, string | null> });
+    const fresh = () => ({ items: data.items, expected: data.expected, table_seats: data.tableSeats, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) as Record<number, string | null>, order: Object.fromEntries(data.parties.map((party) => [party.id, party.order])) as Record<number, number | null> });
     const form = useForm(fresh());
     // Pelan yang terakhir diterima daripada pelayan, untuk membezakan perubahan di sini daripada perubahan orang lain.
     const [base, setBase] = useState(() => ({ ...fresh(), stamp: data.stamp }));
@@ -412,15 +430,37 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [saves]);
     const errors = form.errors as Record<string, string | undefined>;
-    const { items, seats } = form.data;
+    const { items, seats, order } = form.data;
     const tables = useMemo(() => new Map(items.filter((item): item is Table => item.kind === 'table').map((table) => [table.id, table])), [items]);
     const seatOf = (party: Party) => (seats[party.id] && tables.has(seats[party.id]!) ? seats[party.id] : null);
     const taken: Record<string, number> = {};
+    const people: Record<string, string[]> = {};
+    const at: Record<string, Party[]> = {};
 
     for (const party of data.parties) {
         const table = seatOf(party);
-        if (table) taken[table] = (taken[table] ?? 0) + party.pax;
+        if (table) (at[table] ??= []).push(party);
     }
+
+    for (const [table, sitting] of Object.entries(at)) {
+        at[table] = inOrder(sitting, (party) => order[party.id] ?? null);
+        people[table] = at[table].flatMap(peopleOf);
+        taken[table] = people[table].length;
+    }
+
+    const leftAt = (table: Table) => table.seats - (taken[table.id] ?? 0);
+    // Giliran ditulis semula untuk seluruh meja, jadi nombornya sentiasa 0, 1, 2.
+    const seatIn = (table: Table, parties: Party[]) => form.setData((current) => ({
+        ...current,
+        seats: { ...current.seats, ...Object.fromEntries(parties.map((party) => [party.id, table.id])) },
+        order: { ...current.order, ...Object.fromEntries(parties.map((party, i) => [party.id, i])) },
+    }));
+    const sit = (party: Party, table: Table) => {
+        seatIn(table, [...(at[table.id] ?? []), party]);
+        setPicked(null);
+        setNotice(t('events.seated', { party: party.name, name: table.label }));
+    };
+    const stand = (party: Party) => form.setData((current) => ({ ...current, seats: { ...current.seats, [party.id]: null }, order: { ...current.order, [party.id]: null } }));
 
     const waiting = data.parties.filter((party) => !seatOf(party));
     const chosen = data.parties.find((party) => party.id === picked) ?? null;
@@ -437,29 +477,62 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
     const onSeat = (table: Table) => {
         if (!chosen) return;
 
-        const left = table.seats - (taken[table.id] ?? 0);
+        const left = leftAt(table);
 
         if (table.reserved) return setNotice(t('events.is_reserved', { name: table.label }));
         if (left < chosen.pax) return setNotice(t('events.too_small', { party: chosen.name, need: chosen.pax, name: table.label, left }));
 
-        form.setData('seats', { ...seats, [chosen.id]: table.id });
-        setPicked(null);
-        setNotice(t('events.seated', { party: chosen.name, name: table.label }));
+        sit(chosen, table);
     };
 
     const panel = (table: Table) => {
-        const here = data.parties.filter((party) => seatOf(party) === table.id);
+        const here = at[table.id] ?? [];
+        const others = locked ? [] : [...tables.values()].filter((other) => other.id !== table.id && !other.reserved);
+        const fitting = locked || table.reserved ? [] : waiting.filter((party) => party.pax <= leftAt(table));
+        const swap = (from: number, to: number) => {
+            const next = [...here];
+            [next[from], next[to]] = [next[to], next[from]];
+            seatIn(table, next);
+        };
+        let seat = 1;
 
         return (
             <div className="sitters">
-                {here.map((party) => (
-                    <div key={party.id}>
-                        <span>{party.name}</span>
-                        <b>{party.pax}</b>
-                        <button type="button" className="link" onClick={() => form.setData('seats', { ...seats, [party.id]: null })}>{t('halls.remove')}</button>
-                    </div>
-                ))}
-                {here.length === 0 && <p className="note">{t('events.table_empty')}</p>}
+                <h3>{t('events.sitting_here')} <small>{taken[table.id] ?? 0}/{table.seats}</small></h3>
+                {here.map((party, i) => {
+                    const names = peopleOf(party);
+                    const first = seat;
+                    seat += names.length;
+
+                    return (
+                        <div key={party.id}>
+                            <b className="seats">{names.length > 1 ? `${first}–${seat - 1}` : first}</b>
+                            <div>
+                                <b>{party.name}</b>
+                                {names.length > 1 && <small>{names.filter((name) => name !== party.name).join(', ')}</small>}
+                            </div>
+                            {!locked && (
+                                <div className="row">
+                                    <select value="" aria-label={t('events.move_party', { party: party.name })} onChange={(event) => sit(party, tables.get(event.target.value)!)}>
+                                        <option value="" disabled>{t('events.move_to')}</option>
+                                        {others.map((other) => <option key={other.id} value={other.id} disabled={leftAt(other) < party.pax}>{[tableName(other, t), other.tag].filter(Boolean).join(', ')} ({taken[other.id] ?? 0}/{other.seats})</option>)}
+                                    </select>
+                                    <button type="button" className="icon-button" disabled={i === 0} aria-label={t('events.seat_earlier', { party: party.name })} title={t('events.seat_earlier', { party: party.name })} onClick={() => swap(i, i - 1)}><Icon name="up" /></button>
+                                    <button type="button" className="icon-button" disabled={i === here.length - 1} aria-label={t('events.seat_later', { party: party.name })} title={t('events.seat_later', { party: party.name })} onClick={() => swap(i, i + 1)}><Icon name="under" /></button>
+                                    <button type="button" className="link" onClick={() => stand(party)}>{t('halls.remove')}</button>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+                {here.length === 0 && <p className="note">{table.reserved ? t('events.reserved') : t('events.table_empty')}</p>}
+                {!locked && here.length > 1 && <p className="note">{t('events.seat_order_about')}</p>}
+                {fitting.length > 0 && (
+                    <Select label={t('events.seat_someone')} value="" onChange={(id) => sit(fitting.find((party) => String(party.id) === id)!, table)}>
+                        <option value="" disabled>{t('events.choose_name')}</option>
+                        {fitting.map((party) => <option key={party.id} value={party.id}>{party.name} ({party.pax})</option>)}
+                    </Select>
+                )}
             </div>
         );
     };
@@ -474,7 +547,7 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
             style={{ display: 'contents' }}
             onSubmit={(submit) => {
                 submit.preventDefault();
-                form.transform((values) => ({ ...values, before: { stamp: base.stamp, moved: JSON.stringify(values.items) !== JSON.stringify(base.items), seats: base.seats, expected: base.expected, table_seats: base.table_seats } }));
+                form.transform((values) => ({ ...values, before: { stamp: base.stamp, moved: JSON.stringify(values.items) !== JSON.stringify(base.items), seats: base.seats, order: base.order, expected: base.expected, table_seats: base.table_seats } }));
                 form.put(url, { preserveScroll: true, onSuccess: () => setSaves((count) => count + 1) });
             }}
         >
@@ -486,7 +559,7 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
                 error={Object.entries(errors).find(([field]) => field.startsWith('items'))?.[1]}
                 need={{ guests: form.data.expected, seats: form.data.table_seats }}
                 onNeed={(need) => form.setData((current) => ({ ...current, expected: need.guests, table_seats: need.seats }))}
-                seating={{ taken, picked: chosen, onSeat, panel, found }}
+                seating={{ taken, people, picked: chosen, onSeat, panel, found }}
                 aside={data.layouts.length > 0 && <button type="button" className="button" onClick={() => setChoosing(true)}><Icon name="plan" />{t('events.layout')}</button>}
                 onChange={(next) => form.setData('items', next)}
             >
@@ -505,7 +578,7 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
                             ))}
                         </div>
                         <p className="note" role="status" style={{ margin: waiting.length ? '12px 0 0' : 0 }}>
-                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (locked && waiting.length ? '' : chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
+                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (locked && waiting.length ? t('halls.look_hint') : chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
                         </p>
                     </div>
                 </Card>

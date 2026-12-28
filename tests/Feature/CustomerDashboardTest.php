@@ -174,11 +174,51 @@ class CustomerDashboardTest extends TestCase
         $this->assertCount(400, $event->refresh()->floor);
     }
 
-    public function test_seating_comes_only_with_the_camera(): void
+    public function test_the_floor_plan_is_free_without_the_camera(): void
     {
         $event = $this->event(['plan' => null]);
-        $this->put("/events/$event->id/tables", ['items' => [], 'seats' => []])->assertForbidden();
-        $this->get("/events/$event->id/tables/print")->assertNotFound();
+        $rsvp = $event->rsvps()->create(['name' => 'Faiz', 'reply' => 'yes', 'pax' => 2]);
+        $this->get("/events/$event->id/tables")->assertOk()->assertInertia(fn ($page) => $page->component('Seating')->where('locked', false));
+        $this->put("/events/$event->id/tables", ['items' => [$this->table('m1')], 'seats' => [$rsvp->id => 'm1']])->assertSessionHasNoErrors();
+        $this->assertSame('m1', $rsvp->refresh()->seat_table);
+        $this->get("/events/$event->id/tables/print")->assertOk();
+        $this->get("/events/$event->id/guests")->assertSee('M1');
+        $this->get("/events/$event->id")->assertSee("/events/$event->id/tables");
+    }
+
+    public function test_tables_and_markers_take_any_name_and_a_colour(): void
+    {
+        $event = $this->event();
+        $save = fn (array ...$items) => $this->put("/events/$event->id/tables", ['items' => $items, 'seats' => []]);
+        $marker = fn (array $changes) => ['id' => 'k1', 'kind' => 'marker', 'what' => 'pelamin', 'x' => 200, 'y' => 60, 'turn' => 0, ...$changes];
+
+        $save($this->table('m1', ['label' => 'Keluarga pengantin lelaki', 'colour' => 'teal']), $this->table('m2', ['x' => 400, 'colour' => null]), $marker(['name' => 'Singgahsana Nisa']), $marker(['id' => 'k2', 'what' => 'other', 'name' => '']))->assertSessionHasNoErrors();
+        $floor = $event->refresh()->floor;
+        $this->assertSame(['Keluarga pengantin lelaki', 'teal', 'Singgahsana Nisa', 'other'], [$floor[0]['label'], $floor[0]['colour'], $floor[2]['name'], $floor[3]['what']]);
+        $this->assertArrayNotHasKey('colour', $floor[1]);
+        $this->assertArrayNotHasKey('name', $floor[3]);
+
+        $save($this->table('m1', ['label' => str_repeat('a', 41), 'colour' => 'red;']), $marker(['name' => str_repeat('a', 41)]))->assertSessionHasErrors(['items.0.label', 'items.0.colour', 'items.1.name']);
+    }
+
+    public function test_families_keep_their_order_around_the_table(): void
+    {
+        $event = $this->event();
+        [$a, $b, $c] = array_map(fn (string $name) => $event->rsvps()->create(['name' => $name, 'reply' => 'yes', 'pax' => 2])->id, ['A', 'B', 'C']);
+        $save = fn (array $seats, array $order, array $more = []) => $this->put("/events/$event->id/tables", ['items' => [$this->table('m1'), $this->table('m2', ['x' => 400])], 'seats' => $seats, 'order' => $order, ...$more]);
+        $order = fn () => $event->rsvps()->orderBy('id')->pluck('seat_order')->all();
+
+        $save([$a => 'm1', $b => 'm1', $c => null], [$a => 1, $b => 0, $c => 4])->assertSessionHasNoErrors();
+        $this->assertSame([1, 0, null], $order());
+
+        // Dipindahkan ke meja lain. Giliran yang tidak disentuh di sini kekal seperti yang disimpan oleh orang lain.
+        $event->rsvps()->whereKey($b)->update(['seat_order' => 3]);
+        $stamp = $this->get("/events/$event->id/tables")->viewData('page')['props']['data']['stamp'];
+        $save([$a => 'm2', $b => 'm1', $c => null], [$a => 0, $b => 0, $c => null], ['before' => ['stamp' => $stamp, 'moved' => false, 'seats' => [$a => 'm1', $b => 'm1', $c => null], 'order' => [$a => 1, $b => 0, $c => null]]])->assertSessionHasNoErrors();
+        $this->assertSame([0, 3, null], $order());
+        $this->assertSame('m2', $event->rsvps()->find($a)->seat_table);
+
+        $save([$a => 'm1'], [$a => -1])->assertSessionHasErrors("order.$a");
     }
 
     public function test_camera_is_added_once_with_the_card_price_taken_off(): void

@@ -36,6 +36,8 @@ export const ICONS = {
     x: 'M5 5l10 10M15 5L5 15',
     plus: 'M10 4v12M4 10h12',
     down: 'M10 3v10M6 9.5l4 4 4-4M3.5 17h13',
+    up: 'M5 12.5l5-5 5 5',
+    under: 'M5 7.5l5 5 5-5',
     back: 'M12 5l-5 5 5 5',
     go: 'M8 5l5 5-5 5',
     dots: 'M5 10h.01M10 10h.01M15 10h.01',

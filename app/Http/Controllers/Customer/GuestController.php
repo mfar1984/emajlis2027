@@ -32,7 +32,7 @@ class GuestController extends Controller
                 'state' => Guests::state($rsvp),
                 'pax' => in_array($rsvp->reply, Rsvp::SEATED, true) ? $rsvp->pax : 0,
                 'people' => $rsvp->reply === Rsvp::WAIT ? array_map(fn (array $person) => [...$person, 'coming' => true], $rsvp->everyone()) : $rsvp->everyone(),
-                'table' => $event->plan ? Seating::label($event, $rsvp) : null,
+                'table' => Seating::label($event, $rsvp),
                 'url' => $rsvp->setRelation('event', $event)->url(),
                 'save' => lroute('urus.tetamu.satu', ['event' => $event, 'rsvp' => $rsvp]),
                 'send' => lroute('urus.tetamu.hantar', ['event' => $event, 'rsvp' => $rsvp]),

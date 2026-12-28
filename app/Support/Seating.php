@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Pelan meja satu majlis, sama ada disusun oleh pelanggan atau oleh staf bagi pihak mereka.
+ * Pelan dewan satu majlis. Pelanggan dan orang yang dijemputnya menyusunnya; staf hanya melihat.
  */
 class Seating
 {
@@ -42,6 +42,7 @@ class Seating
             ...$rsvp->only(['id', 'name', 'phone', 'reply', 'pax', 'wish']),
             'members' => $rsvp->members ?? [],
             'table' => $rsvp->seat_table,
+            'order' => $rsvp->seat_order,
             'tableName' => self::label($event, $rsvp),
         ];
     }
@@ -81,15 +82,18 @@ class Seating
         $items = FloorItems::validate($request);
         $data = $request->validate([
             // Keadaan semasa halaman dibuka, supaya perubahan orang lain yang mengurus majlis ini tidak hilang.
-            'before' => ['sometimes', 'array'], 'before.stamp' => ['required_with:before', 'string'], 'before.moved' => ['required_with:before', 'boolean'], 'before.seats' => ['sometimes', 'array'], 'before.expected' => ['nullable', 'integer'], 'before.table_seats' => ['nullable', 'integer'],
+            'before' => ['sometimes', 'array'], 'before.stamp' => ['required_with:before', 'string'], 'before.moved' => ['required_with:before', 'boolean'], 'before.seats' => ['sometimes', 'array'], 'before.order' => ['sometimes', 'array'], 'before.expected' => ['nullable', 'integer'], 'before.table_seats' => ['nullable', 'integer'],
             'seats' => ['present', 'array'], 'seats.*' => ['nullable', 'string'],
+            // Giliran keluarga di sekeliling meja, mengikut arah jam.
+            'order' => ['sometimes', 'array'], 'order.*' => ['nullable', 'integer', 'between:0,'.Rsvp::FAMILIES],
             'expected' => ['sometimes', 'nullable', 'integer', 'between:1,20000'], 'table_seats' => ['sometimes', 'nullable', 'integer', 'between:1,30'],
         ]);
         $seats = $data['seats'];
+        $order = $data['order'] ?? [];
         $before = $data['before'] ?? null;
         $needs = array_filter(Arr::only($data, ['expected', 'table_seats']), fn (?int $value, string $field) => ! $before || ! array_key_exists($field, $before) || $value !== $before[$field], ARRAY_FILTER_USE_BOTH);
 
-        DB::transaction(function () use ($event, $items, $seats, $before, $needs) {
+        DB::transaction(function () use ($event, $items, $seats, $order, $before, $needs) {
             $now = Event::query()->lockForUpdate()->findOrFail($event->id);
 
             if ($before && ! $before['moved']) {
@@ -113,6 +117,12 @@ class Seating
                 }
 
                 $party->seat_table = $table['id'] ?? null;
+
+                if (! $table) {
+                    $party->seat_order = null;
+                } elseif (array_key_exists($party->id, $order) && (! $before || $order[$party->id] !== ($before['order'][$party->id] ?? null))) {
+                    $party->seat_order = $order[$party->id];
+                }
 
                 if ($table) {
                     $taken[$table['id']] = ($taken[$table['id']] ?? 0) + $party->pax;

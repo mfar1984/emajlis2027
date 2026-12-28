@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 /**
  * Satu jemputan untuk satu keluarga atau kumpulan, bersama jawapannya. 'pax' ialah jumlah orang yang hadir.
  */
-#[Fillable(['name', 'phone', 'reply', 'pax', 'members', 'people', 'max', 'wish', 'seat_table', 'by_staff', 'sent_at', 'answered_at'])]
+#[Fillable(['name', 'phone', 'reply', 'pax', 'members', 'people', 'max', 'wish', 'seat_table', 'seat_order', 'by_staff', 'sent_at', 'answered_at'])]
 class Rsvp extends Model
 {
     public const YES = 'yes';
@@ -50,7 +50,7 @@ class Rsvp extends Model
 
     protected function casts(): array
     {
-        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'on_screen' => 'boolean'];
+        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'seat_order' => 'integer', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'on_screen' => 'boolean'];
     }
 
     protected function phone(): Attribute
