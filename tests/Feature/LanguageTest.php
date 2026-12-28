@@ -118,6 +118,14 @@ class LanguageTest extends TestCase
             $this->post('http://portal.localhost/events', $data)->assertSessionHasNoErrors();
             $this->assertSame($locale, Event::query()->latest('id')->first()->locale);
         }
+
+        $order = [
+            'customer_id' => null, 'customer' => ['name' => 'Sofea', 'email' => 'sofea@contoh.my', 'phone' => '60123456780', 'locale' => 'zh'],
+            'event_id' => null, 'event' => ['name' => 'Danial & Sofea', 'type' => 'resepsi'],
+            'card' => 'songket', 'plan' => null, 'addons' => [], 'discount' => '0', 'note' => null,
+        ];
+        $this->post('http://portal.localhost/orders', $order)->assertSessionHasNoErrors();
+        $this->assertSame(['Danial & Sofea', 'zh'], array_values(Event::query()->latest('id')->first()->only(['name', 'locale'])));
     }
 
     public function test_the_card_keeps_its_own_language(): void
