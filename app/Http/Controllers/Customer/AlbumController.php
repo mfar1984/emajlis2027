@@ -7,14 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Media;
 use App\Support\Album;
+use App\Support\EventForm;
 use App\Support\QrSvg;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
@@ -54,15 +53,9 @@ class AlbumController extends Controller
     public function settings(Request $request, Event $event): RedirectResponse
     {
         abort_unless((bool) $event->plan, 403);
-        $data = $request->validate([
-            'shots' => ['required', 'integer', Rule::in([...config('site.camera.shots'), $event->shots])],
-            'film_tone' => ['required', Rule::in(['choose', ...Album::TONES])],
-            'album_view' => ['required', Rule::in(Album::VIEWS)],
-            'album_at' => ['nullable', 'required_if:album_view,later', 'date_format:Y-m-d\TH:i'],
-            'album_review' => ['required', 'boolean'],
-        ], ['album_at' => __('album.error.at')]);
+        $data = $request->validate(EventForm::camera($event), ['album_at' => __('album.error.at')]);
 
-        $data['album_at'] = $data['album_view'] === 'later' ? CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $data['album_at'], config('admin.timezone'))->utc() : null;
+        $data['album_at'] = EventForm::albumAt($data['album_view'], $data['album_at'] ?? null);
         // Hanya ubah apa yang ditukar dalam borang ini. Tab lama yang masih terbuka tidak boleh membuka semula album yang sudah ditutup.
         $before = json_decode((string) $request->string('dulu'), true) ?: [];
         $same = fn (string $field) => array_key_exists($field, $before) && (string) $before[$field] === (string) $request->input($field);

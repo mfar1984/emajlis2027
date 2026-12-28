@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Song;
 use App\Support\CardCatalog;
+use App\Support\EventForm;
 use App\Support\Invitation;
 use App\Support\People;
 use Illuminate\Http\JsonResponse;
@@ -59,16 +60,10 @@ class CardController extends Controller
             }],
             'name' => ['required', 'string', 'max:60'],
             'type' => ['required', Rule::in(array_keys($this->catalog->occasions()))],
-            'hosts' => ['nullable', 'string', 'max:120'],
-            'locale' => ['required', Rule::in([...array_keys(site_locales()), $event->locale])],
             'date' => ['nullable', 'date_format:Y-m-d', 'after:2020-01-01', 'before:+10 years'],
             'time' => ['nullable', 'date_format:H:i'],
-            'ends' => ['nullable', 'date_format:H:i'],
             'venue' => ['nullable', 'string', 'max:200'],
-            'address' => ['nullable', 'string', 'max:300'],
-            'programme' => ['nullable', 'array', 'max:20'],
-            'programme.*.time' => ['nullable', 'date_format:H:i'],
-            'programme.*.what' => ['nullable', 'string', 'max:80'],
+            ...EventForm::card($event),
             'song_id' => ['nullable', 'integer', function (string $field, mixed $value, callable $fail) use ($event) {
                 if (! $this->songs($event)->whereKey($value)->exists()) {
                     $fail(__('urus.error.song'));
@@ -76,11 +71,8 @@ class CardController extends Controller
             }],
             'changed' => ['sometimes', 'array'],
             ...array_fill_keys(self::SWITCHES, ['required', 'boolean']),
-            'gift_bank' => ['nullable', 'string', 'max:40'],
-            'gift_name' => ['nullable', 'string', 'max:80'],
-            'gift_account' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 \-]+$/'],
-            'photo' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
-            'gift_qr' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'photo' => ['nullable', ...EventForm::IMAGE],
+            'gift_qr' => ['nullable', ...EventForm::IMAGE],
         ], [
             'name' => __('tempah.error.name'), 'type' => __('tempah.error.type'), 'date' => __('urus.error.date'), 'time' => __('tempah.error.time'), 'ends' => __('tempah.error.time'),
             'gift_account' => __('urus.error.account'), 'photo' => __('urus.error.image'), 'gift_qr' => __('urus.error.image'),
@@ -91,8 +83,7 @@ class CardController extends Controller
         $values = collect($data)->except(['date', 'time', 'programme', 'changed', ...self::FILES])->all();
         $values['starts_at'] = People::moment($data['date'] ?? null, $data['time'] ?? null);
         $values['song_id'] = $data['song_id'] ?? null;
-        $values['programme'] = collect($data['programme'] ?? [])->filter(fn (array $row) => ($row['time'] ?? null) && ($row['what'] ?? null))
-            ->sortBy('time')->map(fn (array $row) => ['time' => $row['time'], 'what' => $row['what']])->values()->all();
+        $values['programme'] = EventForm::programme($data['programme'] ?? null);
 
         // Dua orang boleh membuka editor ini serentak. Hanya medan yang diubah di sini disimpan, supaya kerja orang lain tidak ditulis semula.
         if (isset($data['changed'])) {

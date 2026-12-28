@@ -4,6 +4,8 @@ import type { CSSProperties } from 'react';
 import { FloorEditor, FloorSketch, tableName } from './floor';
 import type { FloorDefaults, FloorItem, Table } from './floor';
 import type { IconName } from './icons';
+import { CameraCard, CardDetails, EventImage, Gift, Programme, RightsCard, useSettings } from './event-settings';
+import type { CameraData, CardText, Rights } from './event-settings';
 import { useMe, useText } from './lib';
 import { EventFields } from './people';
 import type { EventType, NewEvent } from './people';
@@ -21,9 +23,10 @@ const REPLY_KIND = { yes: 'ok', maybe: 'wait', no: 'off', wait: 'wait' } as cons
 
 /* Butiran */
 export type DetailsData = {
-    values: NewEvent & { guest_limit: number | null };
+    values: NewEvent & { guest_limit: number | null; open_max: number };
     types: EventType[];
-    rights: { hall: boolean; order: { id: number; number: string } | null };
+    rights: Rights;
+    camera: CameraData | null;
     album: AlbumPeriod | null;
     deletable: boolean;
 };
@@ -96,38 +99,29 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
     const [deleting, setDeleting] = useState(false);
     const { rights } = data;
 
-    const facts: [IconName, string, string][] = [
-        ['cam', t('orders.package'), event.plan ? t(`orders.plans.${event.plan}`) : t(event.active ? 'events.card_only' : 'events.unpaid')],
-        ...(data.album ? [] : [['cal', t('events.album_until'), t('events.no_album')] as [IconName, string, string]]),
-        ['eye', t('packages.hall.name'), t(rights.hall ? 'events.included' : 'events.not_included')],
-    ];
-
     return (
         <div className="duo">
-            <Card title={t('events.tabs.details')} icon="pen">
-                <form
-                    className="box fields"
-                    onSubmit={(submit) => {
-                        submit.preventDefault();
-                        form.put(`/events/${event.id}`, { preserveScroll: true, preserveState: 'errors' });
-                    }}
-                >
-                    <EventFields data={form.data} types={data.types} errors={errors} disabled={locked} onChange={(values) => form.setData((current) => ({ ...current, ...values }))} />
-                    <div className="columns-2 fields">
-                        <Field label={t('events.limit')} type="number" min={1} max={10000} hint={t('events.limit_hint')} disabled={locked} value={form.data.guest_limit ?? ''} error={errors.guest_limit} onChange={(change) => form.setData('guest_limit', change.target.value ? Number(change.target.value) : null)} />
-                    </div>
-                    {!locked && <div className="row"><button className="button primary" disabled={form.processing}>{t('common.save')}</button></div>}
-                </form>
-            </Card>
             <div className="stack">
-                <Card title={t('events.rights')} icon="shield">
-                    <div className="lines">
-                        {facts.map(([icon, label, value]) => (
-                            <div key={label}><Chip icon={icon} /><span className="words"><small>{label}</small><b>{value}</b></span></div>
-                        ))}
-                    </div>
-                    {rights.order && <div className="box divided"><p className="note">{t('events.covered', { number: rights.order.number })}</p></div>}
+                <Card title={t('events.tabs.details')} icon="pen">
+                    <form
+                        className="box fields"
+                        onSubmit={(submit) => {
+                            submit.preventDefault();
+                            form.put(`/events/${event.id}`, { preserveScroll: true, preserveState: true, onSuccess: (page) => form.setData((page.props.data as DetailsData).values) });
+                        }}
+                    >
+                        <EventFields data={form.data} types={data.types} errors={errors} disabled={locked} onChange={(values) => form.setData((current) => ({ ...current, ...values }))} />
+                        <div className="columns-2 fields">
+                            <Field label={t('events.limit')} type="number" min={1} max={10000} hint={t('events.limit_hint')} disabled={locked} value={form.data.guest_limit ?? ''} error={errors.guest_limit} onChange={(change) => form.setData('guest_limit', change.target.value ? Number(change.target.value) : null)} />
+                            <Field label={t('events.open_max')} type="number" min={1} max={30} required hint={t('events.open_max_hint')} disabled={locked} value={form.data.open_max || ''} error={errors.open_max} onChange={(change) => form.setData('open_max', Number(change.target.value))} />
+                        </div>
+                        {!locked && <div className="row"><button className="button primary" disabled={form.processing}>{t('common.save')}</button></div>}
+                    </form>
                 </Card>
+                {data.camera && <CameraCard event={event} camera={data.camera} hall={rights.hall} />}
+            </div>
+            <div className="stack">
+                <RightsCard event={event} rights={rights} album={data.album !== null} />
                 {data.album && <AlbumPeriodCard key={`${data.album.until}${data.album.keep}`} event={event} album={data.album} />}
                 <Card title={t('orders.customer')} icon="user">
                     <div className="box">
@@ -158,53 +152,73 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
 }
 
 /* Kad */
+type CardValues = CardText & { card: string | null; song_id: number | null } & Record<(typeof SHOWN)[number], boolean>;
+
 export type CardData = {
-    values: { card: string | null; song_id: number | null; rsvp_on: boolean; gift_on: boolean; map_on: boolean };
+    values: CardValues;
+    locales: Record<string, string>;
+    files: { photo: string | null; gift_qr: string | null };
     cards: { slug: string; name: string; code: string; thumb: string | null }[];
     current: { name: string; code: string; art: string | null } | null;
     songs: { id: number; title: string }[];
     views: number;
 };
 
+const SHOWN = ['rsvp_on', 'wishes_on', 'map_on', 'count_on', 'gift_on'] as const;
+
 export function CardTab({ event, data }: { event: EventHead; data: CardData }) {
     const { t } = useText();
     const locked = !useMe().may('events.edit');
-    const form = useForm(data.values);
-    const errors = form.errors as Record<string, string | undefined>;
-    const chosen = data.cards.find((card) => card.slug === form.data.card);
+    const form = useSettings(`/events/${event.id}/card`, data.values, (fresh: CardData) => fresh.values);
+    const { data: values, errors, set } = form;
+    const chosen = data.cards.find((card) => card.slug === values.card);
+    const part = { data: values, errors, locked, set };
 
     return (
         <form
             className="card-tab"
             onSubmit={(submit) => {
                 submit.preventDefault();
-                form.put(`/events/${event.id}/card`, { preserveScroll: true, preserveState: 'errors' });
+                form.save();
             }}
         >
             <div>
-                {chosen?.thumb || data.current?.art ? <img src={chosen?.thumb && form.data.card !== data.values.card ? chosen.thumb : (data.current?.art ?? chosen?.thumb ?? '')} alt="" /> : <span className="blank"><Icon name="card" /></span>}
+                {chosen?.thumb || data.current?.art ? <img src={chosen?.thumb && values.card !== data.values.card ? chosen.thumb : (data.current?.art ?? chosen?.thumb ?? '')} alt="" /> : <span className="blank"><Icon name="card" /></span>}
             </div>
-            <Card title={chosen?.name ?? data.current?.name ?? t('events.no_card')} icon="card" aside={<Tagged icon="eye">{t('events.views', { n: data.views })}</Tagged>}>
-                <div className="box fields">
-                    <div className="columns-2 fields">
-                        <Select label={t('events.design')} value={form.data.card ?? ''} disabled={locked} error={errors.card} onChange={(value) => form.setData('card', value || null)}>
-                            <option value="">{t('events.no_card')}</option>
-                            {data.current && !data.cards.some((card) => card.slug === data.values.card) && <option value={data.values.card!}>{data.current.name}</option>}
-                            {data.cards.map((card) => <option key={card.slug} value={card.slug}>{card.name}, {card.code}</option>)}
-                        </Select>
-                        <Select label={t('events.song')} value={form.data.song_id ?? ''} disabled={locked} error={errors.song_id} onChange={(value) => form.setData('song_id', value ? Number(value) : null)}>
-                            <option value="">{t('events.no_song')}</option>
-                            {data.songs.map((song) => <option key={song.id} value={song.id}>{song.title}</option>)}
-                        </Select>
+            <div className="stack">
+                <Card title={chosen?.name ?? data.current?.name ?? t('events.no_card')} icon="card" aside={<Tagged icon="eye">{t('events.views', { n: data.views })}</Tagged>}>
+                    <div className="box fields">
+                        <div className="columns-2 fields">
+                            <Select label={t('events.design')} value={values.card ?? ''} disabled={locked} error={errors.card} onChange={(value) => set({ card: value || null })}>
+                                <option value="">{t('events.no_card')}</option>
+                                {data.current && !data.cards.some((card) => card.slug === data.values.card) && <option value={data.values.card!}>{data.current.name}</option>}
+                                {data.cards.map((card) => <option key={card.slug} value={card.slug}>{card.name}, {card.code}</option>)}
+                            </Select>
+                            <Select label={t('events.song')} value={values.song_id ?? ''} disabled={locked} error={errors.song_id} onChange={(value) => set({ song_id: value ? Number(value) : null })}>
+                                <option value="">{t('events.no_song')}</option>
+                                {data.songs.map((song) => <option key={song.id} value={song.id}>{song.title}</option>)}
+                            </Select>
+                        </div>
+                        <CardDetails {...part} locales={data.locales} />
+                        <EventImage event={event} field="photo" version={data.files.photo} locked={locked} />
                     </div>
-                    <div>
-                        <Switch label={t('events.rsvp_on')} about={t('events.rsvp_about')} disabled={locked} checked={form.data.rsvp_on} onChange={(on) => form.setData('rsvp_on', on)} />
-                        <Switch label={t('events.gift_on')} about={t('events.gift_about')} disabled={locked} checked={form.data.gift_on} onChange={(on) => form.setData('gift_on', on)} />
-                        <Switch label={t('events.map_on')} about={t('events.map_about')} disabled={locked} checked={form.data.map_on} onChange={(on) => form.setData('map_on', on)} />
-                    </div>
-                    {!locked && <div className="row"><button className="button primary" disabled={form.processing}>{t('common.save')}</button></div>}
+                </Card>
+                <div className="pair">
+                    <Card title={t('events.programme')} icon="log"><div className="box"><Programme {...part} /></div></Card>
+                    <Card title={t('events.shown')} icon="eye">
+                        <div className="box">
+                            {SHOWN.map((field) => <Switch key={field} label={t(`events.${field}`)} about={t(`events.${field.replace('_on', '_about')}`)} disabled={locked} checked={values[field]} onChange={(on) => set({ [field]: on })} />)}
+                        </div>
+                    </Card>
                 </div>
-            </Card>
+                <Card title={t('events.gift')} icon="pay">
+                    <div className="box fields">
+                        <div className="trio"><Gift {...part} /></div>
+                        <EventImage event={event} field="gift_qr" version={data.files.gift_qr} locked={locked} />
+                    </div>
+                </Card>
+                {!locked && <div className="row"><button className="button primary" disabled={form.processing}>{t('common.save')}</button></div>}
+            </div>
         </form>
     );
 }

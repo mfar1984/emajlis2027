@@ -10,6 +10,7 @@ use App\Models\Rsvp;
 use App\Models\Staff;
 use App\Support\Sales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -197,6 +198,84 @@ class AdminEventsTest extends TestCase
         $this->assertSame(1, Order::query()->count());
     }
 
+    public function test_staff_open_a_package_and_the_hall_display_without_an_order(): void
+    {
+        $customer = Customer::query()->create(['name' => 'Aina', 'phone' => '60111111111']);
+        $event = $customer->events()->create(['name' => 'Aina', 'type' => 'walimatulurus', 'starts_at' => now()->addDays(5)]);
+        $url = "http://portal.localhost/events/$event->id/rights";
+        $have = fn () => [$event->refresh()->active, $event->plan, $event->album_days, $event->hall_display];
+
+        $this->put($url, ['plan' => 'card', 'hall' => true])->assertSessionHasErrors('hall');
+        $this->put($url, ['plan' => 'tiada', 'hall' => false])->assertSessionHasErrors('plan');
+        $this->put($url, ['plan' => 'card', 'hall' => false])->assertSessionHasNoErrors();
+        $this->assertSame([true, null, 0, false], $have());
+        $this->assertNull($event->cardCeiling());
+        $this->put($url, ['plan' => 'basic', 'hall' => true])->assertSessionHasNoErrors();
+        $this->assertSame([true, 'basic', 90, true], $have());
+        $this->assertDatabaseHas('audit_logs', ['event' => 'event_rights_updated', 'subject' => 'Aina']);
+        $this->assertSame(0, Order::query()->count());
+        $this->actingAs($customer, 'customer');
+        $this->get("http://localhost/events/$event->id/screen")->assertOk()->assertSee('/screen/'.$event->refresh()->screen_token)->assertDontSee('d-sell');
+        foreach (['/events', "/events/$event->id", "/events/$event->id/payments", "/events/$event->id/album"] as $page) {
+            $this->get("http://localhost$page")->assertOk();
+        }
+        $this->actingAs($this->admin, 'staff');
+
+        // Tempoh yang sudah diberi tidak berubah bersama harga dan tempoh pakej, dan kekal selepas tempahan lain dibayar atau dipulangkan.
+        config(['site.plans.basic.days' => 30]);
+        $this->put($url, ['plan' => 'basic', 'hall' => true])->assertSessionHasNoErrors();
+        $this->assertSame(90, $have()[2]);
+        $sales = app(Sales::class);
+        $sales->recordPayment($order = $sales->order($customer, $event, $sales->lines(null, 'double', [])), 'cash', null, $this->admin);
+        $this->assertSame([true, 'double', 120, true], $have());
+
+        // Yang sudah dibayar tidak boleh ditarik balik di sini.
+        $this->put($url, ['plan' => 'basic', 'hall' => true])->assertSessionHasErrors('plan');
+        $this->put($url, ['plan' => null, 'hall' => false])->assertSessionHasErrors('plan');
+        $sales->refund($order->payments()->first(), $order->total, 'Batal', $this->admin);
+        $this->assertSame([true, 'basic', 90, true], $have());
+        $this->put($url, ['plan' => null, 'hall' => false])->assertSessionHasNoErrors();
+        $this->assertSame([false, null, 0, false], $have());
+
+        $this->actingAs(Staff::factory()->can(['events.view', 'events.edit'])->create(), 'staff');
+        $this->put($url, ['plan' => 'basic', 'hall' => false])->assertForbidden();
+    }
+
+    public function test_staff_change_everything_the_host_can_on_the_card_and_camera(): void
+    {
+        $event = $this->event();
+        $url = "http://portal.localhost/events/$event->id";
+        $event->update(['hosts' => 'Hashim', 'shots' => 10]);
+
+        // Hanya medan yang dihantar berubah.
+        $this->put("$url/card", ['locale' => 'zh', 'ends' => '16:00', 'wishes_on' => false, 'gift_bank' => 'Maybank', 'gift_account' => '1234 5678', 'programme' => [['time' => '13:00', 'what' => 'Makan'], ['time' => '11:00', 'what' => 'Akad'], ['time' => null, 'what' => 'Kosong']]])->assertSessionHasNoErrors();
+        $event->refresh();
+        $this->assertSame(['Hashim', 'songket', 'zh', '16:00', false, 'Maybank'], [$event->hosts, $event->card, $event->locale, $event->ends, $event->wishes_on, $event->gift_bank]);
+        $this->assertSame(['Akad', 'Makan'], array_column($event->programme, 'what'));
+        $this->put("$url/card", ['gift_account' => 'abc'])->assertSessionHasErrors('gift_account');
+
+        $this->put("$url/camera", ['album_view' => 'later', 'album_at' => ''])->assertSessionHasErrors('album_at');
+        $this->put("$url/camera", ['album_view' => 'later', 'album_at' => '2027-01-10T20:00', 'screen_review' => true])->assertSessionHasNoErrors();
+        $event->refresh();
+        $this->assertSame(['later', '2027-01-10 12:00', true, 10], [$event->album_view, $event->album_at->format('Y-m-d H:i'), $event->screen_review, $event->shots]);
+        $this->put("$url/camera", ['album_view' => 'live', 'album_at' => '2027-01-10T20:00'])->assertSessionHasNoErrors();
+        $this->assertNull($event->refresh()->album_at);
+        $this->get($url)->assertOk()->assertInertia(fn ($page) => $page->where('data.camera.values.album_view', 'live')->where('data.rights.bought.plan', 'basic'));
+
+        $this->post("$url/files/gift_qr", ['image' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])->assertSessionHasErrors('image');
+        $this->post("$url/files/gift_qr", ['image' => UploadedFile::fake()->image('qr.png')])->assertSessionHasNoErrors();
+        $path = $event->refresh()->gift_qr;
+        $this->get("$url/files/gift_qr")->assertOk();
+        $this->get("$url/files/photo")->assertNotFound();
+        $this->get("$url/files/slug")->assertNotFound();
+        $this->delete("$url/files/gift_qr")->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing($path);
+        $this->assertNull($event->refresh()->gift_qr);
+
+        $plain = $this->event(plan: null);
+        $this->put("http://portal.localhost/events/$plain->id/camera", ['shots' => 5])->assertNotFound();
+    }
+
     public function test_viewing_does_not_allow_changing(): void
     {
         $event = $this->event();
@@ -214,6 +293,9 @@ class AdminEventsTest extends TestCase
             $this->post($url)->assertForbidden();
         }
 
+        $this->put("http://portal.localhost/events/$event->id/camera")->assertForbidden();
+        $this->put("http://portal.localhost/events/$event->id/rights")->assertForbidden();
+        $this->post("http://portal.localhost/events/$event->id/files/photo")->assertForbidden();
         $this->delete("http://portal.localhost/events/$event->id")->assertForbidden();
         $this->delete("http://portal.localhost/customers/$event->customer_id")->assertForbidden();
     }

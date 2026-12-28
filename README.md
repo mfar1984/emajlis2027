@@ -66,7 +66,8 @@ php artisan admin:reset-2fa nama@contoh.my
 - Kad dan tema yang diubah dalam panel disimpan dalam `public/koleksi-kad-panel/` (tidak masuk git) dan mengatasi `public/koleksi-kad/`. Folder ini perlu disandarkan bersama pangkalan data.
 - Logo, ikon tab dan gambar perkongsian dimuat naik dalam Settings, tab General. Ia dilukis semula dan disimpan dalam `public/jenama/` (tidak masuk git), jadi sandarkan folder ini juga. SVG tidak diterima kerana ia boleh membawa skrip.
 - Wang disimpan dalam sen. Semua perubahan status tempahan dan bayaran melalui `app/Support/Sales.php`.
-- Hak sesuatu majlis (kamera, tempoh album, skrin dewan) dikira semula daripada tempahan berbayar oleh `Event::refreshRights()`.
+- Hak sesuatu majlis (kamera, tempoh album, skrin dewan) dikira semula daripada tempahan berbayar oleh `Event::refreshRights()` bersama apa yang dibuka oleh staf (`given_plan`, `given_days`, `given_hall`).
+- Staf dengan kebenaran `events.edit` dan `orders.add` boleh membuka pakej dan skrin dewan tanpa tempahan, dalam halaman majlis. Ia direkod dalam Logs dan tidak dikira sebagai jualan. Apa yang sudah dibayar hanya ditarik balik melalui pulangan wang.
 - Bayaran ujian CHIP ditanda `is_test` dan tidak dikira dalam angka jualan di Overview.
 - Setiap laluan dalam `routes/admin.php` menyemak kebenaran di pelayan melalui `can.do:modul.tindakan`.
 - Setiap perubahan data mesti direkodkan dengan `App\Support\Audit`.
