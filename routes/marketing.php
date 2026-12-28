@@ -32,6 +32,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
             Route::middleware('throttle:30,1,tempahan')->group(function () {
                 Route::get('/orders/{token}', [OrderController::class, 'show'])->name('tempahan');
                 Route::post('/orders/{token}/pay', [OrderController::class, 'pay'])->name('tempahan.bayar');
+                Route::post('/orders/{token}/code', [OrderController::class, 'code'])->name('tempahan.kod');
             });
 
             // Wujud semasa ujian sahaja, apabila CHIP belum disambungkan.

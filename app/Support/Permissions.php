@@ -8,7 +8,7 @@ namespace App\Support;
 class Permissions
 {
     /**
-     * @return array<string, array{icon: string, actions: array<int, string>, ready: bool}>
+     * @return array<string, array{icon: string, actions: array<int, string>}>
      */
     public static function modules(): array
     {

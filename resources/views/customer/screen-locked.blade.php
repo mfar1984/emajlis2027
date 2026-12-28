@@ -19,7 +19,7 @@
                     @elseif ($event->screenOver())
                         <p>{{ __('skrin.over') }}</p>
                     @elseif ($price !== null)
-                        <form method="post" action="{{ lroute('urus.skrin.beli', ['event' => $event]) }}">@csrf<button class="d-btn d-pri">{{ __('skrin.buy', ['price' => Receipt::money($price * 100)]) }}</button></form>
+                        <form method="post" action="{{ lroute('urus.skrin.beli', ['event' => $event]) }}">@csrf<x-customer.code /><button class="d-btn d-pri">{{ __('skrin.buy', ['price' => Receipt::money($price * 100)]) }}</button></form>
                     @else
                         <p>{{ __('skrin.ask') }}</p>
                         <a class="d-btn d-pri" href="{{ lroute('tiket') }}">{{ __('urus.help') }}</a>

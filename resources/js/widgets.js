@@ -604,9 +604,12 @@ export const shop = () => ({
     },
 });
 
-/** Harga kad dan kamera. Kad percuma apabila kamera diambil. */
-export const offer = (price, plans) => ({
-    price, plans, plan: basket.plan in plans ? basket.plan : '',
+/**
+ * Harga kad dan kamera. Kad percuma apabila kamera diambil. Diskaun kod promo dikira oleh pelayan bagi setiap
+ * pilihan, jadi ia terus betul apabila pakej ditukar. Pelayan mengiranya sekali lagi semasa tempahan dibuat.
+ */
+export const offer = (price, plans, promo = {}) => ({
+    price, plans, code: promo.code ?? '', options: null, said: promo.note ?? '', busy: false, plan: basket.plan in plans ? basket.plan : '',
     get camera() {
         return Boolean(this.plan);
     },
@@ -614,10 +617,49 @@ export const offer = (price, plans) => ({
         return this.plan ? 0 : this.price;
     },
     get total() {
-        return this.cost + (this.plans[this.plan] ?? 0);
+        return this.cost + (this.plans[this.plan] ?? 0) - this.off / 100;
+    },
+    get off() {
+        return this.options?.[this.plan].off ?? 0;
+    },
+    get note() {
+        return this.options?.[this.plan].note ?? this.said;
+    },
+    get wrong() {
+        return Boolean(this.note) && ! this.off;
+    },
+    money(ringgit) {
+        return Number.isInteger(ringgit) ? ringgit : ringgit.toFixed(2);
     },
     init() {
         this.$watch('plan', (plan) => { basket.plan = plan; });
+    },
+    forget() {
+        this.options = null;
+        this.said = '';
+    },
+    async check() {
+        const code = this.code;
+
+        if (this.busy || ! code.trim()) return;
+
+        this.busy = true;
+
+        try {
+            const reply = await fetch(promo.url, { method: 'POST', body: new FormData(this.$root), headers: { Accept: 'application/json' } });
+
+            if (! reply.ok) throw new Error(reply.status);
+
+            const { options } = await reply.json();
+
+            // Kod yang ditaip semula sementara menunggu perlu disemak semula.
+            if (code === this.code) this.options = options;
+        } catch {
+            this.forget();
+            this.said = promo.retry;
+        } finally {
+            this.busy = false;
+        }
     },
 });
 

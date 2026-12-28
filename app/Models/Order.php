@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 /**
  * @property-read string $number
  */
-#[Fillable(['customer_id', 'event_id', 'staff_id', 'discount', 'total', 'note'])]
+#[Fillable(['customer_id', 'event_id', 'staff_id', 'discount', 'promotion_id', 'promo_code', 'promo_discount', 'reward', 'total', 'note'])]
 class Order extends Model
 {
     public const PENDING = 'pending';
@@ -26,7 +26,7 @@ class Order extends Model
 
     private const FIRST_NUMBER = 1000;
 
-    protected $attributes = ['status' => self::PENDING, 'discount' => 0];
+    protected $attributes = ['status' => self::PENDING, 'discount' => 0, 'promo_discount' => 0, 'reward' => 0];
 
     protected static function booted(): void
     {
@@ -35,7 +35,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['discount' => 'integer', 'total' => 'integer', 'paid_at' => 'datetime', 'cancelled_at' => 'datetime'];
+        return ['discount' => 'integer', 'promo_discount' => 'integer', 'reward' => 'integer', 'total' => 'integer', 'paid_at' => 'datetime', 'cancelled_at' => 'datetime'];
     }
 
     protected function number(): Attribute
@@ -84,6 +84,22 @@ class Order extends Model
     }
 
     /**
+     * Jumlah sebelum kod promo.
+     */
+    public function beforePromo(): int
+    {
+        return $this->total + $this->promo_discount;
+    }
+
+    /**
+     * Harga yang sudah dipersetujui dengan staf tidak ditolak lagi dengan kod.
+     */
+    public function takesCode(): bool
+    {
+        return $this->status === self::PENDING && $this->total > 0 && ! $this->promo_code && ! ($this->staff_id && $this->discount);
+    }
+
+    /**
      * Pautan yang dibuka pelanggan untuk membayar dan menyemak tempahan.
      */
     public function url(): string
@@ -92,7 +108,7 @@ class Order extends Model
     }
 
     /**
-     * Carian mengikut nombor tempahan, pelanggan atau majlis.
+     * Carian mengikut nombor tempahan, kod promo, pelanggan atau majlis.
      */
     public function scopeSearch(Builder $query, string $text): void
     {
@@ -100,6 +116,7 @@ class Order extends Model
 
         $query->where(fn (Builder $query) => $query
             ->whereKey($id)
+            ->orWhere('promo_code', Promotion::normalise($text))
             ->orWhereHas('customer', fn (Builder $customer) => $customer->whereAny(['name', 'email', 'phone'], 'like', "%$text%"))
             ->orWhereHas('event', fn (Builder $event) => $event->where('name', 'like', "%$text%")));
     }

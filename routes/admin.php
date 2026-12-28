@@ -8,10 +8,10 @@ use App\Http\Controllers\Admin\HallController;
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\InvitationController;
 use App\Http\Controllers\Admin\LogController;
-use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PackageController;
+use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -84,6 +84,14 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::get('/export', 'export')->middleware('can.do:transactions.view,special.export')->name('transactions.export');
         Route::post('/webhook', 'connect')->middleware(['can.do:integrations.edit', 'throttle:5,1'])->name('transactions.webhook');
         Route::post('/webhook/{call}/retry', 'retry')->middleware('can.do:transactions.view,orders.edit')->name('transactions.retry');
+    });
+
+    Route::controller(PromotionController::class)->prefix('promotions')->group(function () {
+        Route::get('/', 'index')->middleware('can.do:promotions.view')->name('promotions');
+        Route::post('/', 'store')->middleware('can.do:promotions.add');
+        Route::put('/{promotion}', 'update')->middleware('can.do:promotions.edit')->name('promotions.update');
+        Route::post('/{promotion}/payouts', 'payout')->middleware('can.do:promotions.edit')->name('promotions.payouts');
+        Route::delete('/{promotion}', 'destroy')->middleware('can.do:promotions.delete');
     });
 
     Route::controller(EventController::class)->prefix('events')->group(function () {
@@ -188,7 +196,6 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::delete('/{service}', 'destroy')->middleware('can.do:integrations.edit');
     });
 
-    Route::get('/{module}', ModuleController::class)->name('module');
 });
 
 // Laman awam tidak dibuka di domain panel, jadi alamat lain berhenti di sini.

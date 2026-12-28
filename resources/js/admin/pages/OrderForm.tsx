@@ -14,7 +14,7 @@ type Props = { customer: Person | null; event: OwnEvent | null; types: EventType
 
 type Form = {
     customer_id: number | null; customer: NewCustomer; event_id: number | null; event: NewEvent;
-    card: string | null; plan: string | null; addons: string[]; discount: string; note: string;
+    card: string | null; plan: string | null; addons: string[]; discount: string; promo_code: string; note: string;
 };
 
 export default function OrderForm({ customer, event, types, cards, plans, addons, locales }: Props) {
@@ -31,6 +31,7 @@ export default function OrderForm({ customer, event, types, cards, plans, addons
         plan: null,
         addons: [],
         discount: '0',
+        promo_code: '',
         note: '',
     });
     const errors = raw as Record<string, string | undefined>;
@@ -168,6 +169,7 @@ export default function OrderForm({ customer, event, types, cards, plans, addons
                             </div>
                             <div className="box divided fields">
                                 <Field label={t('orders.discount_rm')} type="number" min="0" step="0.01" value={data.discount} error={errors.discount} hint={t('orders.discount_hint')} onChange={(change) => setData('discount', change.target.value)} />
+                                <Field label={t('orders.promo_code')} maxLength={20} autoCapitalize="characters" autoComplete="off" value={data.promo_code} error={errors.promo_code} hint={t('orders.promo_hint')} onChange={(change) => setData('promo_code', change.target.value.toUpperCase())} />
                                 <TextArea label={t('orders.note')} rows={2} value={data.note} error={errors.note} onChange={(value) => setData('note', value)} />
                             </div>
                         </Card>

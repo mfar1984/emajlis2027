@@ -49,7 +49,7 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 
 - Bahasa lalai ialah English. Setiap staf boleh memilih BM.
 - Akaun staf (`staff`) berasingan daripada akaun pelanggan (`customers`). Pelanggan yang didaftarkan oleh staf mendapat kata laluan melalui butang Login link pada halamannya.
-- Menu, tab dan matrix kebenaran datang daripada `config/admin.php`. Tukar `ready` kepada `true` apabila sesuatu modul siap.
+- Menu, tab dan matrix kebenaran datang daripada `config/admin.php`.
 - Settings dan Integrations disimpan dalam jadual `settings` dan mengatasi nilai `.env` melalui `app/Support/Settings.php`. Kod lain hanya membaca `config()`.
 - Kunci CHIP, R2, SMTP dan WhatsApp disulitkan dengan `APP_KEY`. Jika `APP_KEY` ditukar, kunci itu perlu dimasukkan semula.
 - `storage/app/private/settings.json` ialah salinan jadual `settings` supaya laman utama tidak memerlukan pangkalan data. Padam fail itu selepas memulihkan pangkalan data daripada sandaran, dan ia dibina semula.
@@ -85,6 +85,15 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 
 Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SSM]`.
 
+## Kod promo dan rujukan
+
+- Kod dicipta dalam menu Promotions. Pelanggan memasukkannya semasa memilih pakej, menambah kamera, membeli skrin dewan, atau pada halaman tempahan yang belum dibayar. Staf boleh memasukkannya semasa mencipta tempahan.
+- Satu tempahan menerima satu kod. Kad yang percuma dengan kamera kekal percuma, dan kod hanya menolak harga yang benar-benar dibayar.
+- Apabila kamera ditambah kemudian, hanya jumlah yang benar-benar dibayar untuk kad ditolak daripada harga kamera.
+- Tempahan belum bayar memegang satu penggunaan kod, dan melepaskannya apabila tempahan itu dibatalkan atau dipulangkan.
+- Tab Referrals mengira ganjaran bagi setiap tempahan berbayar yang memakai kod pelanggan atau rakan niaga. Wangnya dibayar sendiri, kemudian direkodkan di situ. Bayaran ujian tidak dikira.
+- Semakan dan kiraan berada dalam `app/Support/Promotions.php`.
+
 ## Skrin dewan
 
 - Dijual sebagai tambahan Hall display. Tetapkan harga dan hidupkannya dalam Camera packages, tab Add-ons. Sebelum itu, pelanggan hanya melihat contoh dan butang untuk menghubungi kami.
@@ -95,7 +104,6 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 ## Belum siap
 
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
-- Panel admin: hanya Promotions belum dibina.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
 - Dashboard pelanggan: urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
 - E-mel pelanggan belum disahkan semasa mendaftar.
