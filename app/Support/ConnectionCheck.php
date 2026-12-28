@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Sleep;
 
 /**
- * Semakan semua sambungan sekali gus, dari butang dalam Integrations dan setiap hari melalui cron.
+ * Semakan sambungan tanpa menghantar e-mel atau bayaran, dari Integrations dan setiap hari melalui cron.
  */
 class ConnectionCheck
 {

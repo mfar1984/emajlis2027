@@ -181,7 +181,7 @@ function useAlerts({ tickets, orders, attention }: Props): Alert[] {
         tickets && tickets.new > 0 && { icon: 'tick', tone: 'red', title: t('overview.alerts.tickets', { n: tickets.new }), about: t('overview.alerts.tickets_about', { time: ago(tickets.oldest) }), href: '/tickets' },
         attention.webhooks > 0 && { icon: 'alert', tone: 'red', title: t('overview.alerts.webhooks', { n: attention.webhooks }), about: t('overview.alerts.webhooks_about'), href: '/transactions?tab=webhook' },
         attention.signins > 0 && { icon: 'shield', tone: 'red', title: t('overview.alerts.signins', { n: attention.signins }), about: t('overview.alerts.signins_about'), href: '/logs?tab=security' },
-        attention.connections.failed.length > 0 && { icon: 'plug', tone: 'red', title: t('overview.alerts.connections', { names: names(attention.connections.failed) }), about: t('overview.alerts.connections_about'), href: '/integrations' },
+        attention.connections.failed.length > 0 && { icon: 'plug', tone: 'red', title: t('overview.alerts.connections', { names: names(attention.connections.failed) }), about: t('overview.alerts.connections_about'), href: `/integrations?tab=${attention.connections.failed[0]}` },
         attention.connections.old.length > 0 && { icon: 'lock', tone: 'warn', title: t('overview.alerts.old_keys', { names: names(attention.connections.old) }), about: t('overview.alerts.old_keys_about'), href: '/settings?tab=keys' },
         orders && orders.waiting > 0 && { icon: 'cart', tone: 'warn', title: t('overview.alerts.orders', { n: orders.waiting }), about: t('overview.alerts.orders_about', { total: money(orders.owed) }), href: '/orders?tab=pending' },
     ];
