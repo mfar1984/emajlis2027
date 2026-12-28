@@ -89,14 +89,17 @@ class EventController extends Controller
 
         $plan = $request->validate(['plan' => ['required', Rule::in(config('site.camera_plans'))]], ['plan' => __('tempah.error.plan')])['plan'];
         $lines = $sales->lines(null, $plan, []);
+        $code = Codes::read($request);
         $discount = min($this->credit($event), array_sum(array_column($lines, 'price')));
         $total = array_sum(array_column($lines, 'price')) - $discount;
 
         // Tempahan kamera yang belum dibayar digunakan semula, atau diganti jika pakej atau harganya sudah berubah.
         foreach ($event->orders()->with('items')->where('status', Order::PENDING)->get() as $order) {
-            if ($order->items->where('kind', OrderItem::PLAN)->where('item', $plan)->isNotEmpty() && $order->total === $total) {
-                return redirect()->away($sales->payUrl($order));
+            if ($order->items->where('kind', OrderItem::PLAN)->where('item', $plan)->isNotEmpty() && $order->beforePromo() === $total) {
+                return redirect()->away(Codes::pay($sales, $order, $code));
             }
+
+            Codes::check($order, $lines, $code, $discount);
 
             try {
                 $sales->cancel($order);
@@ -105,7 +108,7 @@ class EventController extends Controller
             }
         }
 
-        return redirect()->away($sales->payUrl($sales->order($event->customer, $event, $lines, $discount)));
+        return redirect()->away(Codes::order($sales, $event, $lines, $code, $discount));
     }
 
     /**

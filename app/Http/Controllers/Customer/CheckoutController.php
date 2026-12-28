@@ -8,8 +8,11 @@ use App\Models\Event;
 use App\Models\Order;
 use App\Support\CardCatalog;
 use App\Support\People;
+use App\Support\PromoError;
+use App\Support\Promotions;
 use App\Support\QrSvg;
 use App\Support\Sales;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -102,14 +105,41 @@ class CheckoutController extends Controller
             return redirect()->to(lroute('urus', ['event' => $event]));
         }
 
-        $order = DB::transaction(function () use ($customer, $draft, $plan, $values) {
-            $event = Event::query()->create($values);
+        $code = Codes::read($request);
 
-            return $this->sales->order($customer, $event, $this->sales->lines($draft['card'], $plan, []));
-        });
+        try {
+            $order = DB::transaction(function () use ($customer, $draft, $plan, $values, $code) {
+                $event = Event::query()->create($values);
+
+                return $this->sales->order($customer, $event, $this->sales->lines($draft['card'], $plan, []), code: $code);
+            });
+        } catch (PromoError $error) {
+            throw ValidationException::withMessages(['code' => $error->text()]);
+        }
+
         Draft::forget($request);
 
         return redirect()->away($this->sales->payUrl($order));
+    }
+
+    /**
+     * Diskaun satu kod bagi setiap pilihan pada halaman pakej, untuk paparan. storePlan() menyemaknya semula.
+     */
+    public function code(Request $request, Promotions $promotions): JsonResponse
+    {
+        $draft = Draft::read($request) ?? abort(409);
+        $code = Codes::read($request) ?? '';
+        $options = [];
+
+        foreach (['', ...config('site.camera_plans')] as $plan) {
+            try {
+                $options[$plan] = ['off' => $promotions->quote($code, $request->user('customer'), $draft['type'], $this->sales->lines($draft['card'], $plan ?: null, []))[1], 'note' => __('promo.applied')];
+            } catch (PromoError $error) {
+                $options[$plan] = ['off' => 0, 'note' => $error->text()];
+            }
+        }
+
+        return response()->json(['options' => [...$options, self::COVERED => ['off' => 0, 'note' => __('promo.error.free')]]]);
     }
 
     /**

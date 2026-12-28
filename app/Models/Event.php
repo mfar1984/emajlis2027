@@ -103,12 +103,18 @@ class Event extends Model
     }
 
     /**
-     * Harga kad (dalam sen) yang telah dibayar untuk majlis ini.
+     * Harga kad (dalam sen) yang telah dibayar untuk majlis ini, selepas diskaun dan pulangan wang.
+     * Potongan pada tempahan dibahagikan mengikut harga setiap item.
      */
     public function cardPaid(): int
     {
-        return (int) OrderItem::query()->where('kind', OrderItem::CARD)
-            ->whereHas('order', fn (Builder $order) => $order->where('event_id', $this->id)->where('status', Order::PAID))->sum('price');
+        return (int) $this->orders()->with('items')->where('status', Order::PAID)
+            ->withSum(['payments as returned' => fn (Builder $payments) => $payments->refund()->whereIn('status', [Payment::PENDING, Payment::DONE])], 'amount')
+            ->get()->sum(function (Order $order) {
+                $card = $order->items->where('kind', OrderItem::CARD)->sum('price');
+
+                return $card ? intdiv(max(0, $order->total - (int) $order->returned) * $card, $order->items->sum('price')) : 0;
+            });
     }
 
     /**

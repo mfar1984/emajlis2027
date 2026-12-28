@@ -47,6 +47,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                 Route::get('/book/package', [CheckoutController::class, 'plan'])->name('tempah.pakej');
                 // Sesi dikunci supaya butang yang ditekan dua kali tidak membuat dua tempahan.
                 Route::post('/book/package', [CheckoutController::class, 'storePlan'])->middleware('throttle:20,10')->block(30, 30);
+                Route::post('/book/code', [CheckoutController::class, 'code'])->middleware('throttle:20,10,kod')->name('tempah.kod');
                 Route::get('/account', [AccountController::class, 'settings'])->name('akaun');
                 Route::post('/account', [AccountController::class, 'updateSettings']);
                 Route::get('/songs/{song}', [CardController::class, 'song'])->whereNumber('song')->name('lagu');

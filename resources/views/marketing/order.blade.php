@@ -26,8 +26,21 @@
                 @if ($order->discount)
                     <div><dt>{{ __('receipt.discount') }}</dt><dd>-{{ Receipt::money($order->discount) }}</dd></div>
                 @endif
+                @if ($order->promo_code)
+                    <div><dt>{{ __('promo.line', ['code' => $order->promo_code]) }}</dt><dd>-{{ Receipt::money($order->promo_discount) }}</dd></div>
+                @endif
                 <div class="total"><dt>{{ __('receipt.total') }}</dt><dd>{{ Receipt::money($order->total) }}</dd></div>
             </dl>
+            @if ($order->takesCode())
+                <form method="post" action="{{ lroute('tempahan.kod', ['token' => $order->token]) }}" class="mt-6">
+                    <label for="kod" class="font-semibold">{{ __('promo.have') }}</label>
+                    <div class="code">
+                        <input id="kod" name="code" value="{{ $code }}" required maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" @if ($codeError) aria-invalid="true" aria-describedby="nota-kod" @endif>
+                        <button class="btn btn-secondary">{{ __('promo.apply') }}</button>
+                    </div>
+                    @if ($codeError)<p id="nota-kod" class="mt-2 font-medium text-terra-deep" role="alert">{{ $codeError }}</p>@endif
+                </form>
+            @endif
             @if ($canPay)
                 <form method="post" action="{{ lroute('tempahan.bayar', ['token' => $order->token]) }}" class="mt-6">
                     <button class="btn btn-primary w-full">{{ __('receipt.pay', ['total' => Receipt::money($order->total)]) }}</button>

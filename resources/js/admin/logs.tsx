@@ -13,6 +13,7 @@ const EVENT_ICONS: Record<string, IconName> = {
     package_updated: 'cam', addon_updated: 'cam', filters_updated: 'cam',
     hall_created: 'plan', hall_updated: 'plan', hall_deleted: 'trash', hall_defaults_updated: 'plan',
     order_created: 'cart', order_paid: 'pay', order_cancelled: 'cross', order_expired: 'cross', order_refunded: 'undo', order_note_updated: 'cart', order_receipt_sent: 'mail',
+    promotion_created: 'tag', promotion_updated: 'tag', promotion_deleted: 'trash', promotion_rewarded: 'pay',
     orders_exported: 'down', transactions_exported: 'down', webhook_retried: 'plug', webhook_connected: 'plug',
     event_created: 'ring', event_updated: 'ring', event_deleted: 'trash', event_rsvp_added: 'users', event_rsvp_updated: 'users', event_rsvp_deleted: 'users', event_seating_updated: 'plan',
     event_media_hidden: 'eye', event_media_shown: 'eye', event_media_deleted: 'trash', customer_deleted: 'trash', customer_blocked: 'cross', customers_exported: 'down',
@@ -45,6 +46,7 @@ export function useLogText() {
         if (/^(package|addon|filters)_/.test(event)) return t(`packages.${field}`);
         if (event.startsWith('hall_')) return t(`halls.${field}`);
         if (event.startsWith('order_')) return t(field === 'method' || field === 'reason' ? `transactions.${field}` : field === 'amount' ? 'orders.refund_amount' : `orders.${field}`);
+        if (event.startsWith('promotion_')) return t(`promotions.${field}`);
         if (event.startsWith('event_')) return t(`events.${field}`);
         if (event.startsWith('customer_')) return t(`customers.${field}`);
         if (event.startsWith('song_')) return t(`songs.${field}`);
@@ -71,6 +73,7 @@ export function useLogText() {
             return names.join(', ') || t('logs.empty');
         }
 
+        if (change.field === 'applies_to') return content ? t(`promotions.applies.${content}`) : '';
         if (change.field === 'method' && content) return t(`transactions.methods.${content}`);
         if ((change.field === 'total' || change.field === 'discount') && content !== null) return `RM${content}`;
 

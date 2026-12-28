@@ -84,6 +84,7 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-f { display: block; font-size: 14px; font-weight: 600; }
 .d-f :is(input, select, textarea), .d-q { display: block; width: 100%; height: 46px; margin-top: 6px; border: 1px solid var(--d-line2); border-radius: 10px; background: #fff; padding: 0 13px; font-size: 16px; font-weight: 400; color: var(--d-ink); }
 .d-q { margin-top: 0; }
+.d-f .d-code { max-width: 320px; text-transform: uppercase; }
 .d-f textarea { height: auto; min-height: 76px; padding: 11px 13px; line-height: 1.45; resize: vertical; }
 .d-f [aria-invalid='true'], .d-q[aria-invalid='true'] { border-color: var(--d-bad); box-shadow: 0 0 0 1px var(--d-bad); }
 .d-f small, .d-hint { display: block; margin-top: 5px; font-size: 13px; font-weight: 400; color: var(--d-mute); }
@@ -267,6 +268,8 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-sell h2 { font-size: 28px; font-weight: 600; line-height: 1.2; }
 .d-sell p { margin: 10px 0 18px; color: #d9c5ba; }
 .d-sell .d-err { color: #ffc3a8; }
+.d-sell .d-f { margin-bottom: 14px; }
+.d-sell .d-f small { color: #d9c5ba; }
 .d-sell ul { margin-bottom: 22px; }
 .d-sell li { display: flex; gap: 10px; padding: 4px 0; }
 .d-sell .d-row p { flex: 1 0 100%; margin: 0; }

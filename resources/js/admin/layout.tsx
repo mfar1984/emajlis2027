@@ -20,11 +20,10 @@ function Sidebar({ onNavigate, onProfile }: { onNavigate: () => void; onProfile:
     const me = useMe();
     const current = useCurrentModule();
 
-    const item = (key: string, icon: IconName, ready = true) => (
-        <Link key={key} href={urlOf(key)} title={t(`modules.${key}.name`)} className={ready ? '' : 'later'} aria-current={current === key ? 'page' : undefined} onClick={onNavigate}>
+    const item = (key: string, icon: IconName) => (
+        <Link key={key} href={urlOf(key)} title={t(`modules.${key}.name`)} aria-current={current === key ? 'page' : undefined} onClick={onNavigate}>
             <Icon name={icon} />
             <span>{t(`modules.${key}.name`)}</span>
-            {!ready && <i className="sr">{t('common.soon')}</i>}
         </Link>
     );
 
@@ -42,7 +41,7 @@ function Sidebar({ onNavigate, onProfile }: { onNavigate: () => void; onProfile:
                 {nav.map((group) => (
                     <div key={group.group}>
                         <h2>{t(`groups.${group.group}`)}</h2>
-                        {group.items.map((entry) => item(entry.key, entry.icon, entry.ready))}
+                        {group.items.map((entry) => item(entry.key, entry.icon))}
                     </div>
                 ))}
             </nav>

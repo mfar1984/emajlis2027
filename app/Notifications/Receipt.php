@@ -31,6 +31,7 @@ class Receipt extends Notification
             ->line(__('receipt.line', $with))
             ->lines($order->items->map(fn (OrderItem $item) => $item->label(app()->getLocale()).': '.self::money($item->price)))
             ->lineIf($order->discount > 0, __('receipt.discount').': -'.self::money($order->discount))
+            ->lineIf($order->promo_discount > 0, __('promo.line', ['code' => $order->promo_code]).': -'.self::money($order->promo_discount))
             ->line('**'.__('receipt.total').': '.self::money($order->total).'**')
             ->action(__('receipt.open'), $order->url())
             ->lineIf(filled(config('site.company')), implode(', ', array_filter([config('site.company'), config('site.ssm'), config('site.address')])))

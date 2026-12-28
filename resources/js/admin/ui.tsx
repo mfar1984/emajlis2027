@@ -99,9 +99,10 @@ export function Field({ label, error, hint, type, ...input }: FieldProps) {
     );
 }
 
-export function Select({ label, error, value, onChange, children, disabled }: {
+export function Select({ label, error, hint, value, onChange, children, disabled }: {
     label: string;
     error?: string;
+    hint?: string;
     value: string | number;
     onChange: (value: string) => void;
     children: ReactNode;
@@ -115,7 +116,7 @@ export function Select({ label, error, value, onChange, children, disabled }: {
             <select id={id} value={value} disabled={disabled} aria-invalid={Boolean(error)} onChange={(event) => onChange(event.target.value)}>
                 {children}
             </select>
-            {error && <p className="error">{error}</p>}
+            {error ? <p className="error">{error}</p> : hint && <small>{hint}</small>}
         </div>
     );
 }
