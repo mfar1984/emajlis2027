@@ -8,7 +8,7 @@
                 @if ($table)<p class="km-mu">{{ __('jemput.table') }}: <b>{{ $table }}</b></p>@endif
                 <h1>{{ $event->name }}</h1>
             </div>
-            <p class="km-mu">{{ __('kamera.about', ['n' => $event->shots]) }} {{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}</p>
+            <p class="km-mu">{{ __('kamera.about', ['n' => $event->shots]) }} {{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif</p>
             <form x-on:submit.prevent="enter">
                 <label>{{ __('jemput.your.name') }}<input type="text" x-model="name" maxlength="80" autocomplete="name" enterkeyhint="go" required></label>
                 <button class="km-btn">{{ __('kamera.open') }}</button>

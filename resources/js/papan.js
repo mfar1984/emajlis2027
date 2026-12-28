@@ -1,0 +1,30 @@
+/** Papan kawalan skrin dewan. Ia bertanya sendiri supaya gambar baharu muncul pada telefon tuan rumah. */
+export default (board, { url, token }) => ({
+    ...board, tab: board.counts.waiting ? 'waiting' : 'showing', busy: null, failed: false, asked: 0,
+    init() {
+        const ask = async () => {
+            if (! document.hidden && ! this.busy) await this.load();
+            setTimeout(ask, 8000);
+        };
+        setTimeout(ask, 8000);
+        document.addEventListener('visibilitychange', () => document.hidden || this.load());
+    },
+    async load(body) {
+        const turn = ++this.asked;
+        try {
+            const reply = await fetch(url, { method: body ? 'POST' : 'GET', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: body && JSON.stringify(body) });
+            if (! reply.ok) throw new Error(reply.status);
+            const board = await reply.json();
+            // Jawapan lama yang tiba lewat tidak boleh mengembalikan senarai lama.
+            if (turn === this.asked) Object.assign(this, board, { failed: false });
+        } catch {
+            if (turn === this.asked) this.failed = true;
+        }
+    },
+    async mark(item, show) {
+        if (this.busy) return;
+        this.busy = item.key;
+        await this.load({ kind: item.kind, id: item.id, show });
+        this.busy = null;
+    },
+});

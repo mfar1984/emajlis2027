@@ -7,6 +7,7 @@ use App\Http\Controllers\ChipSimulatorController;
 use App\Http\Controllers\ChipWebhookController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ScreenController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +64,13 @@ Route::controller(CardPageController::class)->prefix('k/{slug}')->name('kad.')->
     Route::post('/', 'reply')->middleware('throttle:rsvp');
     Route::get('/{token}', 'show')->name('keluarga');
     Route::post('/{token}', 'reply')->middleware('throttle:rsvp');
+});
+
+// Skrin dewan pada projektor. Alamat rahsianya dibuat dan ditukar oleh tuan rumah.
+Route::controller(ScreenController::class)->prefix('screen/{token}')->group(function () {
+    Route::get('/', 'show')->name('skrin');
+    Route::get('/items', 'feed')->name('skrin.data');
+    Route::get('/photos/{media}', 'photo')->whereNumber('media')->name('skrin.gambar');
 });
 
 // CHIP memanggil laluan ini, jadi ia tiada sesi dan CSRF. Setiap panggilan disahkan dengan tandatangan.

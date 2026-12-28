@@ -89,6 +89,11 @@ class AlbumController extends Controller
             $media->{"{$field}_at"} = $on ? $media->{"{$field}_at"} ?? now() : null;
         }
 
+        // Gambar yang disorok juga hilang dari skrin dewan, dan gambar yang ditunjukkan semula dinilai seperti gambar baharu.
+        if ($media->isDirty('hidden_at')) {
+            $media->on_screen = $media->hidden_at ? false : null;
+        }
+
         $media->save();
 
         return response()->json(['starred' => $media->starred_at !== null, 'hidden' => $media->hidden_at !== null]);

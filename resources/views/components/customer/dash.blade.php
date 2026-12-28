@@ -8,11 +8,11 @@
         ...$event ? [
             ['', [['urus', 'home', __('urus.tab.urus')], ['urus.kad', 'card', __('urus.tab.urus.kad')]]],
             [__('urus.tab.urus.tetamu'), [['urus.tetamu', 'users', __('urus.guest.list')], ['urus.meja', 'plan', __('urus.seats')]]],
-            [__('urus.side.day'), [['urus.album', 'cam', __('urus.tab.urus.album')], ...$event->plan ? [['urus.kad-qr', 'print', __('menu.table')]] : []]],
+            [__('urus.side.day'), [['urus.album', 'cam', __('urus.tab.urus.album')], ['urus.skrin', 'screen', __('menu.wall')], ...$event->plan ? [['urus.kad-qr', 'print', __('menu.table')]] : []]],
         ] : [],
         [__('urus.account'), [...$event ? [['urus.bayaran', 'pay', __('urus.payments')]] : [], ['majlis', 'cal', __('majlis.title')], ['tiket', 'help', __('urus.help')], ['akaun', 'user', __('urus.account')]]],
     ];
-    $tab = ['urus.meja' => 'urus.tetamu', 'urus.bayaran' => 'urus.lagi', 'urus.kad-qr' => 'urus.album'][$at] ?? $at;
+    $tab = ['urus.meja' => 'urus.tetamu', 'urus.bayaran' => 'urus.lagi', 'urus.kad-qr' => 'urus.album', 'urus.skrin' => 'urus.lagi'][$at] ?? $at;
     $days = $event?->daysLeft();
 @endphp
 <!DOCTYPE html>
@@ -39,7 +39,7 @@
         <nav aria-label="{{ __('nav.menu') }}">
             @foreach ($side as [$group, $links])
                 @if ($group)<h2>{{ $group }}</h2>@endif
-                @foreach ($links as [$name, $icon, $label])<a href="{{ lroute($name, $event && str_starts_with($name, 'urus') ? ['event' => $event] : []) }}" title="{{ $label }}" @if ($name === $at) aria-current="page" @endif><x-customer.icon :name="$icon" /><span>{{ $label }}</span>@if ($event && ! $event->plan && in_array($name, ['urus.meja', 'urus.album'], true))<x-customer.icon name="lock" />@endif</a>@endforeach
+                @foreach ($links as [$name, $icon, $label])<a href="{{ lroute($name, $event && str_starts_with($name, 'urus') ? ['event' => $event] : []) }}" title="{{ $label }}" @if ($name === $at) aria-current="page" @endif><x-customer.icon :name="$icon" /><span>{{ $label }}</span>@if ($event && (! $event->plan && in_array($name, ['urus.meja', 'urus.album'], true) || ! $event->hall_display && $name === 'urus.skrin'))<x-customer.icon name="lock" />@endif</a>@endforeach
             @endforeach
         </nav>
     </aside>

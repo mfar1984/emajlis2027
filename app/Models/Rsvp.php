@@ -39,11 +39,17 @@ class Rsvp extends Model
     protected static function booted(): void
     {
         static::creating(fn (self $rsvp) => $rsvp->token ??= Str::random(24));
+        // Ucapan yang diubah selepas diluluskan untuk skrin dewan mesti diluluskan semula.
+        static::updating(function (self $rsvp) {
+            if ($rsvp->isDirty('wish') && $rsvp->on_screen) {
+                $rsvp->on_screen = null;
+            }
+        });
     }
 
     protected function casts(): array
     {
-        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime'];
+        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'on_screen' => 'boolean'];
     }
 
     protected function phone(): Attribute

@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Http\Controllers\Customer;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\ScreenController as Screen;
+use App\Models\Event;
+use App\Models\Media;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Rsvp;
+use App\Support\HallScreen;
+use App\Support\Sales;
+use App\Support\SalesError;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/**
+ * Kawalan skrin dewan untuk tuan rumah, biasanya dari telefon semasa majlis berjalan.
+ */
+class ScreenController extends Controller
+{
+    /** Yang terbaharu dalam setiap kumpulan. Nombor pada tab ialah jumlah sebenar. */
+    private const ROWS = 60;
+
+    public function show(Event $event): View
+    {
+        if (! $event->hall_display || ! $event->plan) {
+            return view('customer.screen-locked', ['event' => $event, 'price' => self::price()]);
+        }
+
+        return view('customer.screen', ['event' => $event, 'url' => HallScreen::url($event), 'board' => $this->board($event)]);
+    }
+
+    public function settings(Request $request, Event $event): RedirectResponse
+    {
+        $this->allowed($event);
+        $event->update($request->validate(['screen_review' => ['required', 'boolean'], 'screen_wishes' => ['required', 'boolean']]));
+
+        return back()->with('done', __('urus.saved'));
+    }
+
+    public function renew(Event $event): RedirectResponse
+    {
+        $this->allowed($event);
+        HallScreen::renew($event);
+
+        return back()->with('done', __('skrin.link.changed'));
+    }
+
+    public function items(Event $event): JsonResponse
+    {
+        $this->allowed($event);
+
+        return response()->json($this->board($event));
+    }
+
+    public function mark(Request $request, Event $event): JsonResponse
+    {
+        $this->allowed($event);
+        $data = $request->validate(['kind' => ['required', Rule::in(['photo', 'wish'])], 'id' => ['required', 'integer'], 'show' => ['required', 'boolean']]);
+        $show = (bool) $data['show'];
+        $rows = $data['kind'] === 'photo' ? $event->media()->where('kind', 'photo') : $event->rsvps()->whereNotNull('wish');
+        // Yang sudah dipadam sementara itu diabaikan. Jawapannya ialah senarai terkini.
+        $row = $rows->find($data['id']);
+        // Gambar yang ditunjukkan di hadapan semua tetamu tidak lagi disorok dalam album.
+        $row?->forceFill(['on_screen' => $show, ...$show && $row instanceof Media ? ['hidden_at' => null] : []])->save();
+
+        return response()->json($this->board($event));
+    }
+
+    /**
+     * Skrin dengan gambar contoh, untuk dicuba pada projektor sebelum majlis atau sebelum membeli.
+     */
+    public function preview(Event $event, Screen $screen): Response
+    {
+        app()->setLocale($event->locale);
+        $guests = ['Mak Teh', 'Hafiz', 'Jia Wen', 'Aina', 'Pak Long', 'Kavitha', 'Farid', 'Mei Ling'];
+
+        return $screen->screen($event, [
+            'photos' => array_map(fn (string $image, int $at) => ['id' => $at + 1, 'name' => $guests[$at], 'table' => 'M'.($at + 1), 'url' => asset("images/$image.webp")], $images = ['akad', 'ramai', 'tangan', 'lampu', 'kek', 'cincin', 'jamuan', 'satay'], array_keys($images)),
+            'wishes' => array_map(fn (int $n) => ['id' => "contoh-$n", 'name' => $guests[$n + 1], 'text' => __("kad.wish$n")], [1, 2]),
+        ]);
+    }
+
+    /**
+     * Beli skrin dewan untuk majlis yang sudah ada kamera. Harga dibaca semula di sini.
+     */
+    public function buy(Request $request, Event $event, Sales $sales): RedirectResponse
+    {
+        if ($event->hall_display) {
+            return redirect()->to(lroute('urus.skrin', ['event' => $event]));
+        }
+
+        abort_if(! $event->plan || ! $event->active || $event->screenOver() || self::price() === null, 403);
+
+        if ($request->user('customer')->blocked_at) {
+            throw ValidationException::withMessages(['screen' => __('tempah.error.blocked')]);
+        }
+
+        $lines = $sales->lines(null, null, ['hall']);
+        $total = array_sum(array_column($lines, 'price'));
+
+        // Tempahan skrin yang belum dibayar digunakan semula, atau diganti jika harganya sudah berubah.
+        foreach ($event->orders()->with('items')->where('status', Order::PENDING)->get() as $order) {
+            if ($order->items->where('kind', OrderItem::ADDON)->where('item', 'hall')->isEmpty()) {
+                continue;
+            }
+
+            if ($order->total === $total || $order->items->count() > 1) {
+                return redirect()->away($sales->payUrl($order));
+            }
+
+            try {
+                $sales->cancel($order);
+            } catch (SalesError) {
+                return redirect()->away($order->url());
+            }
+        }
+
+        return redirect()->away($sales->payUrl($sales->order($event->customer, $event, $lines)));
+    }
+
+    /**
+     * Harga dalam RM, atau null selagi skrin dewan belum dijual dalam panel admin.
+     */
+    private static function price(): ?int
+    {
+        return config('site.addons.hall.on') ? config('site.addons.hall.price') : null;
+    }
+
+    private function allowed(Event $event): void
+    {
+        abort_unless($event->hall_display && $event->plan, 403);
+    }
+
+    /**
+     * @return array{on: bool, counts: array<string, int>, items: array<string, list<array<string, mixed>>>}
+     */
+    private function board(Event $event): array
+    {
+        $counts = $items = [];
+
+        foreach (HallScreen::STATES as $state) {
+            [$photos, $wishes] = [HallScreen::photos($event, $state), HallScreen::wishes($event, $state)];
+            $counts[$state] = $photos->count() + $wishes->count();
+            $items[$state] = collect()
+                ->concat($photos->latest('id')->limit(self::ROWS)->get()->map(fn (Media $photo) => ['key' => "photo-$photo->id", 'kind' => 'photo', 'id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'src' => lroute('urus.album.fail', ['event' => $event, 'media' => $photo]).'?small=1', 'at' => $photo->created_at?->timestamp ?? 0]))
+                ->concat($wishes->latest('answered_at')->latest('id')->limit(self::ROWS)->get()->map(fn (Rsvp $rsvp) => ['key' => "wish-$rsvp->id", 'kind' => 'wish', 'id' => $rsvp->id, 'name' => $rsvp->name, 'text' => $rsvp->wish, 'at' => $rsvp->answered_at?->timestamp ?? 0]))
+                ->sortByDesc('at')->take(self::ROWS)->values()->all();
+        }
+
+        return ['on' => HallScreen::isOn($event), 'counts' => $counts, 'items' => $items];
+    }
+}

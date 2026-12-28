@@ -25,6 +25,7 @@
     'heart' => 'M10 17C4 12.8 2.5 10 2.5 7.5A3.8 3.8 0 0 1 10 6a3.8 3.8 0 0 1 7.5 1.5C17.5 10 16 12.8 10 17z',
     'mic' => 'M10 2.5a2.5 2.5 0 0 1 2.5 2.5v4.5a2.5 2.5 0 0 1-5 0V5A2.5 2.5 0 0 1 10 2.5zM4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5',
     'bin' => 'M4 5.5h12M8 5.5V3h4v2.5M5.5 5.5L6.5 17h7l1-11.5M8.5 9v5M11.5 9v5',
+    'screen' => 'M2.5 4h15v10h-15zM7 17h6M10 14v3',
     'copy' => 'M7 7h10v10H7zM13 7V3H3v10h4',
 ])
 <svg {{ $attributes->merge(['class' => 'd-ic']) }} viewBox="0 0 20 20" aria-hidden="true" @if ($name === 'more') style="stroke-width:3" @endif><path d="{{ $paths[$name] }}"/></svg>

@@ -16,8 +16,8 @@ class PrivatePage
         $response = $next($request);
 
         $response->headers->set('X-Robots-Tag', 'noindex');
-        // Pratonton kad dipaparkan dalam bingkai telefon di dashboard sendiri.
-        $response->headers->set('X-Frame-Options', $request->routeIs('*.urus.pratonton') ? 'SAMEORIGIN' : 'DENY');
+        // Pratonton kad dan skrin dewan dipaparkan dalam bingkai di dashboard sendiri.
+        $response->headers->set('X-Frame-Options', $request->routeIs('*.urus.pratonton', '*.urus.skrin.cuba') ? 'SAMEORIGIN' : 'DENY');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'same-origin');
 

@@ -29,6 +29,7 @@ Panel admin dibuka di `http://portal.localhost:8000`, dan laman awam di `http://
 | `www.emajlis.my` | Laman utama. Tanpa `www` dibawa ke sini |
 | `www.emajlis.my/login` | Pelanggan |
 | `www.emajlis.my/k/...` | Tetamu, dalam bahasa kad |
+| `www.emajlis.my/screen/...` | Skrin dewan pada projektor, dengan alamat rahsia yang boleh ditukar oleh tuan rumah |
 | `portal.emajlis.my` | Panel admin (`ADMIN_HOST`, atau `portal.` + domain `APP_URL`) |
 
 - Kedua-dua domain memakai folder `public` yang sama. Laman awam tidak dibuka di domain panel, dan sebaliknya.
@@ -76,6 +77,7 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 | Dashboard pelanggan: rupa dan halaman | `resources/css/dash.css`, `resources/views/customer/`, `resources/views/components/customer/` |
 | Kad sebenar dan RSVP tetamu (`/k/...`) | `app/Http/Controllers/CardPageController.php`, `resources/views/kad/` |
 | Kamera tetamu (`/k/.../kamera`) dan album yang mereka lihat | `app/Http/Controllers/CameraController.php`, `resources/js/kamera.js`, `resources/css/kamera.css`, `resources/views/kad/` |
+| Skrin dewan (`/screen/...`) dan kawalannya | `app/Support/HallScreen.php`, `app/Http/Controllers/ScreenController.php`, `app/Http/Controllers/Customer/ScreenController.php`, `resources/js/skrin.js`, `resources/js/papan.js`, `resources/css/skrin.css` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
 | Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
 | Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
@@ -83,11 +85,19 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 
 Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SSM]`.
 
+## Skrin dewan
+
+- Dijual sebagai tambahan Hall display. Tetapkan harga dan hidupkannya dalam Camera packages, tab Add-ons. Sebelum itu, pelanggan hanya melihat contoh dan butang untuk menghubungi kami.
+- Skrin bertanya kepada pelayan setiap 6 saat, jadi tiada proses yang perlu sentiasa berjalan di cPanel.
+- Gambar yang disorok atau dipadam hilang dari skrin pada pertanyaan seterusnya. Nota suara tidak dipaparkan.
+- Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
+
 ## Belum siap
 
+- Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
 - Panel admin: hanya Promotions belum dibina.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
-- Dashboard pelanggan: urus bersama dan skrin dewan belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
+- Dashboard pelanggan: urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
 - E-mel pelanggan belum disahkan semasa mendaftar.
 - Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
