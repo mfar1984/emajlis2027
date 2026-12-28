@@ -120,6 +120,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
             Route::delete('/', 'destroy')->middleware('can.do:events.delete');
             Route::put('/card', 'updateCard')->middleware('can.do:events.edit')->name('events.card');
             Route::put('/album', 'updateAlbum')->middleware('can.do:events.edit')->name('events.album');
+            Route::put('/seating', 'updateSeating')->middleware('can.do:events.edit')->name('events.seating');
             Route::post('/rsvps', 'storeRsvp')->middleware('can.do:events.edit')->name('events.rsvps');
             Route::put('/rsvps/{rsvp}', 'updateRsvp')->middleware('can.do:events.edit')->name('events.rsvp');
             Route::delete('/rsvps/{rsvp}', 'destroyRsvp')->middleware('can.do:events.edit');

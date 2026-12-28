@@ -390,11 +390,12 @@ export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDe
 
 export function Seating({ event, data }: { event: EventHead; data: SeatingData }) {
     const { t } = useText();
+    const locked = !useMe().may('events.edit');
 
     return (
         <>
-            <p className="note" style={{ margin: 0 }}>{t(data.items.length ? 'events.plan_view_only' : 'events.no_plan')}</p>
-            {data.items.length > 0 && <SeatingPlan key={event.id} locked data={data} />}
+            <p className="note" style={{ margin: 0 }}>{t(locked ? (data.items.length ? 'events.plan_view_only' : 'events.no_plan') : 'events.plan_shared')}</p>
+            {(!locked || data.items.length > 0) && <SeatingPlan key={event.id} url={`/events/${event.id}/seating`} locked={locked} data={data} />}
         </>
     );
 }
@@ -410,8 +411,8 @@ export const peopleOf = (party: Party) => {
     return [...names, ...Array.from({ length: party.pax - names.length }, (_, i) => `${party.name} +${i + 1}`)];
 };
 
-/** Pelan yang sama untuk staf dan pelanggan. Hanya pelanggan boleh menyimpannya, jadi staf tiada alamat simpanan. */
-export function SeatingPlan({ url = '', locked, data }: { url?: string; locked: boolean; data: SeatingData }) {
+/** Pelan yang sama untuk staf dan pelanggan. Hanya alamat simpanannya berbeza. */
+export function SeatingPlan({ url, locked, data }: { url: string; locked: boolean; data: SeatingData }) {
     const { t } = useText();
     const [picked, setPicked] = useState<number | null>(null);
     const [notice, setNotice] = useState('');

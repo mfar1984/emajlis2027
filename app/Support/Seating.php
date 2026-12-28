@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Pelan dewan satu majlis. Pelanggan dan orang yang dijemputnya menyusunnya; staf hanya melihat.
+ * Pelan dewan satu majlis. Pelanggan dan orang yang dijemputnya menyusunnya, dan staf yang boleh mengubah majlis boleh membantu.
  */
 class Seating
 {

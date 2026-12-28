@@ -106,14 +106,25 @@ class AdminEventsTest extends TestCase
         $save(FloorPlan::query()->first()->items, [])->assertSessionHasNoErrors();
     }
 
-    public function test_staff_see_the_floor_plan_but_cannot_change_it(): void
+    public function test_staff_and_the_customer_change_the_same_floor_plan(): void
     {
         $event = $this->event(['floor' => [$this->table('m1', 10, ['colour' => 'teal'])]]);
         $rsvp = $event->rsvps()->create(['name' => 'Faiz', 'reply' => 'yes', 'pax' => 2, 'seat_table' => 'm1', 'seat_order' => 0]);
+        $url = "http://portal.localhost/events/$event->id";
+        $stamp = $this->get("$url?tab=seating")->assertInertia(fn ($page) => $page->where('data.items.0.colour', 'teal')->where('data.parties.0.order', 0))->viewData('page')['props']['data']['stamp'];
+        $before = ['stamp' => $stamp, 'moved' => true, 'seats' => [$rsvp->id => 'm1']];
 
-        $this->get("http://portal.localhost/events/$event->id?tab=seating")->assertInertia(fn ($page) => $page->where('data.items.0.colour', 'teal')->where('data.parties.0.table', 'm1')->where('data.parties.0.order', 0));
-        $this->put("http://portal.localhost/events/$event->id/seating", ['items' => [], 'seats' => []])->assertNotFound();
-        $this->assertSame('m1', $rsvp->refresh()->seat_table);
+        $this->put("$url/seating", ['items' => [$this->table('m1', 10), $this->table('m2', 8, ['x' => 400])], 'seats' => [$rsvp->id => 'm2'], 'before' => $before])->assertSessionHasNoErrors();
+        $this->assertSame('m2', $rsvp->refresh()->seat_table);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'event_seating_updated', 'subject' => $event->name]);
+
+        // Halaman pelanggan yang dibuka sebelum itu tidak menulis semula perubahan staf.
+        $this->actingAs($event->customer, 'customer')->put("http://localhost/events/$event->id/tables", ['items' => [], 'seats' => [], 'before' => $before])->assertSessionHasErrors('seats');
+        $this->assertCount(2, $event->refresh()->floor);
+
+        $this->actingAs(Staff::factory()->can(['events.view'])->create(), 'staff');
+        $this->get("$url?tab=seating")->assertOk();
+        $this->put("$url/seating", ['items' => [], 'seats' => []])->assertForbidden();
     }
 
     public function test_guest_photos_need_the_special_permission(): void

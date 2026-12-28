@@ -117,7 +117,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 
 ## Pelan dewan
 
-- Percuma untuk setiap majlis, dengan atau tanpa kamera. Pelanggan dan orang yang dijemputnya menyusunnya; staf hanya melihatnya dalam tab Seating.
+- Percuma untuk setiap majlis, dengan atau tanpa kamera. Pelanggan dan orang yang dijemputnya menyusunnya. Staf dengan kebenaran `events.edit` boleh mengubah pelan yang sama dalam tab Seating, dan staf lain hanya melihatnya.
 - Meja, penanda dan tag boleh dinamakan apa sahaja, hingga 40 huruf. Warna meja disenaraikan dalam `FloorItems::COLOURS` dan `TONES` dalam `floor-plan.ts`; kedua-duanya mesti sama.
 - Satu keluarga duduk semeja. Giliran mereka di sekeliling meja disimpan dalam `rsvps.seat_order`.
 
