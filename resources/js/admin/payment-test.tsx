@@ -12,7 +12,7 @@ export type TestPayment = {
     method: string | null;
     detail: string | null;
     webhook: 'off' | 'received' | 'waiting' | 'missing';
-    url: string;
+    url: string | null;
     at: string;
 };
 
@@ -57,13 +57,13 @@ function Result({ payment, may, onAgain }: { payment: TestPayment; may: boolean;
                 )}
             </div>
             <div className="row">
-                {payment.status === 'pending' && may && (
+                {payment.status === 'pending' && payment.url && (
                     <a className="button primary" href={payment.url}>
                         <Icon name="pay" />
                         {t(`integrations.payment.${payment.isTest ? 'pay' : 'pay_live'}`, { amount: money(payment.amount) })}
                     </a>
                 )}
-                {waiting && <button type="button" className="button" onClick={refresh}>{t('integrations.payment.check')}</button>}
+                {(waiting || (payment.status === 'done' && payment.webhook === 'missing')) && <button type="button" className="button" onClick={refresh}>{t('integrations.payment.check')}</button>}
                 {!waiting && may && <button type="button" className="button" onClick={onAgain}>{t('integrations.payment.again')}</button>}
             </div>
         </>

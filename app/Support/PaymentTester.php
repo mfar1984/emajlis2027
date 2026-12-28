@@ -55,7 +55,8 @@ class PaymentTester
         $problem = $attempt['error']['message'] ?? $attempt['error']['code'] ?? null;
         $paid = in_array($state, Sales::PAID_STATES, true);
 
-        $test->update([
+        // Semakan bertindih boleh selesai tidak ikut turutan. Jawapan lama tidak boleh menindih bayaran yang sudah diterima.
+        ChipTest::query()->whereKey($test->id)->where('status', Payment::PENDING)->update([
             'status' => match (true) {
                 $paid => Payment::DONE,
                 $state === 'error' => Payment::FAILED,
@@ -64,8 +65,9 @@ class PaymentTester
             },
             'method' => $paid ? ($purchase['transaction_data']['payment_method'] ?? $attempt['payment_method'] ?? null) : null,
             'detail' => ! $paid && is_string($problem) ? Str::limit($problem, 240) : null,
-            'paid_at' => $paid ? now() : null,
+            'paid_at' => $paid ? (isset($purchase['payment']['paid_on']) ? now()->setTimestamp((int) $purchase['payment']['paid_on']) : now()) : null,
         ]);
+        $test->refresh();
 
         return null;
     }
@@ -81,6 +83,22 @@ class PaymentTester
             $test->paid_at?->gt(now()->subSeconds(self::WEBHOOK_WAIT)) => 'waiting',
             default => 'missing',
         };
+    }
+
+    /**
+     * Buang keputusan ujian apabila kunci ditukar. Halaman bayaran yang masih terbuka dibatalkan dengan kunci lamanya dahulu.
+     */
+    public function forget(?string $secret): void
+    {
+        $current = config('services.chip.secret');
+        config(['services.chip.secret' => $secret]);
+
+        foreach (ChipTest::query()->where('status', Payment::PENDING)->where('created_at', '>', now()->subHour())->pluck('reference') as $reference) {
+            rescue(fn () => $this->chip->cancel($reference));
+        }
+
+        config(['services.chip.secret' => $current]);
+        ChipTest::query()->delete();
     }
 
     public function reason(Throwable $error): string

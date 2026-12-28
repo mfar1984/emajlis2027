@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Staff;
 use App\Models\WebhookCall;
+use App\Support\PaymentTester;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
@@ -93,9 +94,7 @@ class PaymentTestTest extends TestCase
     public function test_a_missing_webhook_is_reported(): void
     {
         $test = $this->start();
-        $this->purchase['status'] = 'paid';
-        $this->shown($test);
-        $this->travel(3)->minutes();
+        $this->purchase = [...$this->purchase, 'status' => 'paid', 'payment' => ['paid_on' => now()->subMinutes(3)->timestamp]];
         $this->assertSame('missing', $this->shown($test)['webhook']);
 
         config(['services.chip.webhook_key' => null]);
@@ -108,12 +107,30 @@ class PaymentTestTest extends TestCase
         $test = $this->start();
         $this->assertFalse($this->shown($test)['isTest']);
 
+        $editor = auth('staff')->user();
+        $this->actingAs(Staff::factory()->can(['integrations.view'])->create(), 'staff');
+        $this->assertNull($this->shown($test)['url']);
+        $this->actingAs($editor, 'staff');
+
         $this->purchase['transaction_data'] = ['attempts' => [['successful' => false, 'error' => ['code' => 'x', 'message' => 'Insufficient funds']]]];
         $shown = $this->shown($test);
         $this->assertSame(['pending', 'Insufficient funds'], [$shown['status'], $shown['detail']]);
 
         $this->purchase['status'] = 'expired';
         $this->assertSame('cancelled', $this->shown($test)['status']);
+    }
+
+    public function test_a_late_answer_does_not_undo_a_payment(): void
+    {
+        $test = $this->start();
+        $stale = $test->fresh();
+        $this->purchase['status'] = 'paid';
+        $this->shown($test);
+
+        $this->purchase['status'] = 'viewed';
+        app(PaymentTester::class)->check($stale);
+        $this->assertSame(Payment::DONE, $test->fresh()->status);
+        $this->assertNotNull($test->fresh()->paid_at);
     }
 
     public function test_a_refusal_gives_the_reason_without_the_key(): void
@@ -142,7 +159,12 @@ class PaymentTestTest extends TestCase
     public function test_a_new_key_clears_old_results(): void
     {
         $this->start();
+        $this->purchase['status'] = 'cancelled';
         $this->put(self::URL.'/chip', ['brand_id' => '11111111-52d4-4b8e-9a61-0d2c5b7f8e90', 'secret' => 'baharu'])->assertSessionHasNoErrors();
         $this->assertNull($this->get(self::URL.'?tab=chip')->inertiaProps('payment'));
+
+        // Halaman bayaran yang masih terbuka ditutup dengan kunci lamanya.
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/purchases/p1/cancel/') && $request->hasHeader('Authorization', 'Bearer rahsia'));
+        $this->assertSame('baharu', config('services.chip.secret'));
     }
 }

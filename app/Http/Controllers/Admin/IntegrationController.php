@@ -57,6 +57,7 @@ class IntegrationController extends Controller
             }
         }
 
+        $chipSecret = config('services.chip.secret');
         $changes = $settings->save($service, $data);
 
         if ($changes) {
@@ -65,7 +66,7 @@ class IntegrationController extends Controller
             // Webhook milik akaun lama tidak berguna untuk akaun baharu.
             if ($service === 'chip') {
                 $settings->forget('chip_webhook');
-                ChipTest::query()->delete();
+                app(PaymentTester::class)->forget($chipSecret);
             }
         }
 
@@ -111,11 +112,12 @@ class IntegrationController extends Controller
     {
         $this->known($service);
 
+        $chipSecret = config('services.chip.secret');
         $settings->forget($service);
 
         if ($service === 'chip') {
             $settings->forget('chip_webhook');
-            ChipTest::query()->delete();
+            app(PaymentTester::class)->forget($chipSecret);
         }
 
         Audit::security('integration_removed', $service, status: 'bad');
@@ -149,7 +151,7 @@ class IntegrationController extends Controller
             'method' => $test->method,
             'detail' => $error ?? $test->detail,
             'webhook' => $tester->webhook($test),
-            'url' => $test->checkout_url,
+            'url' => $request->user('staff')->allows('integrations.edit') ? $test->checkout_url : null,
             'at' => ($test->paid_at ?? $test->created_at)->toIso8601String(),
         ];
     }
