@@ -54,13 +54,15 @@ class AlbumLife
     /**
      * Sebab tuan rumah tidak dapat diberi amaran atau tidak dapat memuat turun gambarnya. Selagi ada sebab, tiada apa-apa dipadam.
      *
-     * @return 'mail'|'email'|'blocked'|null
+     * @return 'mail'|'email'|'unverified'|'blocked'|null
      */
     public static function obstacle(Event $event): ?string
     {
         return match (true) {
             $event->customer->blocked_at !== null => 'blocked',
             ! $event->customer->email => 'email',
+            // Alamat yang tersalah taip menerima amaran tanpa tuan rumah mengetahuinya.
+            ! $event->customer->email_verified_at => 'unverified',
             ! Post::ready() => 'mail',
             default => null,
         };
@@ -190,7 +192,7 @@ class AlbumLife
     {
         $kept = self::keptUntil($event);
 
-        return $kept && $event->album_warned_at && $event->album_last_warned_at && ! in_array(self::obstacle($event), ['blocked', 'email'], true)
+        return $kept && $event->album_warned_at && $event->album_last_warned_at && in_array(self::obstacle($event), [null, 'mail'], true)
             && self::today()->gt($kept) && self::today()->gt($event->albumUntil()->startOfDay())
             && self::today()->gte(CarbonImmutable::parse($event->album_last_warned_at)->setTimezone(config('admin.timezone'))->startOfDay()->addDays(self::LAST));
     }
