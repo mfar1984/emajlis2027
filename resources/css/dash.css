@@ -286,8 +286,8 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-helper select { height: 44px; margin: 0; font-size: 15px; }
 .d-helper .d-lk { min-width: 72px; justify-content: end; text-align: right; }
 .d-invite { display: flex; flex-wrap: wrap; grid-column: 2 / -1; gap: 10px; margin-top: 6px; }
-@media (min-width: 1100px) { .d-team { grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr); } .d-team > form { grid-area: 1 / 2 / span 2; } }
-@media (min-width: 1700px) { .d-team { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); } .d-team > form { grid-area: auto; } }
+@media (min-width: 1100px) { .d-team { grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr); grid-template-rows: auto 1fr; } .d-team > form { grid-area: 1 / 2 / span 2; } }
+@media (min-width: 1700px) { .d-team { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; } .d-team > form { grid-area: auto; } }
 @media (max-width: 640px) {
     .d-helper { grid-template-columns: 36px minmax(0, 1fr) auto; }
     .d-helper > .d-f { grid-area: 2 / 2 / auto / -1; }
