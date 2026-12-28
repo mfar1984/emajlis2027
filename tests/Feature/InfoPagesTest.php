@@ -10,6 +10,7 @@ use App\Notifications\OrderLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Tests\TestCase;
 
 class InfoPagesTest extends TestCase
@@ -113,6 +114,28 @@ class InfoPagesTest extends TestCase
 
         Notification::assertSentToTimes($order->customer, OrderLinks::class, 3);
         $this->post('/find-order', ['email' => 'nadia@contoh.my'])->assertStatus(429);
+    }
+
+    public function test_a_forged_host_never_reaches_the_email(): void
+    {
+        $order = $this->order('nadia@contoh.my', 'Majlis Nadia');
+        $this->post('http://jahat.example/find-order', ['email' => 'nadia@contoh.my']);
+
+        Notification::assertSentTo($order->customer, OrderLinks::class, function (OrderLinks $mail) use ($order) {
+            $text = (string) $mail->toMail($order->customer)->render();
+
+            return str_contains($text, 'http://localhost/orders/'.$order->token) && ! str_contains($text, 'jahat.example');
+        });
+    }
+
+    public function test_an_email_that_fails_does_not_use_up_the_limit(): void
+    {
+        $this->order('nadia@contoh.my', 'Majlis Nadia');
+        Notification::shouldReceive('send')->times(4)->andThrow(new RuntimeException('SMTP'));
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->post('/find-order', ['email' => 'nadia@contoh.my'])->assertRedirect();
+        }
     }
 
     public function test_policies_are_linked_where_people_give_their_details(): void

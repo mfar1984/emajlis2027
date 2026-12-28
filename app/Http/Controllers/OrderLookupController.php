@@ -22,8 +22,6 @@ class OrderLookupController extends Controller
     /** E-mel yang dihantar kepada satu pelanggan setiap jam, supaya borang ini tidak boleh membanjiri peti masuknya. */
     private const LIMIT = 3;
 
-    private const MOST = 20;
-
     public function show(Request $request): Response
     {
         return $this->page(sent: $request->boolean('sent'));
@@ -56,10 +54,17 @@ class OrderLookupController extends Controller
     private function mail(string $email, string $number): void
     {
         $customer = Customer::query()->where('email', $email)->first();
-        $orders = $customer?->orders()->with('event')->when($number !== '', fn ($orders) => $orders->whereKey(Order::idFrom($number)))->latest('id')->limit(self::MOST)->get();
+        $orders = $customer?->orders()->with('event')->when($number !== '', fn ($orders) => $orders->whereKey(Order::idFrom($number)))->latest('id')->get();
 
-        if ($orders?->isNotEmpty()) {
-            RateLimiter::attempt("order-lookup:$customer->id", self::LIMIT, fn () => Post::send($customer, new OrderLinks($orders)), 60 * 60);
+        if (! $orders?->isNotEmpty()) {
+            return;
+        }
+
+        // Dikira sebelum dihantar, supaya permintaan serentak tidak melepasi had. E-mel yang gagal tidak dikira.
+        $key = "order-lookup:$customer->id";
+
+        if (RateLimiter::hit($key, 60 * 60) > self::LIMIT || ! Post::send($customer, new OrderLinks($orders))) {
+            RateLimiter::decrement($key, 60 * 60);
         }
     }
 

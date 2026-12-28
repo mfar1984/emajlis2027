@@ -92,11 +92,12 @@ class Order extends Model
     }
 
     /**
-     * Pautan yang dibuka pelanggan untuk membayar dan menyemak tempahan.
+     * Pautan yang dibuka pelanggan untuk membayar dan menyemak tempahan. Alamatnya diambil daripada APP_URL, kerana hos
+     * permintaan boleh dipalsukan dan pautan dalam e-mel ini membuka tempahan.
      */
     public function url(): string
     {
-        return lroute('tempahan', ['token' => $this->token], $this->customer->preferredLocale());
+        return rtrim(config('app.url'), '/').lroute('tempahan', ['token' => $this->token], $this->customer->preferredLocale(), false);
     }
 
     /**
