@@ -12,7 +12,7 @@ class Post
 {
     public static function ready(): bool
     {
-        return app()->runningUnitTests() || ! in_array(config('mail.default'), ['log', 'array'], true);
+        return app()->runningUnitTests() || config('mail.default') === 'smtp';
     }
 
     /**

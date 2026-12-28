@@ -99,9 +99,10 @@ export function Field({ label, error, hint, type, ...input }: FieldProps) {
     );
 }
 
-export function Select({ label, error, value, onChange, children, disabled }: {
+export function Select({ label, error, hint, value, onChange, children, disabled }: {
     label: string;
     error?: string;
+    hint?: string;
     value: string | number;
     onChange: (value: string) => void;
     children: ReactNode;
@@ -115,7 +116,7 @@ export function Select({ label, error, value, onChange, children, disabled }: {
             <select id={id} value={value} disabled={disabled} aria-invalid={Boolean(error)} onChange={(event) => onChange(event.target.value)}>
                 {children}
             </select>
-            {error && <p className="error">{error}</p>}
+            {error ? <p className="error">{error}</p> : hint && <small>{hint}</small>}
         </div>
     );
 }
@@ -196,7 +197,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 /** Panel tepi di komputer, helaian bawah di telefon. Esc dan klik di luar menutupnya. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, popup, children }: { title: string; onClose: () => void; popup?: boolean; children: ReactNode }) {
     const { t } = useText();
     const ref = useRef<HTMLDialogElement>(null);
     const id = useId();
@@ -212,6 +213,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     return (
         <dialog
             ref={ref}
+            className={popup ? 'popup' : undefined}
             aria-labelledby={id}
             onCancel={(event) => {
                 event.preventDefault();

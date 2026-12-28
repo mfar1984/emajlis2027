@@ -6,6 +6,7 @@
             <div><h1 class="d-h1">{{ __('majlis.title') }}</h1><p>{{ $customer->name }}</p></div>
             <a href="{{ lroute('kad-digital') }}" class="d-btn d-pri"><x-customer.icon name="plus" />{{ __('nav.create') }}</a>
         </div>
+        <x-customer.verify />
         @if ($draft)
             <p class="d-ban"><span><b class="font-semibold">{{ $draft['name'] }}</b> {{ __('majlis.draft') }}</span><a href="{{ lroute('tempah.pakej') }}" class="d-btn d-pri">{{ __('majlis.continue') }}</a></p>
         @endif
@@ -27,9 +28,19 @@
                     </div>
                 </article>
             @empty
+                @if ($helping->isEmpty())
                 <div class="d-box"><h2 class="d-h2">{{ __('majlis.none') }}</h2><p class="d-mu">{{ __('majlis.none.about') }}</p><a href="{{ lroute('kad-digital') }}" class="d-btn d-pri d-mt">{{ __('majlis.choose') }}</a></div>
+                @endif
             @endforelse
         </div>
+        @if ($helping->isNotEmpty())
+            <h2 class="d-h1 d-mt">{{ __('bantu.events') }}</h2>
+            <div class="d-wall d-mt">
+                @foreach ($helping as $helper)
+                    <a class="d-li d-tile" href="{{ lroute('urus', ['event' => $helper->event]) }}"><span class="d-av">{{ Str::upper(Str::substr($helper->event->name, 0, 1)) }}</span><span><b>{{ $helper->event->name }}</b><small>{{ __('bantu.with', ['owner' => $helper->event->customer->name]) }} {{ __("bantu.role.$helper->role") }}</small></span><x-customer.icon name="go" /></a>
+                @endforeach
+            </div>
+        @endif
         <form method="post" action="{{ lroute('log-keluar') }}" class="d-mt">@csrf<button class="d-btn">{{ __('akaun.logout') }}</button></form>
     </div>
 </x-customer.dash>

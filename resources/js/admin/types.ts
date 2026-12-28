@@ -20,6 +20,10 @@ export type LogRow = {
 
 export type PrivateLink = { url: string; name: string; sent: boolean; isNew: boolean };
 
+export type ConnectionState = 'off' | 'untested' | 'connected' | 'failed';
+/** Keputusan ujian terakhir satu sambungan. "reason" hanya untuk SMTP yang gagal. */
+export type Status = { state: ConnectionState; detail: string | null; reason: string | null; at: string | null };
+
 export type Shared = {
     site: { name: string; url: string; locale: string };
     locale: string;
@@ -27,7 +31,7 @@ export type Shared = {
     timezone: string;
     text: Text;
     me: { id: number; name: string; email: string; role: string; can: string[] } | null;
-    nav: { group: string; items: { key: string; icon: IconName; ready: boolean }[] }[];
+    nav: { group: string; items: { key: string; icon: IconName }[] }[];
 };
 
 declare module '@inertiajs/core' {

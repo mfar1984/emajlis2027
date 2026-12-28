@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Promotion;
 use App\Models\Staff;
 use App\Notifications\Receipt;
 use Illuminate\Http\Client\RequestException;
@@ -21,11 +22,17 @@ use Throwable;
  */
 class Sales
 {
-    private const PAID_STATES = ['paid', 'cleared', 'settled', 'refunded', 'pending_refund', 'chargeback'];
+    public const PAID_STATES = ['paid', 'cleared', 'settled', 'refunded', 'pending_refund', 'chargeback'];
 
-    private const ENDED_STATES = ['cancelled', 'expired', 'error', 'blocked'];
+    public const ENDED_STATES = ['cancelled', 'expired', 'error', 'blocked'];
 
-    public function __construct(private readonly Chip $chip, private readonly CardCatalog $catalog) {}
+    /** Dua tempahan serentak dengan kod yang sama boleh berebut kunci pangkalan data. */
+    private const ATTEMPTS = 3;
+
+    /** Lebih lama daripada dua panggilan CHIP yang tamat masa (20 saat setiap satu). */
+    private const LOCK_SECONDS = 60;
+
+    public function __construct(private readonly Chip $chip, private readonly CardCatalog $catalog, private readonly Promotions $promotions) {}
 
     /**
      * Baris tempahan dengan harga semasa. Kad percuma apabila pakej kamera diambil.
@@ -56,16 +63,20 @@ class Sales
 
     /**
      * @param  array<int, array<string, mixed>>  $lines
+     *
+     * @throws PromoError
      */
-    public function order(Customer $customer, Event $event, array $lines, int $discount = 0, ?string $note = null, ?Staff $staff = null): Order
+    public function order(Customer $customer, Event $event, array $lines, int $discount = 0, ?string $note = null, ?Staff $staff = null, ?string $code = null): Order
     {
-        return DB::transaction(function () use ($customer, $event, $lines, $discount, $note, $staff) {
+        return DB::transaction(function () use ($customer, $event, $lines, $discount, $note, $staff, $code) {
+            $total = array_sum(array_column($lines, 'price')) - $discount;
             $order = Order::query()->create([
                 'customer_id' => $customer->id,
                 'event_id' => $event->id,
                 'staff_id' => $staff?->id,
                 'discount' => $discount,
-                'total' => array_sum(array_column($lines, 'price')) - $discount,
+                'total' => $total,
+                ...$code ? $this->promo($total, $this->promotions->quote($code, $customer, $event->type, $lines, $discount)) : [],
                 'note' => $note,
             ]);
             $order->items()->createMany($lines);
@@ -75,7 +86,60 @@ class Sales
             }
 
             return $order;
+        }, self::ATTEMPTS);
+    }
+
+    /**
+     * Guna kod pada tempahan yang belum dibayar, dan gantikan kod sebelumnya jika ada. Halaman bayaran CHIP
+     * dengan jumlah lama ditutup, tetapi hanya selepas kod itu didapati sah.
+     *
+     * @throws PromoError
+     * @throws SalesError
+     */
+    public function applyCode(Order $order, string $code): void
+    {
+        Cache::lock("checkout-$order->id", self::LOCK_SECONDS)->block(20, function () use ($order, $code) {
+            $this->quote($order, $code);
+            $this->close($order);
+
+            DB::transaction(function () use ($order, $code) {
+                $order = $this->lock($order);
+                throw_if($order->status !== Order::PENDING, new SalesError('not_pending'));
+                $order->update($this->promo($order->beforePromo(), $this->quote($order, $code)));
+
+                if ($order->total === 0) {
+                    $this->settle($order);
+                }
+            }, self::ATTEMPTS);
         });
+
+        $order->refresh();
+    }
+
+    /**
+     * @return array{0: Promotion, 1: int}
+     *
+     * @throws PromoError
+     */
+    public function quote(Order $order, string $code): array
+    {
+        throw_if($order->staff_id && $order->discount, new PromoError('agreed'));
+
+        return $this->promotions->quote($code, $order->customer, $order->event->type, $order->items, $order->discount, $order);
+    }
+
+    /**
+     * @param  array{0: Promotion, 1: int}  $quote
+     * @return array<string, mixed>
+     */
+    private function promo(int $total, array $quote): array
+    {
+        [$promotion, $off] = $quote;
+
+        return [
+            'promotion_id' => $promotion->id, 'promo_code' => $promotion->code, 'promo_discount' => $off,
+            'reward' => $promotion->partner_kind ? $promotion->reward : 0, 'total' => $total - $off,
+        ];
     }
 
     /**
@@ -84,7 +148,7 @@ class Sales
      */
     public function checkout(Order $order): ?string
     {
-        return Cache::lock("checkout-$order->id", 40)->block(20, function () use ($order) {
+        return Cache::lock("checkout-$order->id", self::LOCK_SECONDS)->block(20, function () use ($order) {
             $payment = $this->openPayment($order);
 
             if ($payment) {

@@ -49,7 +49,7 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 
 - Bahasa lalai ialah English. Setiap staf boleh memilih BM.
 - Akaun staf (`staff`) berasingan daripada akaun pelanggan (`customers`). Pelanggan yang didaftarkan oleh staf mendapat kata laluan melalui butang Login link pada halamannya.
-- Menu, tab dan matrix kebenaran datang daripada `config/admin.php`. Tukar `ready` kepada `true` apabila sesuatu modul siap.
+- Menu, tab dan matrix kebenaran datang daripada `config/admin.php`.
 - Settings dan Integrations disimpan dalam jadual `settings` dan mengatasi nilai `.env` melalui `app/Support/Settings.php`. Kod lain hanya membaca `config()`.
 - Kunci CHIP, R2, SMTP dan WhatsApp disulitkan dengan `APP_KEY`. Jika `APP_KEY` ditukar, kunci itu perlu dimasukkan semula.
 - `storage/app/private/settings.json` ialah salinan jadual `settings` supaya laman utama tidak memerlukan pangkalan data. Padam fail itu selepas memulihkan pangkalan data daripada sandaran, dan ia dibina semula.
@@ -65,6 +65,8 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 | Perkara | Fail |
 | :--- | :--- |
 | Teks tiga bahasa | `lang/ms.json`, `lang/en.json`, `lang/zh.json` |
+| Terma, polisi privasi dan bayaran balik | `lang/{ms,en,zh}/polisi.php`. Tempoh bayaran balik: `refund_days` dan `claim_days` dalam `config/site.php` |
+| Halaman hubungi, korporat, rakan niaga dan semakan tempahan | `resources/views/marketing/` |
 | Kad digital: reka bentuk, harga dan warna | `public/koleksi-kad/`, lihat [README](public/koleksi-kad/README.md) |
 | Nama sistem kamera | `camera.name` dalam `lang/*.json` |
 | Harga pakej kamera, kaedah bayaran, testimoni | `config/site.php` |
@@ -80,10 +82,20 @@ Arahan yang sama dengan e-mel yang sama memulihkan akses jika Administrator terl
 | Skrin dewan (`/screen/...`) dan kawalannya | `app/Support/HallScreen.php`, `app/Http/Controllers/ScreenController.php`, `app/Http/Controllers/Customer/ScreenController.php`, `resources/js/skrin.js`, `resources/js/papan.js`, `resources/css/skrin.css` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
 | Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
+| Pengesahan e-mel pelanggan | `app/Support/EmailVerification.php`, `app/Notifications/VerifyEmail.php`, `resources/views/customer/verify.blade.php` |
 | Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
 | Panel admin: skrin, rupa dan teks | `resources/js/admin/`, `resources/css/admin.css`, `lang/{en,ms}/admin.php` |
 
 Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SSM]`.
+
+## Kod promo dan rujukan
+
+- Kod dicipta dalam menu Promotions. Pelanggan memasukkannya semasa memilih pakej, menambah kamera, membeli skrin dewan, atau pada halaman tempahan yang belum dibayar. Staf boleh memasukkannya semasa mencipta tempahan.
+- Satu tempahan menerima satu kod. Kad yang percuma dengan kamera kekal percuma, dan kod hanya menolak harga yang benar-benar dibayar.
+- Apabila kamera ditambah kemudian, hanya jumlah yang benar-benar dibayar untuk kad ditolak daripada harga kamera.
+- Tempahan belum bayar memegang satu penggunaan kod, dan melepaskannya apabila tempahan itu dibatalkan atau dipulangkan.
+- Tab Referrals mengira ganjaran bagi setiap tempahan berbayar yang memakai kod pelanggan atau rakan niaga. Wangnya dibayar sendiri, kemudian direkodkan di situ. Bayaran ujian tidak dikira.
+- Semakan dan kiraan berada dalam `app/Support/Promotions.php`.
 
 ## Skrin dewan
 
@@ -92,17 +104,35 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Gambar yang disorok atau dipadam hilang dari skrin pada pertanyaan seterusnya. Nota suara tidak dipaparkan.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
 
+## E-mel
+
+- E-mel hanya keluar melalui SMTP yang diisi dalam Integrations, tab SMTP. Selagi ia kosong, tiada e-mel dihantar.
+- Butang Send a test email di tab itu menghantar e-mel sebenar ke alamat yang ditaip, dan menunjukkan sebabnya jika gagal. Penerimanya direkodkan dalam Logs.
+- Pelanggan menerima pautan pengesahan semasa mendaftar dan selepas menukar e-mel. Pautan itu sah selama 3 hari.
+- Pengesahan ini hanya peringatan. Pelanggan yang belum mengesahkan e-mel masih boleh membayar dan mengurus majlis, dan peringatan tidak muncul selagi SMTP belum disambungkan.
+
+## Penghujung album
+
+- Apabila tempoh album tamat, tetamu tidak lagi boleh melihatnya. Gambar disimpan sekurang-kurangnya 30 hari lagi untuk tuan rumah, kemudian gambar dan nota suara dipadam terus. Kad, RSVP dan ucapan bertulis kekal.
+- Tuan rumah menerima dua e-mel: 14 hari sebelum tempoh album tamat, dan sekurang-kurangnya 7 hari sebelum pemadaman. Jika e-mel tidak dapat dihantar, tiada apa-apa dipadam.
+- Ubah 30 hari itu, atau matikan pemadaman, dalam Settings, tab Albums. Untuk satu majlis sahaja, lanjutkan album atau pilih Never delete the photos pada halaman majlis itu.
+- Dijalankan oleh `php artisan album:expire` pada 10 pagi dan 4 petang melalui cron job di bawah. Peraturannya dalam `app/Support/AlbumLife.php`.
+
+## Urus bersama
+
+- Pemilik menjemput pasangan atau keluarga di halaman Manage together. Pautan jemputan sah 7 hari, sekali guna, dan dihantar sendiri melalui WhatsApp. Ruang e-mel muncul apabila SMTP disambungkan.
+- Tiga peranan: semua, tetamu dan meja, atau lihat sahaja. Halaman bagi setiap peranan disenaraikan dalam `app/Models/EventHelper.php`; laluan baharu di bawah `events/{event}` tertutup kepada pembantu sehingga ditambah di situ.
+- Bayaran, pembelian dan senarai pembantu hanya untuk pemilik. Akses disemak pada setiap permintaan oleh `OwnEvent`, jadi pembantu yang dibuang terus terkeluar.
+- Aktiviti terkini direkodkan selagi majlis ada pembantu, dan dipadam selepas 6 bulan.
+
 ## Belum siap
 
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
-- Panel admin: hanya Promotions belum dibina.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
-- Dashboard pelanggan: urus bersama belum ada. Tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
-- E-mel pelanggan belum disahkan semasa mendaftar.
-- Halaman korporat, rakan niaga, semakan tempahan, hubungi dan polisi masih halaman "sedang disediakan" (`site.upcoming`).
+- Dashboard pelanggan: tanpa kamera, pelanggan hanya boleh bertukar kepada kad yang sama harga atau lebih murah.
+- Terma, polisi privasi dan polisi bayaran balik ialah draf yang belum disemak oleh peguam.
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
 - Kamera tetamu diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar.
-- Gambar tidak dipadam secara automatik selepas tempoh album tamat. Tetamu tidak lagi boleh melihatnya, tetapi tuan rumah masih boleh.
 - Babak hero ialah animasi, menunggu video sebenar.
 - Gambar ialah contoh daripada Flickr (CC BY 2.0, kredit di kaki laman). Ganti sebelum pelancaran.
 - Testimoni disembunyikan sehingga ada yang sebenar.
@@ -112,7 +142,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 Tetapkan document root kedua-dua domain kepada folder `public` yang sama. `public/build` tidak disimpan dalam Git, jadi jalankan `npm run build` di pelayan atau muat naik folder itu selepas membinanya.
 Tetapkan `APP_URL` kepada alamat sebenar laman, iaitu `https://www.emajlis.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
 Selepas mengubah `.env`, jalankan `php artisan optimize`.
-Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, rekod webhook lama dibuang dan fail album yang tertinggal dibersihkan:
+Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, rekod webhook lama dibuang, album lama dipadam selepas amaran dan fail album yang tertinggal dibersihkan:
 
 ```sh
 * * * * * cd /home/AKAUN/e-majlis && php artisan schedule:run >/dev/null 2>&1

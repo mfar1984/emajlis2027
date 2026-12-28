@@ -1,5 +1,5 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { FloorEditor, FloorSketch } from './floor';
 import type { FloorDefaults, FloorItem, Table } from './floor';
@@ -23,12 +23,71 @@ const REPLY_KIND = { yes: 'ok', maybe: 'wait', no: 'off', wait: 'wait' } as cons
 export type DetailsData = {
     values: NewEvent & { guest_limit: number | null };
     types: EventType[];
-    rights: { albumUntil: string | null; albumDays: number; hall: boolean; order: { id: number; number: string } | null };
+    rights: { hall: boolean; order: { id: number; number: string } | null };
+    album: AlbumPeriod | null;
     deletable: boolean;
 };
 
-export function Details({ event, customer, data }: { event: EventHead; customer: Contact; data: DetailsData }) {
+type AlbumPeriod = {
+    first: string | null; until: string | null; keep: boolean; on: boolean; any: boolean; grace: number;
+    keptUntil: string | null; warnedAt: string | null; lastWarnedAt: string | null; deletedAt: string | null;
+    obstacle: 'mail' | 'email' | 'blocked' | null;
+};
+
+const LONG = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+
+/** Bila album tamat, bila gambarnya dipadam, dan sama ada tuan rumah sudah diberi amaran. */
+function AlbumPeriodCard({ event, album }: { event: EventHead; album: AlbumPeriod }) {
     const { t, format } = useText();
+    const me = useMe();
+    const [open, setOpen] = useState(false);
+    const { data, setData, put, processing, errors } = useForm({ until: album.until, keep: album.keep });
+    const gone = album.deletedAt !== null && !album.any;
+    const deletes = album.on && !album.keep && album.until !== null;
+    const kept = gone ? t('events.album_deleted', { date: format(album.deletedAt!, LONG) })
+        : !deletes ? t('events.album_no_end')
+        : album.keptUntil ? format(album.keptUntil, LONG)
+        : t('events.album_waiting', { n: album.grace });
+    const notes = [
+        album.warnedAt && t('events.album_warned', { date: format(album.warnedAt, LONG) }),
+        album.lastWarnedAt && t('events.album_last_warned', { date: format(album.lastWarnedAt, LONG) }),
+        deletes && album.any && album.obstacle && (album.obstacle !== 'mail' || !album.lastWarnedAt) && t(`events.album_obstacle.${album.obstacle}`),
+    ].filter(Boolean);
+
+    return (
+        <Card title={t('events.album_period')} icon="cam">
+            <div className="lines">
+                <div><Chip icon="cal" /><span className="words"><small>{t('events.album_open')}</small><b>{album.until ? format(album.until, LONG) : t('events.undated')}</b></span></div>
+                <div><Chip icon="trash" /><span className="words"><small>{t('events.album_kept')}</small><b style={{ whiteSpace: 'normal' }}>{kept}</b></span></div>
+            </div>
+            {(notes.length > 0 || me.may('events.edit')) && (
+                <div className="box divided">
+                    {notes.map((note) => <p key={String(note)} className="note">{note}</p>)}
+                    {me.may('events.edit') && !gone && <button type="button" className="button" onClick={() => setOpen(true)}>{t('events.album_change')}</button>}
+                </div>
+            )}
+            {open && (
+                <Sheet title={t('events.album_period')} onClose={() => setOpen(false)}>
+                    <p>{t('events.album_change_about')}</p>
+                    <form
+                        className="fields"
+                        onSubmit={(submit) => {
+                            submit.preventDefault();
+                            put(`/events/${event.id}/album`, { preserveScroll: true, onSuccess: () => setOpen(false) });
+                        }}
+                    >
+                        <Field label={t('events.album_open')} type="date" required={album.first !== null} disabled={album.first === null} min={album.first ?? undefined} hint={album.first ? t('events.album_first', { date: format(album.first, LONG) }) : t('events.album_undated')} value={data.until ?? ''} error={errors.until} onChange={(change) => setData('until', change.target.value)} />
+                        <Switch label={t('events.album_keep')} about={t('events.album_keep_about')} checked={data.keep} onChange={(on) => setData('keep', on)} />
+                        <div className="row"><button className="button primary" disabled={processing}>{t('common.save')}</button></div>
+                    </form>
+                </Sheet>
+            )}
+        </Card>
+    );
+}
+
+export function Details({ event, customer, data }: { event: EventHead; customer: Contact; data: DetailsData }) {
+    const { t } = useText();
     const me = useMe();
     const locked = !me.may('events.edit');
     const { errors: pageErrors } = usePage().props;
@@ -39,7 +98,7 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
 
     const facts: [IconName, string, string][] = [
         ['cam', t('orders.package'), event.plan ? t(`orders.plans.${event.plan}`) : t(event.active ? 'events.card_only' : 'events.unpaid')],
-        ['cal', t('events.album_until'), !event.plan ? t('events.no_album') : rights.albumUntil ? format(rights.albumUntil, { day: 'numeric', month: 'long', year: 'numeric' }) : t('events.album_days', { n: rights.albumDays })],
+        ...(data.album ? [] : [['cal', t('events.album_until'), t('events.no_album')] as [IconName, string, string]]),
         ['eye', t('packages.hall.name'), t(rights.hall ? 'events.included' : 'events.not_included')],
     ];
 
@@ -69,6 +128,7 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
                     </div>
                     {rights.order && <div className="box divided"><p className="note">{t('events.covered', { number: rights.order.number })}</p></div>}
                 </Card>
+                {data.album && <AlbumPeriodCard key={`${data.album.until}${data.album.keep}`} event={event} album={data.album} />}
                 <Card title={t('orders.customer')} icon="user">
                     <div className="box">
                         <b>{customer.name}</b>
@@ -326,7 +386,7 @@ export function Album({ event, data }: { event: EventHead; data: AlbumData | nul
 }
 
 /* Meja */
-export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDefaults; expected: number | null; tableSeats: number | null; layouts: { id: number; name: string; items: FloorItem[] }[] };
+export type SeatingData = { items: FloorItem[]; parties: Party[]; floor: FloorDefaults; expected: number | null; tableSeats: number | null; stamp: string; layouts: { id: number; name: string; items: FloorItem[] }[] };
 
 export function Seating({ event, data }: { event: EventHead; data: SeatingData }) {
     return <SeatingPlan url={`/events/${event.id}/seating`} locked={!useMe().may('events.edit')} data={data} />;
@@ -339,7 +399,18 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
     const [notice, setNotice] = useState('');
     const [choosing, setChoosing] = useState(false);
     const [query, setQuery] = useState('');
-    const form = useForm<{ items: FloorItem[]; expected: number | null; table_seats: number | null; seats: Record<number, string | null> }>({ items: data.items, expected: data.expected, table_seats: data.tableSeats, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) });
+    const fresh = () => ({ items: data.items, expected: data.expected, table_seats: data.tableSeats, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) as Record<number, string | null> });
+    const form = useForm(fresh());
+    // Pelan yang terakhir diterima daripada pelayan, untuk membezakan perubahan di sini daripada perubahan orang lain.
+    const [base, setBase] = useState(() => ({ ...fresh(), stamp: data.stamp }));
+    const [saves, setSaves] = useState(0);
+    useEffect(() => {
+        if (!saves) return;
+        form.setDefaults(fresh());
+        form.setData(fresh());
+        setBase({ ...fresh(), stamp: data.stamp });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [saves]);
     const errors = form.errors as Record<string, string | undefined>;
     const { items, seats } = form.data;
     const tables = useMemo(() => new Map(items.filter((item): item is Table => item.kind === 'table').map((table) => [table.id, table])), [items]);
@@ -403,7 +474,8 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
             style={{ display: 'contents' }}
             onSubmit={(submit) => {
                 submit.preventDefault();
-                form.put(url, { preserveScroll: true });
+                form.transform((values) => ({ ...values, before: { stamp: base.stamp, moved: JSON.stringify(values.items) !== JSON.stringify(base.items), seats: base.seats, expected: base.expected, table_seats: base.table_seats } }));
+                form.put(url, { preserveScroll: true, onSuccess: () => setSaves((count) => count + 1) });
             }}
         >
             {errors.seats && <p className="alert" role="alert"><Icon name="alert" />{errors.seats}</p>}
@@ -433,7 +505,7 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
                             ))}
                         </div>
                         <p className="note" role="status" style={{ margin: waiting.length ? '12px 0 0' : 0 }}>
-                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
+                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (locked && waiting.length ? '' : chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
                         </p>
                     </div>
                 </Card>

@@ -371,16 +371,26 @@ export const tetamu = (rows, again, { store, member }) => ({
 
 /** Editor kad: setiap perubahan disimpan sendiri, kemudian kad sebenar dimuat semula di sebelahnya. */
 export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => ({
-    card, gift, has: { photo, gift_qr }, heard: '', state: '', note: '', timer: 0, busy: false, again: false, key: programme.length,
+    form: null, frame: null, kept: {}, card, gift, has: { photo, gift_qr }, heard: '', state: '', note: '', timer: 0, busy: false, again: false, key: programme.length,
     programme: programme.map((row, key) => ({ ...row, key })),
     init() {
+        // Disimpan di sini, kerana butang dalam baris aturcara yang dibuang tidak lagi mengenal $refs.
+        Object.assign(this, { form: this.$refs.form, frame: this.$refs.card });
         const part = document.getElementById(location.hash.slice(1) || 'design');
         // Pada skrin lebar semua bahagian muat serentak, jadi membuka satu tidak menutup yang lain.
         if (matchMedia('(min-width: 1400px)').matches) {
-            this.$refs.form.querySelectorAll('.d-ac').forEach((each) => { each.removeAttribute('name'); each.open = true; });
+            this.form.querySelectorAll('.d-ac').forEach((each) => { each.removeAttribute('name'); each.open = true; });
         }
         if (part?.matches('details')) part.open = true;
+        // Selepas baris aturcara dilukis, simpan keadaan asal untuk mengenal medan yang diubah di sini.
+        this.$nextTick(() => { this.kept = this.fields(); });
         addEventListener('beforeunload', (event) => { if (this.timer || this.busy || this.state === 'salah') event.preventDefault(); });
+    },
+    /** Nilai setiap medan. Baris aturcara dikira sebagai satu medan, dan fail dihantar berasingan. */
+    fields() {
+        const fields = {};
+        for (const [name, value] of new FormData(this.form)) if (typeof value === 'string') (fields[name.split('[')[0]] ??= []).push([name, value]);
+        return Object.fromEntries(Object.entries(fields).map(([name, rows]) => [name, JSON.stringify(rows)]));
     },
     later(event) {
         if (event?.target.type === 'file' && ! event.target.files.length) return;
@@ -398,16 +408,19 @@ export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => (
         if (this.busy) return void (this.again = true);
         this.busy = true;
         this.say('', text.saving);
-        const { form } = this.$refs;
+        const { form } = this;
         const data = new FormData(form);
         const files = [...form.querySelectorAll('[type=file]')].filter((input) => input.files.length);
         if (! (extra instanceof Event)) Object.entries(extra).forEach(([name, value]) => data.set(name, value));
+        const now = this.fields();
+        ['', ...Object.keys({ ...this.kept, ...now }).filter((name) => this.kept[name] !== now[name])].forEach((name) => data.append('changed[]', name));
         try {
             const reply = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
             const answer = await reply.json().catch(() => ({}));
             if (! reply.ok && reply.status !== 422) throw new Error(reply.status);
             this.mark(answer.errors ?? {});
             if (reply.ok) {
+                this.kept = now;
                 files.forEach((input) => { input.value = ''; });
                 this.has = { photo: answer.photo, gift_qr: answer.gift_qr };
                 Object.entries(answer.summary).forEach(([part, line]) => { form.querySelector(`[data-ringkas=${part}]`).textContent = line; });
@@ -426,7 +439,7 @@ export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => (
         }
     },
     mark(errors) {
-        const { form } = this.$refs;
+        const { form } = this;
         form.querySelectorAll('[data-ralat]').forEach((line) => {
             const name = line.dataset.ralat;
             const found = Object.entries(errors).find(([field]) => field === name || field.startsWith(`${name}.`));
@@ -436,7 +449,7 @@ export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => (
     },
     /** Muat semula kad tanpa hilang kedudukan skrol. */
     refresh() {
-        const frame = this.$refs.card;
+        const { frame } = this;
         if (! frame.offsetWidth) return;
         const top = frame.contentDocument?.querySelector('.kad-paper')?.scrollTop ?? 0;
         frame.addEventListener('load', () => { frame.contentDocument.querySelector('.kad-paper').scrollTop = top; }, { once: true });
@@ -604,9 +617,12 @@ export const shop = () => ({
     },
 });
 
-/** Harga kad dan kamera. Kad percuma apabila kamera diambil. */
-export const offer = (price, plans) => ({
-    price, plans, plan: basket.plan in plans ? basket.plan : '',
+/**
+ * Harga kad dan kamera. Kad percuma apabila kamera diambil. Diskaun kod promo dikira oleh pelayan bagi setiap
+ * pilihan, jadi ia terus betul apabila pakej ditukar. Pelayan mengiranya sekali lagi semasa tempahan dibuat.
+ */
+export const offer = (price, plans, promo = {}) => ({
+    price, plans, code: promo.code ?? '', options: null, said: promo.note ?? '', busy: false, plan: basket.plan in plans ? basket.plan : '',
     get camera() {
         return Boolean(this.plan);
     },
@@ -614,10 +630,49 @@ export const offer = (price, plans) => ({
         return this.plan ? 0 : this.price;
     },
     get total() {
-        return this.cost + (this.plans[this.plan] ?? 0);
+        return this.cost + (this.plans[this.plan] ?? 0) - this.off / 100;
+    },
+    get off() {
+        return this.options?.[this.plan].off ?? 0;
+    },
+    get note() {
+        return this.options?.[this.plan].note ?? this.said;
+    },
+    get wrong() {
+        return Boolean(this.note) && ! this.off;
+    },
+    money(ringgit) {
+        return Number.isInteger(ringgit) ? ringgit : ringgit.toFixed(2);
     },
     init() {
         this.$watch('plan', (plan) => { basket.plan = plan; });
+    },
+    forget() {
+        this.options = null;
+        this.said = '';
+    },
+    async check() {
+        const code = this.code;
+
+        if (this.busy || ! code.trim()) return;
+
+        this.busy = true;
+
+        try {
+            const reply = await fetch(promo.url, { method: 'POST', body: new FormData(this.$root), headers: { Accept: 'application/json' } });
+
+            if (! reply.ok) throw new Error(reply.status);
+
+            const { options } = await reply.json();
+
+            // Kod yang ditaip semula sementara menunggu perlu disemak semula.
+            if (code === this.code) this.options = options;
+        } catch {
+            this.forget();
+            this.said = promo.retry;
+        } finally {
+            this.busy = false;
+        }
     },
 });
 

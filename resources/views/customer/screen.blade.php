@@ -19,7 +19,8 @@
                         <p class="d-mu">{{ __('skrin.link.about') }}</p>
                         <div class="d-link d-wrap" x-data="copy(@js($url))"><span>{{ preg_replace('#^https?://#', '', $url) }}</span><button type="button" class="d-btn" x-on:click="run"><x-customer.icon name="copy" /><span x-text="done ? @js(__('jemput.copied')) : @js(__('urus.copy'))" aria-live="polite">{{ __('urus.copy') }}</span></button></div>
                         <a class="d-btn d-wide" href="https://wa.me/?text={{ rawurlencode(__('skrin.message', ['name' => $event->name])."\n$url") }}" target="_blank" rel="noopener"><x-customer.icon name="share" />{{ __('skrin.send') }}</a>
-                        <form method="post" action="{{ lroute('urus.skrin.pautan', ['event' => $event]) }}" class="d-mt" x-data="{ sure: false }">@csrf<p class="d-mu d-sm">{{ __('skrin.link.secret') }}</p><button class="d-lk" x-on:click="if (! sure) { $event.preventDefault(); sure = true }" x-bind:class="sure && 'd-rd'" x-text="sure ? @js(__('skrin.link.sure')) : @js(__('skrin.link.change'))">{{ __('skrin.link.change') }}</button></form>
+                        @if (! $event->viewer && $event->screen_known_by)<p class="d-ban d-mt"><span>{{ __('bantu.screen', ['name' => $event->screen_known_by]) }}</span></p>@endif
+                        @if ($event->may('screen/link', true))<form method="post" action="{{ lroute('urus.skrin.pautan', ['event' => $event]) }}" class="d-mt" x-data="{ sure: false }">@csrf<p class="d-mu d-sm">{{ __('skrin.link.secret') }}</p><button class="d-lk" x-on:click="if (! sure) { $event.preventDefault(); sure = true }" x-bind:class="sure && 'd-rd'" x-text="sure ? @js(__('skrin.link.sure')) : @js(__('skrin.link.change'))">{{ __('skrin.link.change') }}</button></form>@endif
                     @endif
                 </section>
                 <form method="post" action="{{ lroute('urus.skrin', ['event' => $event]) }}" class="d-box">

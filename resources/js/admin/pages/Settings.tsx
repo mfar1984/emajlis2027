@@ -3,16 +3,18 @@ import type { ReactNode } from 'react';
 import { inShell, Page } from '../layout';
 import { useMe, useText } from '../lib';
 import type { Shared } from '../types';
-import { Avatar, Card, Field, Icon, Select, Switch, Tabs, TextArea } from '../ui';
+import { Avatar, Card, Chip, Field, Icon, Select, Switch, Tabs, TextArea } from '../ui';
 
-const TABS = ['general', 'company', 'languages', 'email'] as const;
+const TABS = ['general', 'company', 'languages', 'albums', 'email'] as const;
 
 type Tab = (typeof TABS)[number];
 type General = { name: string; whatsapp: string | null; tiktok: string | null; instagram: string | null; maintenance: boolean };
 type Company = Record<'company' | 'ssm' | 'address' | 'email' | 'hours', string | null>;
 type Languages = { default_locale: string; site_locale: string; hidden_locales: string[] };
 type Email = { from_name: string | null; from_address: string | null; reply_to: string | null };
-type Values = General | Company | Languages | Email;
+type Albums = { delete_albums: boolean; album_grace: number };
+type AlbumFacts = { mail: boolean; waiting: number; notice: number; last: number };
+type Values = General | Company | Languages | Albums | Email;
 
 /** Borang di kiri, kesan atau pratontonnya di kanan. */
 function Frame({ tab, processing, main, side, submit }: { tab: Tab; processing: boolean; main: ReactNode; side: ReactNode; submit: () => void }) {
@@ -166,6 +168,40 @@ function LanguagesTab({ values, siteLocales }: { values: Languages; siteLocales:
     );
 }
 
+function AlbumsTab({ values, facts }: { values: Albums; facts: AlbumFacts }) {
+    const { t, lines } = useText();
+    const locked = useLocked();
+    const { data, setData, put, processing, errors } = useForm(values);
+    const steps = { notice: ['mail', facts.notice], end: ['cal', 0], last: ['mail', facts.last], gone: ['trash', data.album_grace] } as const;
+
+    return (
+        <Frame
+            tab="albums"
+            processing={processing}
+            submit={() => put('/settings/albums', { preserveScroll: true, preserveState: 'errors' })}
+            main={
+                <div className="fields">
+                    <Switch label={t('settings.delete_albums')} about={t('settings.delete_albums_about')} disabled={locked} checked={data.delete_albums} onChange={(on) => setData('delete_albums', on)} />
+                    <Field label={t('settings.album_grace')} type="number" min={14} max={365} required disabled={locked} hint={t('settings.album_grace_hint')} value={data.album_grace || ''} error={errors.album_grace} onChange={(event) => setData('album_grace', Number(event.target.value))} />
+                </div>
+            }
+            side={
+                <Card title={t('settings.album_steps')} icon="cal" footer={<span>{t(data.delete_albums ? 'settings.album_safe' : 'settings.album_off')}</span>}>
+                    {data.delete_albums && (
+                        <div className="lines">
+                            {(Object.keys(steps) as (keyof typeof steps)[]).map((key) => {
+                                const [title, about] = lines(`settings.album_step.${key}`);
+
+                                return <div key={key}><Chip icon={steps[key][0]} /><span className="words"><b>{title}</b><small>{about.replace(':n', String(steps[key][1]))}</small></span></div>;
+                            })}
+                        </div>
+                    )}
+                </Card>
+            }
+        />
+    );
+}
+
 function EmailTab({ values }: { values: Email }) {
     const { t } = useText();
     const locked = useLocked();
@@ -201,7 +237,7 @@ function EmailTab({ values }: { values: Email }) {
     );
 }
 
-export default function Settings({ tab, values, siteLocales }: { tab: Tab; values: Values; siteLocales: Record<string, string> }) {
+export default function Settings({ tab, values, siteLocales, album }: { tab: Tab; values: Values; siteLocales: Record<string, string>; album: AlbumFacts | null }) {
     const { t } = useText();
 
     return (
@@ -216,9 +252,16 @@ export default function Settings({ tab, values, siteLocales }: { tab: Tab; value
                     {t('settings.maintenance_on')}
                 </p>
             )}
+            {tab === 'albums' && album && (values as Albums).delete_albums && (!album.mail || album.waiting > 0) && (
+                <p className="warning">
+                    <Icon name="alert" />
+                    <span>{[!album.mail && t('settings.album_no_mail'), album.waiting > 0 && t('settings.album_stuck', { n: album.waiting })].filter(Boolean).join(' ')}</span>
+                </p>
+            )}
             {tab === 'general' && <GeneralTab key={tab} values={values as General} />}
             {tab === 'company' && <CompanyTab key={tab} values={values as Company} />}
             {tab === 'languages' && <LanguagesTab key={tab} values={values as Languages} siteLocales={siteLocales} />}
+            {tab === 'albums' && album && <AlbumsTab key={tab} values={values as Albums} facts={album} />}
             {tab === 'email' && <EmailTab key={tab} values={values as Email} />}
         </Page>
     );

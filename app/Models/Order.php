@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 /**
  * @property-read string $number
  */
-#[Fillable(['customer_id', 'event_id', 'staff_id', 'discount', 'total', 'note'])]
+#[Fillable(['customer_id', 'event_id', 'staff_id', 'discount', 'promotion_id', 'promo_code', 'promo_discount', 'reward', 'total', 'note'])]
 class Order extends Model
 {
     public const PENDING = 'pending';
@@ -26,7 +26,7 @@ class Order extends Model
 
     private const FIRST_NUMBER = 1000;
 
-    protected $attributes = ['status' => self::PENDING, 'discount' => 0];
+    protected $attributes = ['status' => self::PENDING, 'discount' => 0, 'promo_discount' => 0, 'reward' => 0];
 
     protected static function booted(): void
     {
@@ -35,12 +35,20 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['discount' => 'integer', 'total' => 'integer', 'paid_at' => 'datetime', 'cancelled_at' => 'datetime'];
+        return ['discount' => 'integer', 'promo_discount' => 'integer', 'reward' => 'integer', 'total' => 'integer', 'paid_at' => 'datetime', 'cancelled_at' => 'datetime'];
     }
 
     protected function number(): Attribute
     {
         return Attribute::get(fn () => 'EM-'.(self::FIRST_NUMBER + $this->id));
+    }
+
+    /**
+     * Id daripada nombor tempahan yang ditaip, contohnya "EM-1024" atau "1024". Null jika bentuknya salah.
+     */
+    public static function idFrom(string $number): ?int
+    {
+        return preg_match('/^(?:em[-\s]?)?(\d{1,12})$/i', trim($number), $match) ? (int) $match[1] - self::FIRST_NUMBER : null;
     }
 
     public function customer(): BelongsTo
@@ -84,22 +92,40 @@ class Order extends Model
     }
 
     /**
-     * Pautan yang dibuka pelanggan untuk membayar dan menyemak tempahan.
+     * Jumlah sebelum kod promo.
      */
-    public function url(): string
+    public function beforePromo(): int
     {
-        return lroute('tempahan', ['token' => $this->token], $this->customer->preferredLocale());
+        return $this->total + $this->promo_discount;
     }
 
     /**
-     * Carian mengikut nombor tempahan, pelanggan atau majlis.
+     * Harga yang sudah dipersetujui dengan staf tidak ditolak lagi dengan kod.
+     */
+    public function takesCode(): bool
+    {
+        return $this->status === self::PENDING && $this->total > 0 && ! $this->promo_code && ! ($this->staff_id && $this->discount);
+    }
+
+    /**
+     * Pautan yang dibuka pelanggan untuk membayar dan menyemak tempahan. Alamatnya diambil daripada APP_URL, kerana hos
+     * permintaan boleh dipalsukan dan pautan dalam e-mel ini membuka tempahan.
+     */
+    public function url(): string
+    {
+        return rtrim(config('app.url'), '/').lroute('tempahan', ['token' => $this->token], $this->customer->preferredLocale(), false);
+    }
+
+    /**
+     * Carian mengikut nombor tempahan, kod promo, pelanggan atau majlis.
      */
     public function scopeSearch(Builder $query, string $text): void
     {
-        $id = preg_match('/^(?:em-?)?(\d+)$/i', trim($text), $match) ? (int) $match[1] - self::FIRST_NUMBER : 0;
+        $id = self::idFrom($text) ?? 0;
 
         $query->where(fn (Builder $query) => $query
             ->whereKey($id)
+            ->orWhere('promo_code', Promotion::normalise($text))
             ->orWhereHas('customer', fn (Builder $customer) => $customer->whereAny(['name', 'email', 'phone'], 'like', "%$text%"))
             ->orWhereHas('event', fn (Builder $event) => $event->where('name', 'like', "%$text%")));
     }

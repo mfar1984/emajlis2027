@@ -113,10 +113,10 @@ class ScreenController extends Controller
         }
 
         // Kunci bagi setiap majlis, kerana dua peranti mempunyai dua sesi dan boleh membuat dua tempahan serentak.
-        return Cache::lock("beli-skrin-$event->id", 60)->block(30, fn () => redirect()->away($this->checkout($event, $sales)));
+        return Cache::lock("beli-skrin-$event->id", 60)->block(30, fn () => redirect()->away($this->checkout($event, $sales, Codes::read($request))));
     }
 
-    private function checkout(Event $event, Sales $sales): string
+    private function checkout(Event $event, Sales $sales, ?string $code): string
     {
         $lines = $sales->lines(null, null, ['hall']);
         $total = array_sum(array_column($lines, 'price'));
@@ -128,9 +128,11 @@ class ScreenController extends Controller
             }
 
             // Tempahan yang disusun oleh staf bersama item lain kekal dengan harga yang sudah dipersetujui.
-            if ($order->total === $total || $order->items->count() > 1) {
-                return $sales->payUrl($order);
+            if ($order->beforePromo() === $total || $order->items->count() > 1) {
+                return Codes::pay($sales, $order, $code);
             }
+
+            Codes::check($order, $lines, $code);
 
             try {
                 $sales->cancel($order);
@@ -139,7 +141,7 @@ class ScreenController extends Controller
             }
         }
 
-        return $sales->payUrl($sales->order($event->customer, $event, $lines));
+        return Codes::order($sales, $event, $lines, $code);
     }
 
     /**

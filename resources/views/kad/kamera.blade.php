@@ -13,6 +13,7 @@
                 <label>{{ __('jemput.your.name') }}<input type="text" x-model="name" maxlength="80" autocomplete="name" enterkeyhint="go" required></label>
                 <button class="km-btn">{{ __('kamera.open') }}</button>
             </form>
+            <p class="km-sm km-mu"><a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>
             @if ($preview)<p class="km-sm km-mu">{{ __('kamera.say.preview') }}</p>@endif
             @if (! $preview && $event->guestsMayView())<a class="km-btn km-line" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
         </section>

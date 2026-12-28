@@ -30,6 +30,7 @@ class EventController extends Controller
         return view('customer.events', [
             'customer' => $customer,
             'draft' => Draft::read($request),
+            'helping' => $customer->helping()->with('event.customer')->latest('joined_at')->get(),
             'cards' => $catalog->everything(),
             'events' => $events,
             'contents' => $events->mapWithKeys(fn (Event $event) => [$event->id => $invitation->content($event)]),
@@ -50,9 +51,9 @@ class EventController extends Controller
             'latest' => $rows->whereNotNull('answered_at')->sortByDesc('answered_at')->take(5),
             'waiting' => $event->isOver() ? collect() : $rows->where('reply', Rsvp::WAIT)->take(5),
             'tags' => $event->plan ? Seating::tags($event, $rows) : collect(),
-            'shots' => $event->plan ? $event->media()->where('kind', 'photo')->whereNull('hidden_at')->latest('id')->limit(8)->get() : collect(),
+            'shots' => $event->plan && $event->may('album') ? $event->media()->where('kind', 'photo')->whereNull('hidden_at')->latest('id')->limit(8)->get() : collect(),
             'steps' => $this->steps($event, $totals),
-            'pending' => $event->active ? null : $event->orders()->where('status', Order::PENDING)->latest('id')->first(),
+            'pending' => $event->active || $event->viewer ? null : $event->orders()->where('status', Order::PENDING)->latest('id')->first(),
         ]);
     }
 
@@ -89,14 +90,17 @@ class EventController extends Controller
 
         $plan = $request->validate(['plan' => ['required', Rule::in(config('site.camera_plans'))]], ['plan' => __('tempah.error.plan')])['plan'];
         $lines = $sales->lines(null, $plan, []);
+        $code = Codes::read($request);
         $discount = min($this->credit($event), array_sum(array_column($lines, 'price')));
         $total = array_sum(array_column($lines, 'price')) - $discount;
 
         // Tempahan kamera yang belum dibayar digunakan semula, atau diganti jika pakej atau harganya sudah berubah.
         foreach ($event->orders()->with('items')->where('status', Order::PENDING)->get() as $order) {
-            if ($order->items->where('kind', OrderItem::PLAN)->where('item', $plan)->isNotEmpty() && $order->total === $total) {
-                return redirect()->away($sales->payUrl($order));
+            if ($order->items->where('kind', OrderItem::PLAN)->where('item', $plan)->isNotEmpty() && $order->beforePromo() === $total) {
+                return redirect()->away(Codes::pay($sales, $order, $code));
             }
+
+            Codes::check($order, $lines, $code, $discount);
 
             try {
                 $sales->cancel($order);
@@ -105,7 +109,7 @@ class EventController extends Controller
             }
         }
 
-        return redirect()->away($sales->payUrl($sales->order($event->customer, $event, $lines, $discount)));
+        return redirect()->away(Codes::order($sales, $event, $lines, $code, $discount));
     }
 
     /**
@@ -135,7 +139,7 @@ class EventController extends Controller
         $at = $event->localStart()?->locale(app()->getLocale());
         $kad = lroute('urus.kad', ['event' => $event]);
 
-        return array_values(array_filter([
+        $steps = array_filter([
             ['key' => 'card', 'done' => (bool) $event->card, 'about' => __('urus.step.card.about'), 'url' => "$kad#design"],
             ['key' => 'details', 'done' => $at && $event->venue && $event->hosts, 'about' => match (true) {
                 ! $at => __('urus.step.details.date'),
@@ -154,6 +158,9 @@ class EventController extends Controller
                 (bool) $event->floor => __('urus.step.seats.all'),
                 default => __('urus.step.seats.none'),
             }, 'url' => lroute('urus.meja', ['event' => $event])] : null,
-        ]));
+        ]);
+
+        // Pembantu hanya melihat langkah yang boleh dibuatnya.
+        return array_values(array_filter($steps, fn (array $step) => $event->may(['send' => 'guests', 'seats' => 'tables'][$step['key']] ?? 'card', true)));
     }
 }

@@ -5,7 +5,6 @@
  | kebenaran dan halaman setiap modul. Nama dan tab berada dalam lang/{en,ms}/admin.php.
  |
  | actions  apa yang boleh ditanda dalam matrix kebenaran
- | ready    false = modul belum dibina, halamannya hanya menerangkan apa yang akan ada
  */
 $all = ['view', 'add', 'edit', 'delete'];
 
@@ -29,29 +28,29 @@ return [
 
     'groups' => [
         'sales' => [
-            'orders' => ['icon' => 'cart', 'actions' => $all, 'ready' => true],
-            'transactions' => ['icon' => 'pay', 'actions' => ['view'], 'ready' => true],
-            'promotions' => ['icon' => 'tag', 'actions' => $all, 'ready' => false],
+            'orders' => ['icon' => 'cart', 'actions' => $all],
+            'transactions' => ['icon' => 'pay', 'actions' => ['view']],
+            'promotions' => ['icon' => 'tag', 'actions' => $all],
         ],
         'events' => [
-            'events' => ['icon' => 'ring', 'actions' => $all, 'ready' => true],
-            'customers' => ['icon' => 'users', 'actions' => $all, 'ready' => true],
+            'events' => ['icon' => 'ring', 'actions' => $all],
+            'customers' => ['icon' => 'users', 'actions' => $all],
         ],
         'catalogue' => [
-            'cards' => ['icon' => 'card', 'actions' => $all, 'ready' => true],
-            'songs' => ['icon' => 'song', 'actions' => $all, 'ready' => true],
-            'packages' => ['icon' => 'cam', 'actions' => ['view', 'edit'], 'ready' => true],
-            'halls' => ['icon' => 'plan', 'actions' => $all, 'ready' => true],
+            'cards' => ['icon' => 'card', 'actions' => $all],
+            'songs' => ['icon' => 'song', 'actions' => $all],
+            'packages' => ['icon' => 'cam', 'actions' => ['view', 'edit']],
+            'halls' => ['icon' => 'plan', 'actions' => $all],
         ],
         'support' => [
-            'tickets' => ['icon' => 'tick', 'actions' => $all, 'ready' => true],
+            'tickets' => ['icon' => 'tick', 'actions' => $all],
         ],
         'system' => [
-            'settings' => ['icon' => 'cog', 'actions' => ['view', 'edit'], 'ready' => true],
-            'integrations' => ['icon' => 'plug', 'actions' => ['view', 'edit'], 'ready' => true],
-            'users' => ['icon' => 'user', 'actions' => $all, 'ready' => true],
-            'roles' => ['icon' => 'grid', 'actions' => $all, 'ready' => true],
-            'logs' => ['icon' => 'log', 'actions' => ['view'], 'ready' => true],
+            'settings' => ['icon' => 'cog', 'actions' => ['view', 'edit']],
+            'integrations' => ['icon' => 'plug', 'actions' => ['view', 'edit']],
+            'users' => ['icon' => 'user', 'actions' => $all],
+            'roles' => ['icon' => 'grid', 'actions' => $all],
+            'logs' => ['icon' => 'log', 'actions' => ['view']],
         ],
     ],
 

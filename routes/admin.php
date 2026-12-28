@@ -8,10 +8,11 @@ use App\Http\Controllers\Admin\HallController;
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\InvitationController;
 use App\Http\Controllers\Admin\LogController;
-use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PackageController;
+use App\Http\Controllers\Admin\PaymentTestController;
+use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -86,6 +87,14 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::post('/webhook/{call}/retry', 'retry')->middleware('can.do:transactions.view,orders.edit')->name('transactions.retry');
     });
 
+    Route::controller(PromotionController::class)->prefix('promotions')->group(function () {
+        Route::get('/', 'index')->middleware('can.do:promotions.view')->name('promotions');
+        Route::post('/', 'store')->middleware('can.do:promotions.add');
+        Route::put('/{promotion}', 'update')->middleware('can.do:promotions.edit')->name('promotions.update');
+        Route::post('/{promotion}/payouts', 'payout')->middleware('can.do:promotions.edit')->name('promotions.payouts');
+        Route::delete('/{promotion}', 'destroy')->middleware('can.do:promotions.delete');
+    });
+
     Route::controller(EventController::class)->prefix('events')->group(function () {
         Route::get('/', 'index')->middleware('can.do:events.view')->name('events');
         Route::get('/create', 'create')->middleware('can.do:events.add')->name('events.create');
@@ -97,6 +106,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
             Route::put('/', 'update')->middleware('can.do:events.edit');
             Route::delete('/', 'destroy')->middleware('can.do:events.delete');
             Route::put('/card', 'updateCard')->middleware('can.do:events.edit')->name('events.card');
+            Route::put('/album', 'updateAlbum')->middleware('can.do:events.edit')->name('events.album');
             Route::put('/seating', 'updateSeating')->middleware('can.do:events.edit')->name('events.seating');
             Route::post('/rsvps', 'storeRsvp')->middleware('can.do:events.edit')->name('events.rsvps');
             Route::put('/rsvps/{rsvp}', 'updateRsvp')->middleware('can.do:events.edit')->name('events.rsvp');
@@ -180,6 +190,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::put('/{tab}', 'update')->middleware('can.do:settings.edit')->name('settings.update');
     });
 
+    Route::post('/integrations/chip/payment', PaymentTestController::class)->middleware(['can.do:integrations.edit', 'throttle:10,1'])->name('integrations.payment');
     Route::controller(IntegrationController::class)->prefix('integrations')->group(function () {
         Route::get('/', 'index')->middleware('can.do:integrations.view')->name('integrations');
         Route::put('/chip/webhook', 'webhook')->middleware('can.do:integrations.edit')->name('integrations.webhook');
@@ -188,7 +199,6 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::delete('/{service}', 'destroy')->middleware('can.do:integrations.edit');
     });
 
-    Route::get('/{module}', ModuleController::class)->name('module');
 });
 
 // Laman awam tidak dibuka di domain panel, jadi alamat lain berhenti di sini.

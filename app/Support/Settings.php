@@ -21,6 +21,7 @@ class Settings
         'general' => ['name' => 'site.name', 'whatsapp' => 'site.whatsapp', 'tiktok' => 'site.tiktok', 'instagram' => 'site.instagram', 'maintenance' => 'site.maintenance'],
         'company' => ['company' => 'site.company', 'ssm' => 'site.ssm', 'address' => 'site.address', 'email' => 'site.email', 'hours' => 'site.hours'],
         'languages' => ['default_locale' => 'admin.default_locale', 'site_locale' => 'site.default_locale', 'hidden_locales' => 'site.hidden_locales'],
+        'albums' => ['delete_albums' => 'site.album.delete', 'album_grace' => 'site.album.grace'],
         'email' => ['from_name' => 'mail.from.name', 'from_address' => 'mail.from.address', 'reply_to' => 'mail.reply_to.address'],
         'packages' => [
             'basic_price' => 'site.plans.basic.price', 'basic_was' => 'site.plans.basic.was', 'basic_days' => 'site.plans.basic.days',
@@ -184,13 +185,13 @@ class Settings
         }
     }
 
-    public function recordTest(string $service, bool $ok, ?string $detail): void
+    public function recordTest(string $service, bool $ok, ?string $detail, ?string $reason = null): void
     {
-        $this->write(["$service.status" => json_encode(['ok' => $ok, 'detail' => $detail, 'at' => now()->toIso8601String()], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)]);
+        $this->write(["$service.status" => json_encode(['ok' => $ok, 'detail' => $detail, 'reason' => $reason, 'at' => now()->toIso8601String()], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)]);
     }
 
     /**
-     * @return array{state: 'off'|'untested'|'connected'|'failed', detail: string|null, at: string|null}
+     * @return array{state: 'off'|'untested'|'connected'|'failed', detail: string|null, reason: string|null, at: string|null}
      */
     public function status(string $service): array
     {
@@ -203,6 +204,7 @@ class Settings
                 default => $test['ok'] ? 'connected' : 'failed',
             },
             'detail' => $test['detail'] ?? null,
+            'reason' => $test['reason'] ?? null,
             'at' => $test['at'] ?? null,
         ];
     }

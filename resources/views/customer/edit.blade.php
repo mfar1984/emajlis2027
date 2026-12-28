@@ -22,7 +22,7 @@
                         @endforeach
                     </div>
                     <span class="d-err" data-ralat="card"></span>
-                    @if ($locked->isNotEmpty())<p class="d-mu d-mt">{{ __('urus.cards.locked') }} @if ($event->active)<a class="d-lk" href="{{ lroute('urus.kamera', ['event' => $event]) }}">{{ __('urus.camera.add') }}</a>@endif</p>@endif
+                    @if ($locked->isNotEmpty())<p class="d-mu d-mt">{{ __('urus.cards.locked') }} @if ($event->active && ! $event->viewer)<a class="d-lk" href="{{ lroute('urus.kamera', ['event' => $event]) }}">{{ __('urus.camera.add') }}</a>@endif</p>@endif
                     <div class="d-upload d-mt" x-show="@js($cards->filter(fn ($card) => ! $card['art'])->keys()).includes(card)" x-cloak>
                         <label class="d-btn"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" x-on:change.stop="shrink"><x-customer.icon name="cam" />{{ __('urus.photo') }}</label>
                         <button type="button" class="d-lk d-rd" x-show="has.photo" x-on:click="drop('photo')">{{ __('urus.remove') }}</button>

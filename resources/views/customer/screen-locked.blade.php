@@ -11,7 +11,9 @@
                 <ul>@foreach (['live', 'approve', 'wishes', 'design'] as $point)<li><x-customer.icon name="tick" />{{ __("skrin.sell.$point") }}</li>@endforeach</ul>
                 @error('screen')<p class="d-err" role="alert">{{ $message }}</p>@enderror
                 <div class="d-row">
-                    @if (! $event->active)
+                    @if ($event->viewer)
+                        <p>{{ __('bantu.buy', ['owner' => $event->customer->name]) }}</p>
+                    @elseif (! $event->active)
                         <p>{{ __('urus.unpaid') }}</p>
                     @elseif (! $event->plan)
                         <p>{{ __('skrin.sell.camera') }}</p>
@@ -19,7 +21,7 @@
                     @elseif ($event->screenOver())
                         <p>{{ __('skrin.over') }}</p>
                     @elseif ($price !== null)
-                        <form method="post" action="{{ lroute('urus.skrin.beli', ['event' => $event]) }}">@csrf<button class="d-btn d-pri">{{ __('skrin.buy', ['price' => Receipt::money($price * 100)]) }}</button></form>
+                        <form method="post" action="{{ lroute('urus.skrin.beli', ['event' => $event]) }}">@csrf<x-customer.code /><button class="d-btn d-pri">{{ __('skrin.buy', ['price' => Receipt::money($price * 100)]) }}</button></form>
                     @else
                         <p>{{ __('skrin.ask') }}</p>
                         <a class="d-btn d-pri" href="{{ lroute('tiket') }}">{{ __('urus.help') }}</a>

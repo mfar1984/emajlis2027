@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ChipTest;
 use App\Support\Audit;
 use App\Support\IntegrationTester;
+use App\Support\PaymentTester;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,11 +28,13 @@ class IntegrationController extends Controller
             'values' => $settings->values($tab),
             'hasSecret' => $settings->hasSecret($tab),
             'status' => $settings->status($tab),
+            'sender' => $tab === 'smtp' ? config('mail.from.address') : null,
             'webhook' => $tab === 'chip' ? [
                 'connected' => filled(config('services.chip.webhook_key')),
                 'byHand' => filled(config('services.chip.webhook_key')) && blank(config('services.chip.webhook_id')),
                 'url' => route('chip.webhook'),
             ] : null,
+            'payment' => $tab === 'chip' ? $this->payment($request) : null,
             'states' => collect(self::TABS)->mapWithKeys(fn (string $service) => [$service => $settings->status($service)['state']]),
         ]);
     }
@@ -54,6 +58,7 @@ class IntegrationController extends Controller
             }
         }
 
+        $chipSecret = config('services.chip.secret');
         $changes = $settings->save($service, $data);
 
         if ($changes) {
@@ -62,6 +67,7 @@ class IntegrationController extends Controller
             // Webhook milik akaun lama tidak berguna untuk akaun baharu.
             if ($service === 'chip') {
                 $settings->forget('chip_webhook');
+                app(PaymentTester::class)->forget($chipSecret);
             }
         }
 
@@ -75,10 +81,12 @@ class IntegrationController extends Controller
         $this->known($service);
         abort_unless($settings->hasSecret($service), 404);
 
-        [$ok, $detail] = $tester->run($service, $request->user('staff')->email);
+        // E-mel ujian boleh dihantar ke mana-mana alamat, jadi penerimanya direkodkan dalam log.
+        $to = $service === 'smtp' ? $request->validate(['to' => ['nullable', 'string', 'email', 'max:255']])['to'] ?? $request->user('staff')->email : null;
+        [$ok, $detail, $reason] = $tester->run($service, (string) $to);
 
-        $settings->recordTest($service, $ok, $detail);
-        Audit::security('integration_tested', $service, status: $ok ? 'ok' : 'bad');
+        $settings->recordTest($service, $ok, $detail, $reason);
+        Audit::security('integration_tested', $service, $to ? [['field' => 'to', 'old' => null, 'new' => $to]] : [], status: $ok ? 'ok' : 'bad');
         Inertia::flash('done', $ok ? 'test_ok' : 'test_failed');
 
         return back();
@@ -107,16 +115,48 @@ class IntegrationController extends Controller
     {
         $this->known($service);
 
+        $chipSecret = config('services.chip.secret');
         $settings->forget($service);
 
         if ($service === 'chip') {
             $settings->forget('chip_webhook');
+            app(PaymentTester::class)->forget($chipSecret);
         }
 
         Audit::security('integration_removed', $service, status: 'bad');
         Inertia::flash('done', 'disconnected');
 
         return back();
+    }
+
+    /**
+     * Bayaran ujian yang dibuka melalui pautannya, atau yang terakhir.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function payment(Request $request): ?array
+    {
+        $token = $request->string('payment')->toString();
+        $test = ChipTest::query()->when($token, fn ($query) => $query->where('token', $token))->latest('id')->first();
+
+        if (! $test) {
+            return null;
+        }
+
+        $tester = app(PaymentTester::class);
+        $error = $token ? $tester->check($test) : null;
+
+        return [
+            'open' => $token !== '',
+            'amount' => $test->amount,
+            'isTest' => $test->is_test,
+            'status' => $test->status,
+            'method' => $test->method,
+            'detail' => $error ?? $test->detail,
+            'webhook' => $tester->webhook($test),
+            'url' => $request->user('staff')->allows('integrations.edit') ? $test->checkout_url : null,
+            'at' => ($test->paid_at ?? $test->created_at)->toIso8601String(),
+        ];
     }
 
     private function known(string $service): void

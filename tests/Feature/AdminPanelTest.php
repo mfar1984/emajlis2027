@@ -151,7 +151,7 @@ class AdminPanelTest extends TestCase
             ->where('activity', null)->where('setup', null));
 
         $this->get('http://portal.localhost/orders')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Orders'));
-        $this->signIn(Staff::factory()->can(['promotions.view'])->create())->get('http://portal.localhost/promotions')->assertInertia(fn (AssertableInertia $page) => $page->component('Soon'));
+        $this->signIn(Staff::factory()->can(['promotions.view'])->create())->get('http://portal.localhost/promotions')->assertInertia(fn (AssertableInertia $page) => $page->component('Promotions'));
         $this->signIn($staff);
         $this->get('http://portal.localhost/users')->assertOk();
 

@@ -19,6 +19,7 @@ return [
         'is_reserved' => ':name 桌已预留。',
         'too_small' => ':party 需要 :need 个座位，但 :name 桌只剩 :left 个。',
         'table_full' => ':name 桌有 :taken 位宾客，但只有 :seats 个座位。',
+        'floor_changed' => '刚刚有人更改了桌位图。请重新载入此页面，然后再次更改。',
         'seated' => ':party 已安排在 :name 桌。',
         'taken' => '已坐 :n 人',
         'tap_name' => '先点名字，再点桌子。',

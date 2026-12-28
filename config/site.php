@@ -77,26 +77,19 @@ return [
     // Pakej kamera yang boleh ditambah pada kad. Kad jadi percuma apabila salah satu diambil.
     'camera_plans' => ['basic', 'double'],
 
-    // Halaman yang belum dibina: nama laluan => [alamat, tajuk]. Buang daripada senarai apabila halamannya siap.
-    'upcoming' => [
-        'korporat' => ['corporate', 'nav.corporate'],
-        'rakan-niaga' => ['partners', 'footer.partner'],
-        'semak-tempahan' => ['find-order', 'footer.lookup'],
-        'terma-syarat' => ['terms', 'footer.terms'],
-        'polisi-privasi' => ['privacy', 'footer.privacy'],
-        'polisi-bayaran-balik' => ['refunds', 'footer.refund'],
-        'hubungi' => ['contact', 'footer.contact'],
-    ],
-
     // Harga dalam RM. Isi 'was' hanya jika harga itu pernah benar-benar dikenakan. 'days' ialah tempoh galeri
     // dan 'events' bilangan majlis. Semuanya boleh diubah dalam panel admin, Camera packages.
     'plans' => [
         'basic' => ['price' => 99, 'was' => null, 'days' => 90, 'events' => 1, 'route' => 'tempah', 'features' => 5],
         'double' => ['price' => 149, 'was' => null, 'days' => 120, 'events' => 2, 'route' => 'tempah', 'features' => 5],
-        'corporate' => ['price' => 499, 'was' => null, 'days' => 180, 'events' => 5, 'route' => 'korporat', 'features' => 5],
+        'corporate' => ['price' => 499, 'was' => null, 'days' => 180, 'events' => 5, 'route' => 'korporat', 'features' => 3],
     ],
     // Tempahan yang tidak dibayar dibatalkan secara automatik selepas tempoh ini.
     'order_days' => 7,
+
+    // Polisi bayaran balik: hari selepas bayaran untuk menukar fikiran, dan hari selepas majlis untuk melaporkan masalah.
+    'refund_days' => 7,
+    'claim_days' => 14,
 
     // Harga kad yang sudah dibayar ditolak daripada harga kamera apabila kamera ditambah kemudian.
     'card_credit' => true,
@@ -115,6 +108,10 @@ return [
 
     // Had kamera tetamu. 'most' ialah jumlah fail satu majlis, supaya pautan yang tersebar tidak memenuhi storan.
     'camera' => ['shots' => [5, 10, 15, 20, 30], 'voices' => 3, 'seconds' => 30, 'most' => 10000, 'late_days' => 7],
+
+    // Selepas tempoh album tamat, gambar disimpan 'grace' hari lagi sebelum dipadam. Tuan rumah diberi amaran melalui e-mel
+    // dahulu, lihat app/Support/AlbumLife.php. Boleh diubah dalam panel admin, Settings.
+    'album' => ['delete' => true, 'grace' => 30],
 
     // Nilai permulaan pelan dewan: kerusi bagi setiap jenis meja, penanda yang ditawarkan dan peraturan meja VIP.
     'floor' => [

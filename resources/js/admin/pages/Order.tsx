@@ -10,7 +10,7 @@ import { Avatar, Card, Chip, CopyButton, Field, Icon, Select, Sheet, TextArea } 
 type Item = { id: number; kind: string; item: string; name: string; list: number; price: number };
 type Refundable = PaymentRow & { refundable: number };
 type Props = {
-    order: OrderRow & { items: Item[]; discount: number; note: string | null; staff: string | null; paidAt: string | null; cancelledAt: string | null; expiresAt: string | null; url: string; eventsLeft: number };
+    order: OrderRow & { items: Item[]; discount: number; promoCode: string | null; promoDiscount: number; note: string | null; staff: string | null; paidAt: string | null; cancelledAt: string | null; expiresAt: string | null; url: string; eventsLeft: number };
     customer: Contact;
     event: EventBrief;
     payments: Refundable[];
@@ -113,6 +113,7 @@ export default function Order({ order, customer, event, payments, chip, mail, me
                                 </div>
                             ))}
                             {order.discount > 0 && <div><span>{t('orders.discount')}</span><b>-{money(order.discount)}</b></div>}
+                            {order.promoCode && <div><span>{t('orders.promo_line', { code: order.promoCode })}</span><b>-{money(order.promoDiscount)}</b></div>}
                             <div className="total"><span>{t('orders.total')}</span><b>{money(order.total)}</b></div>
                         </div>
                     </Card>

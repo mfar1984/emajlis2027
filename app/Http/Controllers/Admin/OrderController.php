@@ -13,6 +13,7 @@ use App\Support\Chip;
 use App\Support\Csv;
 use App\Support\People;
 use App\Support\Post;
+use App\Support\PromoError;
 use App\Support\Sales;
 use App\Support\SalesError;
 use Closure;
@@ -50,10 +51,10 @@ class OrderController extends Controller
     {
         Audit::security('orders_exported', $this->tab($request));
 
-        return Csv::download('orders', ['order', 'created', 'status', 'customer', 'email', 'phone', 'event', 'items', 'discount_rm', 'total_rm', 'paid'],
+        return Csv::download('orders', ['order', 'created', 'status', 'customer', 'email', 'phone', 'event', 'items', 'discount_rm', 'promo_code', 'promo_rm', 'total_rm', 'paid'],
             $this->query($request)->with(['customer', 'event', 'items'])->lazy(500)->map(fn (Order $order) => [
                 $order->number, Csv::time($order->created_at), $order->status, $order->customer->name, $order->customer->email, $order->customer->phone,
-                $order->event->name, $order->items->pluck('name')->implode('; '), $order->discount / 100, $order->total / 100, Csv::time($order->paid_at),
+                $order->event->name, $order->items->pluck('name')->implode('; '), $order->discount / 100, $order->promo_code, $order->promo_discount / 100, $order->total / 100, Csv::time($order->paid_at),
             ]));
     }
 
@@ -88,6 +89,7 @@ class OrderController extends Controller
             'addons' => ['present', 'array'],
             'addons.*' => ['distinct', Rule::in(array_keys(array_filter(config('site.addons'), fn (array $addon) => $addon['on'] && $addon['price'] !== null)))],
             'discount' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'promo_code' => ['nullable', 'string', 'max:40'],
             'note' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -111,7 +113,7 @@ class OrderController extends Controller
         $newCustomer = isset($data['customer_id']) ? null : People::customer($request, prefix: 'customer.');
         $newEvent = $event ? null : People::event($request, 'event.');
 
-        $order = DB::transaction(function () use ($request, $data, $event, $lines, $discount, $newCustomer, $newEvent) {
+        $create = fn () => DB::transaction(function () use ($request, $data, $event, $lines, $discount, $newCustomer, $newEvent) {
             $customer = $newCustomer ? Customer::query()->create($newCustomer) : Customer::query()->findOrFail($data['customer_id']);
             $event ??= $customer->events()->create([...$newEvent, 'locale' => $customer->preferredLocale()]);
 
@@ -119,10 +121,16 @@ class OrderController extends Controller
                 $event->update(['card' => $data['card']]);
             }
 
-            return $this->sales->order($customer, $event, $lines, $discount, $data['note'], $request->user('staff'));
+            return $this->sales->order($customer, $event, $lines, $discount, $data['note'], $request->user('staff'), $data['promo_code'] ?? null);
         });
 
-        Audit::activity('order_created', $order->number, Audit::diff([], ['total' => $order->total / 100, ...$discount ? ['discount' => $discount / 100] : []]));
+        try {
+            $order = $create();
+        } catch (PromoError $error) {
+            throw ValidationException::withMessages(['promo_code' => $error->text()]);
+        }
+
+        Audit::activity('order_created', $order->number, Audit::diff([], ['total' => $order->total / 100, ...$discount ? ['discount' => $discount / 100] : [], ...$order->promo_code ? ['promo_code' => $order->promo_code] : []]));
         Inertia::flash('done', 'saved');
 
         return to_route('admin.orders.show', $order);
@@ -137,6 +145,8 @@ class OrderController extends Controller
                 ...self::row($order),
                 'items' => $order->items->map(fn (OrderItem $item) => ['id' => $item->id, 'kind' => $item->kind, 'item' => $item->item, 'name' => self::name($item), 'list' => $item->list_price, 'price' => $item->price]),
                 'discount' => $order->discount,
+                'promoCode' => $order->promo_code,
+                'promoDiscount' => $order->promo_discount,
                 'note' => $order->note,
                 'staff' => $order->staff?->name,
                 'paidAt' => $order->paid_at?->toIso8601String(),

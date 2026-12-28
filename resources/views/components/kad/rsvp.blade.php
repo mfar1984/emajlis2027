@@ -47,6 +47,7 @@
                 @unless ($rsvp)<label class="kad-medan">{{ __('jemput.phone') }}<input type="tel" name="phone" autocomplete="tel" value="{{ $input['phone'] ?? '' }}"></label>@endunless
                 @if ($event->wishes_on)<label class="kad-medan">{{ __('jemput.wish') }}<textarea name="wish" rows="3" maxlength="500">{{ $wrong ? $input['wish'] : $rsvp?->wish }}</textarea></label>@endif
                 <button class="kad-button kad-lebar" @disabled($preview)>{{ __('kad.send') }}</button>
+                <p class="kad-kecil"><a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.reply') }}</a></p>
                 @if ($preview)<p class="kad-kecil">{{ __('jemput.preview') }}</p>@endif
             </div>
         </form>

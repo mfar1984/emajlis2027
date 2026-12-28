@@ -1,4 +1,5 @@
 @php
+    $edit = $event->may('album', true);
     $locale = app()->getLocale();
     $at = $event->localStart()?->locale($locale);
     $until = $event->albumUntil()?->locale($locale)->isoFormat('LL');
@@ -14,12 +15,17 @@
         <div class="d-hd d-alb">
             <h1 class="d-h1">{{ __('urus.tab.urus.album') }}</h1>
             <div class="d-row">
-                @if ($any)<button type="button" class="d-btn" x-on:click="$refs.kamera.showModal()"><x-customer.icon name="cam" />{{ __('album.settings') }}</button><a class="d-btn d-tel" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}"><x-customer.icon name="print" />{{ __('menu.table') }}</a>@endif
+                @if ($any && $edit)<button type="button" class="d-btn" x-on:click="$refs.kamera.showModal()"><x-customer.icon name="cam" />{{ __('album.settings') }}</button>@endif
+                @if ($any)<a class="d-btn d-tel" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}"><x-customer.icon name="print" />{{ __('menu.table') }}</a>@endif
                 @if ($any)<button type="button" class="d-btn d-pri" x-on:click="$refs.muat.showModal()"><x-customer.icon name="down" />{{ __('album.download') }}</button>@endif
             </div>
         </div>
 
-        @unless ($any)
+        <x-customer.album-ends :$event />
+
+        @if (! $any && $event->album_deleted_at)
+            <div class="d-ban"><span>{{ __('album.deleted', ['date' => $event->album_deleted_at->setTimezone(config('admin.timezone'))->locale($locale)->isoFormat('LL')]) }}</span></div>
+        @elseif (! $any)
             <div class="d-pair">
                 <div class="d-cam">
                     <div class="d-lens" aria-hidden="true"><img src="{{ asset('images/kecil-lampu.webp') }}" alt=""><i></i></div>
@@ -34,9 +40,9 @@
                         <div class="d-row"><a class="d-btn" href="{{ lroute('urus.cuba-kamera', ['event' => $event]) }}" target="_blank"><x-customer.icon name="cam" />{{ __('album.try') }}</a><a class="d-btn" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}"><x-customer.icon name="print" />{{ __('menu.table') }}</a></div>
                     </div>
                 </div>
-                <section class="d-box"><h2 class="d-h2">{{ __('album.settings') }}</h2><div class="d-mt"><x-customer.camera-settings :$event /></div></section>
+                @if ($edit)<section class="d-box"><h2 class="d-h2">{{ __('album.settings') }}</h2><div class="d-mt"><x-customer.camera-settings :$event /></div></section>@endif
             </div>
-        @endunless
+        @endif
 
         @if ($any || $counts['greetings'])
             <nav class="d-chips {{ $any ? '' : 'd-mt' }}" aria-label="{{ __('urus.tab.urus.album') }}">
@@ -68,8 +74,8 @@
                         <div class="d-voice" x-show="of({{ $voice->id }})" x-bind:data-hidden="of({{ $voice->id }})?.hidden">
                             <div><b>{{ $voice->guest }}</b> <span class="d-mu d-sm">{{ implode(', ', array_filter([$voice->table_label, "0:".sprintf('%02d', $voice->seconds)])) }}</span></div>
                             <audio controls preload="none" src="{{ $file($voice) }}"></audio>
-                            <button type="button" class="d-ib" x-bind:aria-pressed="of({{ $voice->id }})?.starred" x-on:click="mark('starred', of({{ $voice->id }}))" aria-label="{{ __('album.star') }}"><x-customer.icon name="heart" /></button>
-                            <button type="button" class="d-lk d-rd" x-on:click="remove(of({{ $voice->id }}))" x-text="sure === {{ $voice->id }} ? @js(__('album.sure')) : @js(__('album.delete'))">{{ __('album.delete') }}</button>
+                            @if ($edit)<button type="button" class="d-ib" x-bind:aria-pressed="of({{ $voice->id }})?.starred" x-on:click="mark('starred', of({{ $voice->id }}))" aria-label="{{ __('album.star') }}"><x-customer.icon name="heart" /></button>
+                            <button type="button" class="d-lk d-rd" x-on:click="remove(of({{ $voice->id }}))" x-text="sure === {{ $voice->id }} ? @js(__('album.sure')) : @js(__('album.delete'))">{{ __('album.delete') }}</button>@endif
                         </div>
                     @empty
                         <p class="d-mu d-mt">{{ __('album.voices.none') }}</p>
@@ -86,11 +92,11 @@
 
         @if ($any)
             <p class="d-mu d-sm d-mt">{{ __('urus.album.until', ['date' => $until]) }} {{ __('album.size', ['n' => number_format($size, 1)]) }}</p>
-            <dialog class="d-sheet" x-ref="kamera" x-on:click.self="$el.close()" aria-labelledby="tajuk-kamera" @if ($errors->any()) x-init="$el.showModal()" @endif>
+            @if ($edit)<dialog class="d-sheet" x-ref="kamera" x-on:click.self="$el.close()" aria-labelledby="tajuk-kamera" @if ($errors->any()) x-init="$el.showModal()" @endif>
                 <button type="button" class="d-ib d-close" x-on:click="$refs.kamera.close()" aria-label="{{ __('urus.close') }}"><x-customer.icon name="x" /></button>
                 <h2 id="tajuk-kamera">{{ __('album.settings') }}</h2>
                 <div class="d-mt"><x-customer.camera-settings :$event /></div>
-            </dialog>
+            </dialog>@endif
             <dialog class="d-sheet" x-ref="muat" x-on:click.self="$el.close()" aria-labelledby="tajuk-muat">
                 <button type="button" class="d-ib d-close" x-on:click="$refs.muat.close()" aria-label="{{ __('urus.close') }}"><x-customer.icon name="x" /></button>
                 <h2 id="tajuk-muat">{{ __('album.download') }}</h2>
@@ -108,11 +114,11 @@
                     <p><b x-text="now?.guest"></b> <span x-text="[now?.table, now?.when].filter(Boolean).join(', ')"></span><span class="km-warn" role="alert" x-show="failed">{{ __('album.error') }}</span></p>
                     <div>
                         <button type="button" x-on:click="go(at - 1)" aria-label="{{ __('album.previous') }}"><x-customer.icon name="back" /></button>
-                        <button type="button" x-bind:aria-pressed="now?.starred" x-on:click="mark('starred')"><x-customer.icon name="heart" />{{ __('album.star') }}</button>
-                        <button type="button" x-on:click="mark('hidden')"><x-customer.icon name="eye" /><span x-text="now?.hidden ? @js(__('album.show')) : @js(__('album.hide'))"></span></button>
+                        @if ($edit)<button type="button" x-bind:aria-pressed="now?.starred" x-on:click="mark('starred')"><x-customer.icon name="heart" />{{ __('album.star') }}</button>
+                        <button type="button" x-on:click="mark('hidden')"><x-customer.icon name="eye" /><span x-text="now?.hidden ? @js(__('album.show')) : @js(__('album.hide'))"></span></button>@endif
                         <a x-bind:href="`${now?.url}?download=1`"><x-customer.icon name="down" />{{ __('album.save') }}</a>
                         <a x-show="now?.original" x-bind:href="`${now?.url}?download=1&plain=1`"><x-customer.icon name="down" />{{ __('tone.plain') }}</a>
-                        <button type="button" x-on:click="remove()" x-bind:class="sure && 'km-warn'"><x-customer.icon name="bin" /><span x-text="sure ? @js(__('album.sure')) : @js(__('album.delete'))"></span></button>
+                        @if ($edit)<button type="button" x-on:click="remove()" x-bind:class="sure && 'km-warn'"><x-customer.icon name="bin" /><span x-text="sure ? @js(__('album.sure')) : @js(__('album.delete'))"></span></button>@endif
                         <button type="button" x-on:click="go(at + 1)" aria-label="{{ __('album.next') }}"><x-customer.icon name="go" /></button>
                     </div>
                 </div>

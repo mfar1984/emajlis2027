@@ -50,7 +50,7 @@ class AdminPanel extends Middleware
                 'group' => $group,
                 'items' => collect($modules)
                     ->filter(fn (array $module, string $key) => $staff->allows("$key.view"))
-                    ->map(fn (array $module, string $key) => ['key' => $key, 'icon' => $module['icon'], 'ready' => $module['ready']])
+                    ->map(fn (array $module, string $key) => ['key' => $key, 'icon' => $module['icon']])
                     ->values()
                     ->all(),
             ])
