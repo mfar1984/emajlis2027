@@ -352,7 +352,7 @@ return [
         'tabs' => ['chip' => 'CHIP', 'r2' => 'Cloudflare R2', 'smtp' => 'SMTP', 'whatsapp' => 'WhatsApp'],
         'states' => ['off' => 'Not connected', 'untested' => 'Saved, not tested yet', 'connected' => 'Connected', 'failed' => 'Test failed'],
         'about' => [
-            'chip' => 'FPX, card and e-wallet payments. The Brand ID and secret key are in the CHIP portal, under Developers.',
+            'chip' => 'FPX, card and e-wallet payments. In the CHIP portal, the API key is under Developers, API Keys, and the Brand ID is on the Brands page.',
             'r2' => 'Storage for guest photos and voice notes. Create an R2 API token with Object Read & Write for this bucket.',
             'smtp' => 'Staff invitations, receipts and reminders. The details are in cPanel, under Email Accounts, Connect Devices.',
             'whatsapp' => 'RSVP reminders through the WhatsApp Cloud API. You can connect this later.',
@@ -382,7 +382,7 @@ return [
         'disconnect' => 'Disconnect',
         'disconnect_confirm' => 'Disconnect :name? The saved keys are deleted from this panel.',
         'brand_id' => 'Brand ID',
-        'secret' => 'Secret key',
+        'secret' => 'API key (Secret key)',
         'account_id' => 'Account ID',
         'account_id_hint' => '32 letters and numbers, shown on the R2 page in Cloudflare.',
         'bucket' => 'Bucket name',
@@ -395,6 +395,20 @@ return [
         'password' => 'Password',
         'phone_id' => 'Phone number ID',
         'token' => 'Access token',
+        'webhook' => [
+            'title' => 'Webhook',
+            'on' => 'Connected',
+            'off' => 'Not connected',
+            'about' => 'CHIP tells this site as soon as money comes in, so orders are marked as paid even if the customer closes the browser. The button below registers it for you.',
+            'after' => 'Save the API key and Brand ID first.',
+            'mode' => 'CHIP keeps test and live webhooks apart. After changing the API key, connect the webhook again.',
+            'url' => 'Callback URL',
+            'by_hand' => 'I already created the webhook in the CHIP portal',
+            'by_hand_about' => 'Use the Callback URL above and choose all purchase and payment events. Then paste the Public Key of that webhook here.',
+            'public_key' => 'Public Key',
+            'save' => 'Save Public Key',
+            'invalid' => 'This is not a valid Public Key. Copy all of it, from BEGIN PUBLIC KEY to END PUBLIC KEY.',
+        ],
     ],
 
     'cards' => [

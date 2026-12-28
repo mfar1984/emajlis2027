@@ -96,6 +96,6 @@ Kamera tetamu hanya terbuka pada alamat HTTPS, kerana pelayar menyekat kamera pa
 
 Gambar tetamu disimpan dalam `storage/app/private/majlis/` sehingga R2 disambungkan dan lulus ujian dalam Integrations. Selepas itu gambar baharu terus ke R2, dan gambar lama kekal boleh dibuka di pelayan. Anggarkan 1 hingga 5 MB bagi setiap gambar. Telefon mengecilkan gambar mengikut `upload_max_filesize`, jadi naikkan had PHP kepada `upload_max_filesize=8M` dan `post_max_size=10M` untuk gambar yang lebih tajam.
 
-Selepas domain sudah HTTPS dan kunci CHIP disimpan, buka Transactions, tab CHIP webhook, dan tekan butang sambung. Satu tekan mendaftarkan webhook dengan CHIP.
+Selepas domain sudah HTTPS, buka Integrations, tab CHIP. Isi API key dan Brand ID, uji sambungan, kemudian tekan Connect now dalam kotak Webhook. Satu tekan mendaftarkan webhook dengan CHIP. Webhook yang dicipta sendiri dalam portal CHIP boleh dipakai dengan menampal Public Key-nya. Ulang langkah webhook apabila bertukar daripada kunci ujian kepada kunci sebenar.
 Jalankan `php artisan migrate --force` selepas setiap kemas kini, dan gunakan `SESSION_SECURE_COOKIE=true` apabila domain sudah HTTPS.
 Jika domain melalui proksi Cloudflare, tetapkan proksi dipercayai dahulu (`trustProxies` dalam `bootstrap/app.php`), supaya log dan had log masuk melihat IP sebenar.

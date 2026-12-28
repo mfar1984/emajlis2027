@@ -278,6 +278,24 @@ class SalesTest extends TestCase
         $this->assertNull(config('services.chip.webhook_key'));
     }
 
+    public function test_a_webhook_made_in_the_chip_portal_is_connected_with_its_public_key(): void
+    {
+        $url = '/admin/integrations/chip/webhook';
+        config(['services.chip.webhook_key' => null]);
+
+        foreach (['', 'karut', "-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----"] as $bad) {
+            $this->put($url, ['public_key' => $bad])->assertSessionHasErrors('public_key');
+        }
+        $this->assertNull(config('services.chip.webhook_key'));
+
+        // CHIP kadang-kadang memaparkan kunci sebagai satu baris JSON, dengan \\n dan tanda petik.
+        $pem = openssl_pkey_get_details($this->key)['key'];
+        $this->put($url, ['public_key' => json_encode($pem)])->assertSessionHasNoErrors();
+        $this->assertSame(trim($pem), config('services.chip.webhook_key'));
+        $this->webhook(['id' => 'x', 'event_type' => 'purchase.paid'])->assertOk();
+        $this->get('/admin/integrations?tab=chip')->assertInertia(fn ($page) => $page->where('webhook.connected', true)->where('webhook.byHand', true)->where('webhook.url', route('chip.webhook'))->etc());
+    }
+
     public function test_permissions(): void
     {
         $order = $this->order();
@@ -296,6 +314,7 @@ class SalesTest extends TestCase
         }
 
         $this->post('/admin/transactions/webhook')->assertForbidden();
+        $this->put('/admin/integrations/chip/webhook', ['public_key' => 'x'])->assertForbidden();
     }
 
     public function test_lists_can_be_exported(): void
