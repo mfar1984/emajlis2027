@@ -19,7 +19,11 @@
             </div>
         </div>
 
-        @unless ($any)
+        <x-customer.album-ends :$event />
+
+        @if (! $any && $event->album_deleted_at)
+            <div class="d-ban"><span>{{ __('album.deleted', ['date' => $event->album_deleted_at->setTimezone(config('admin.timezone'))->locale($locale)->isoFormat('LL')]) }}</span></div>
+        @elseif (! $any)
             <div class="d-pair">
                 <div class="d-cam">
                     <div class="d-lens" aria-hidden="true"><img src="{{ asset('images/kecil-lampu.webp') }}" alt=""><i></i></div>
@@ -36,7 +40,7 @@
                 </div>
                 <section class="d-box"><h2 class="d-h2">{{ __('album.settings') }}</h2><div class="d-mt"><x-customer.camera-settings :$event /></div></section>
             </div>
-        @endunless
+        @endif
 
         @if ($any || $counts['greetings'])
             <nav class="d-chips {{ $any ? '' : 'd-mt' }}" aria-label="{{ __('urus.tab.urus.album') }}">

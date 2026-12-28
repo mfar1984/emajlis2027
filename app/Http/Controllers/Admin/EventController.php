@@ -10,10 +10,12 @@ use App\Models\Order;
 use App\Models\Rsvp;
 use App\Models\Song;
 use App\Support\Album;
+use App\Support\AlbumLife;
 use App\Support\Audit;
 use App\Support\CardCatalog;
 use App\Support\People;
 use App\Support\Seating;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -146,6 +148,33 @@ class EventController extends Controller
         return back();
     }
 
+    /**
+     * Lanjutkan album, atau simpan gambarnya selama-lamanya. Tempoh yang dibayar tidak boleh dipendekkan di sini.
+     */
+    public function updateAlbum(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless($event->album_days > 0, 404);
+        $first = $this->paidAlbumEnd($event);
+        $data = $request->validate([
+            'until' => [$first ? 'required' : 'prohibited', 'date_format:Y-m-d', ...$first ? ["after_or_equal:{$first->toDateString()}", "before_or_equal:{$first->addYears(10)->toDateString()}"] : []],
+            'keep' => ['required', 'boolean:strict'],
+        ]);
+        $read = fn () => ['album_until' => $event->albumUntil()?->toDateString(), 'album_keep' => $event->album_keep];
+        $before = $read();
+        $event->forceFill([
+            'album_keep' => $data['keep'],
+            ...$first ? ['album_extra' => (int) round($first->diffInDays(CarbonImmutable::createFromFormat('!Y-m-d', $data['until'], config('admin.timezone'))))] : [],
+        ])->save();
+
+        if ($changes = Audit::diff($before, $read())) {
+            Audit::activity('event_album_updated', $event->name, $changes);
+        }
+
+        Inertia::flash('done', 'saved');
+
+        return back();
+    }
+
     public function storeRsvp(Request $request, Event $event): RedirectResponse
     {
         $rsvp = $event->rsvps()->create([...$data = $this->rsvpData($request), 'max' => max(4, $data['pax']), 'answered_at' => $data['reply'] === Rsvp::WAIT ? null : now(), 'by_staff' => true]);
@@ -249,13 +278,32 @@ class EventController extends Controller
             'values' => ['name' => $event->name, 'type' => $event->type, 'date' => $at?->format('Y-m-d') ?? '', 'time' => $at?->format('H:i') ?? '', 'venue' => $event->venue ?? '', 'guest_limit' => $event->guest_limit],
             'types' => People::types(),
             'rights' => [
-                'albumUntil' => $event->plan ? $event->albumUntil()?->toIso8601String() : null,
-                'albumDays' => $event->album_days,
                 'hall' => $event->hall_display,
                 'order' => $event->covered_by ? $event->coveredBy->only(['id', 'number']) : null,
             ],
+            'album' => $event->album_days ? [
+                'first' => $this->paidAlbumEnd($event)?->toDateString(),
+                'until' => $event->albumUntil()?->toDateString(),
+                'keep' => $event->album_keep,
+                'on' => (bool) config('site.album.delete'),
+                'any' => $event->media()->exists(),
+                'grace' => config('site.album.grace'),
+                'keptUntil' => AlbumLife::keptUntil($event)?->toDateString(),
+                'warnedAt' => $event->album_warned_at?->toIso8601String(),
+                'lastWarnedAt' => $event->album_last_warned_at?->toIso8601String(),
+                'deletedAt' => $event->album_deleted_at?->toIso8601String(),
+                'obstacle' => AlbumLife::obstacle($event),
+            ] : null,
             'deletable' => ! $event->orders()->exists() && ! $event->media()->exists(),
         ];
+    }
+
+    /**
+     * Hari terakhir album mengikut tempahan sahaja, tanpa hari yang ditambah oleh staf.
+     */
+    private function paidAlbumEnd(Event $event): ?CarbonImmutable
+    {
+        return $event->localStart()?->startOfDay()->addDays($event->album_days);
     }
 
     /**
