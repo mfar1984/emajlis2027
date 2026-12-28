@@ -8,9 +8,16 @@ const TAG_ROOM = 44;
 const GAP = 26;
 const AISLE = 90;
 
+/** Warna meja. Kuncinya mesti sama dengan App\Support\FloorItems::COLOURS. */
+export const TONES = { rust: '#a8482a', teal: '#1f7a8c', purple: '#7b3f98', green: '#2f7d4f', gold: '#a06a00', pink: '#b3315f', blue: '#3b5bb5', olive: '#5d6b1f' } as const;
+export type Colour = keyof typeof TONES;
+
+/** Huruf paling banyak dalam nama meja, tag atau penanda. */
+export const NAME = 40;
+
 export type Shape = 'round' | 'half' | 'square' | 'long';
-export type Table = { id: string; kind: 'table'; shape: Shape; label: string; tag?: string; seats: number; role: 'guest' | 'vip' | 'main'; x: number; y: number; turn: number; reserved?: boolean };
-export type Marker = { id: string; kind: 'marker'; what: string; x: number; y: number; turn: number };
+export type Table = { id: string; kind: 'table'; shape: Shape; label: string; tag?: string; seats: number; role: 'guest' | 'vip' | 'main'; x: number; y: number; turn: number; colour?: Colour | null; reserved?: boolean };
+export type Marker = { id: string; kind: 'marker'; what: string; name?: string; x: number; y: number; turn: number };
 export type FloorItem = Table | Marker;
 
 export const SHAPES: Shape[] = ['round', 'half', 'square', 'long'];
@@ -19,9 +26,16 @@ const FRONT = ['pelamin', 'stage', 'dj'];
 
 export const isTable = (item: FloorItem): item is Table => item.kind === 'table';
 
+/** Anggaran lebar teks pada pelan. Huruf Cina selebar saiznya. */
+export const textWidth = (text: string, size: number) => [...text].reduce((sum, letter) => sum + (letter > '\u2e80' ? size : size * 0.6), 0);
+
 /** Badan meja tanpa kerusinya, sebelum diputar. */
 export function bodyOf(item: FloorItem): [number, number] {
-    if (!isTable(item)) return MARKER_SIZE[item.what] ?? [80, 36];
+    if (!isTable(item)) {
+        const [width, height] = MARKER_SIZE[item.what] ?? [80, 36];
+
+        return [Math.max(width, Math.ceil(textWidth(item.name ?? '', 17)) + 28), height];
+    }
 
     if (item.shape === 'round') return [Math.max(56, item.seats * 6), Math.max(56, item.seats * 6)];
     if (item.shape === 'square') return [Math.max(56, Math.ceil(item.seats / 4) * 24), Math.max(56, Math.ceil(item.seats / 4) * 24)];

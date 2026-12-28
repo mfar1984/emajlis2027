@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
-import { arrange, bodyOf, clamp, clash, isTable, MOST, named, place, SHAPES, shortage, sizeOf, spaceOf, STEP } from './floor-plan';
-import type { FloorItem, Marker, Shape, Table } from './floor-plan';
+import { arrange, bodyOf, clamp, clash, isTable, MOST, NAME, named, place, SHAPES, shortage, sizeOf, spaceOf, STEP, textWidth, TONES } from './floor-plan';
+import type { Colour, FloorItem, Marker, Shape, Table } from './floor-plan';
 import { useText } from './lib';
+import type { Translate } from './lib';
 import { Card, Field, Icon, Select, Switch } from './ui';
 
 export type { FloorItem, Shape, Table } from './floor-plan';
@@ -12,7 +13,13 @@ export type FloorDefaults = Record<`${Shape}_seats`, number> & { markers: string
 const ROLES = ['guest', 'vip', 'main'] as const;
 const ZOOMS = [0.25, 0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.6, 2];
 
-function Seats({ table, taken }: { table: Table; taken: number }) {
+const COLOURS = Object.keys(TONES) as Colour[];
+
+/** "Meja M5", atau nama itu sendiri jika pelanggan menaip nama penuh seperti "Keluarga pengantin". */
+export const tableName = (table: Table, t: Translate) => (table.label.length > 5 ? table.label : t('halls.table_title', { name: table.label }));
+const markerName = (marker: Marker, t: Translate) => marker.name?.trim() || t(`halls.marker.${marker.what}`);
+
+function Seats({ table, taken, people, numbered }: { table: Table; taken: number; people?: string[]; numbered?: boolean }) {
     const [width, height] = bodyOf(table);
     const spots: [number, number][] = [];
 
@@ -42,15 +49,20 @@ function Seats({ table, taken }: { table: Table; taken: number }) {
         }
     }
 
-    return spots.map(([x, y], i) => <circle key={i} className={i < taken ? 'seat taken' : 'seat'} cx={x} cy={y} r="6" />);
+    return spots.map(([x, y], i) => (
+        <g key={i}>
+            <circle className={i < taken ? 'seat taken' : 'seat'} cx={x} cy={y} r={numbered ? 9 : 6}>{people?.[i] && <title>{`${i + 1}. ${people[i]}`}</title>}</circle>
+            {numbered && <text className={i < taken ? 'seat-no taken' : 'seat-no'} transform={`rotate(${-table.turn} ${x} ${y})`} x={x} y={y + 3.5}>{i + 1}</text>}
+        </g>
+    ));
 }
 
 /** Warna sama untuk tag yang sama, supaya setiap kumpulan mudah dilihat pada pelan besar. */
-const TAG_TONES = ['#a8482a', '#1f7a8c', '#7b3f98', '#2f7d4f', '#a06a00', '#b3315f', '#3b5bb5', '#5d6b1f'];
-const tonesOf = (items: FloorItem[]) => new Map([...new Set(items.map((item) => (isTable(item) && item.tag?.trim()) || '').filter(Boolean))].map((tag, i) => [tag, TAG_TONES[i % TAG_TONES.length]]));
+const TAG_TONES = Object.values(TONES);
+const tonesOf = (items: FloorItem[]) => new Map([...new Set(items.map((item) => (isTable(item) && item.tag?.trim()) || '').filter(Boolean))].map((tag, i): [string, string] => [tag, TAG_TONES[i % TAG_TONES.length]]));
 
-/** Tag dipecahkan kepada dua baris pendek supaya muat di bawah meja. */
-function tagLines(tag: string) {
+/** Teks dipecahkan kepada baris pendek supaya muat di bawah meja. */
+function tagLines(tag: string, most = 2) {
     const lines = [''];
 
     for (const word of tag.split(/\s+/)) {
@@ -60,12 +72,21 @@ function tagLines(tag: string) {
         else lines[lines.length - 1] = last ? `${last} ${word}` : word;
     }
 
-    const short = lines.length > 2 ? [lines[0], `${lines[1]}…`] : lines;
+    const short = lines.length > most ? [...lines.slice(0, most - 1), `${lines[most - 1]}…`] : lines;
 
     return short.map((line) => (line.length > 18 ? `${line.slice(0, 17)}…` : line));
 }
 
-export function Drawing({ item, bare, taken, tones }: { item: FloorItem; bare?: boolean; taken?: number; tones: Map<string, string> }) {
+/** Nama yang pendek ditulis di dalam meja, yang panjang di bawahnya. */
+function fits(table: Table, note: string) {
+    const [width, height] = bodyOf(table);
+    const inline = table.shape === 'long' && !table.turn;
+    const room = table.shape === 'half' ? (table.turn % 180 ? height : width * 0.7) : table.turn % 180 ? height : width;
+
+    return textWidth(inline ? `${table.label}  ${note}` : table.label, 18) <= room - 8;
+}
+
+export function Drawing({ item, bare, taken, tones, people, numbered }: { item: FloorItem; bare?: boolean; taken?: number; tones: Map<string, string>; people?: string[]; numbered?: boolean }) {
     const { t } = useText();
     const [width, height] = bodyOf(item);
 
@@ -73,28 +94,35 @@ export function Drawing({ item, bare, taken, tones }: { item: FloorItem; bare?: 
         return (
             <>
                 <rect className="marker" transform={`rotate(${item.turn})`} x={-width / 2} y={-height / 2} width={width} height={height} rx="5" />
-                <text transform={`rotate(${item.turn ? -90 : 0})`} dy="6">{t(`halls.marker.${item.what}`)}</text>
+                <text transform={`rotate(${item.turn ? -90 : 0})`} dy="6">{markerName(item, t)}</text>
             </>
         );
     }
 
-    const tone = tones.get(item.tag?.trim() ?? '');
-    const note = item.reserved ? t('events.reserved') : taken === undefined ? item.seats : `${taken}/${item.seats}`;
+    const tone = item.colour ? TONES[item.colour] : tones.get(item.tag?.trim() ?? '');
+    const note = item.reserved ? t('events.reserved') : taken === undefined ? String(item.seats) : `${taken}/${item.seats}`;
     const look = `top ${item.role} ${item.reserved ? 'reserved' : taken && taken >= item.seats ? 'full' : ''}`;
+
+    const inline = item.shape === 'long' && !item.turn;
+    const inside = fits(item, note);
+    const below = [
+        ...(inside ? [] : tagLines(item.label).map((line) => ({ line, className: 'tag label' }))),
+        ...(item.tag ? tagLines(item.tag, inside ? 2 : 1).map((line) => ({ line, className: 'tag' })) : []),
+    ];
 
     return (
         <>
-            <g className={tone && 'tagged-top'} style={{ '--tag': tone } as CSSProperties} transform={`rotate(${item.turn})`}>
-                <Seats table={item} taken={taken ?? 0} />
+            <g className={tone && `tagged-top ${item.colour ? 'coloured' : ''}`} style={{ '--tag': tone } as CSSProperties} transform={`rotate(${item.turn})`}>
+                <Seats table={item} taken={taken ?? 0} people={people} numbered={numbered} />
                 {item.shape === 'round' ? <circle className={look} r={width / 2} /> : item.shape === 'half' ? (
                     <path className={look} d={`M${-width / 2} ${-height / 2}h${width}a${width / 2} ${width / 2} 0 0 1 ${-width} 0z`} />
                 ) : <rect className={look} x={-width / 2} y={-height / 2} width={width} height={height} rx="5" />}
             </g>
             {!bare && (
                 <>
-                    <text className={look.replace('top', 'name')} dy={item.shape === 'long' && !item.turn ? 6 : item.shape === 'half' ? -4 : 0}>{item.label}{item.shape === 'long' && !item.turn && `  ${note}`}</text>
-                    {(item.shape !== 'long' || item.turn !== 0) && <text className={look.replace('top', 'number')} dy={item.shape === 'half' ? 15 : 19}>{note}</text>}
-                    {item.tag && tagLines(item.tag).map((line, i) => <text key={i} className="tag" style={{ fill: tone }} y={spaceOf(item)[1] / 2 + 13 + i * 16}>{line}</text>)}
+                    {inside && <text className={look.replace('top', 'name')} dy={inline ? 6 : item.shape === 'half' ? -4 : 0}>{item.label}{inline && `  ${note}`}</text>}
+                    {(!inside || !inline) && <text className={look.replace('top', 'number')} dy={inside ? (item.shape === 'half' ? 15 : 19) : 6}>{note}</text>}
+                    {below.map(({ line, className }, i) => <text key={i} className={className} style={className === 'tag' ? { fill: tone } : undefined} y={spaceOf(item)[1] / 2 + 13 + i * 16}>{line}</text>)}
                 </>
             )}
         </>
@@ -124,7 +152,7 @@ export const FloorPlan = ({ items, taken }: { items: FloorItem[]; taken: Record<
 );
 
 /** Untuk majlis sebenar: tetamu di setiap meja, dan keluarga yang sedang dipilih untuk didudukkan. */
-export type Seating = { taken: Record<string, number>; picked: { pax: number } | null; onSeat: (table: Table) => void; panel: (table: Table) => ReactNode; found: Set<string> | null };
+export type Seating = { taken: Record<string, number>; people: Record<string, string[]>; picked: { pax: number } | null; onSeat: (table: Table) => void; panel: (table: Table) => ReactNode; found: Set<string> | null };
 
 /** Jangkaan tetamu dan kerusi setiap meja, untuk mengira berapa meja diperlukan. */
 export type Need = { guests: number | null; seats: number | null };
@@ -195,7 +223,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
         onChange(next);
     };
 
-    const write = (id: string, field: 'label' | 'tag', value: string) => change(items.map((item) => (item.id === id ? { ...item, [field]: value } : item)), `${field}-${id}`);
+    const write = (id: string, field: 'label' | 'tag' | 'name', value: string) => change(items.map((item) => (item.id === id ? clamp({ ...item, [field]: value } as FloorItem) : item)), `${field}-${id}`);
 
     const patch = (changes: Partial<Table> & Partial<Marker>) => {
         if (selected) change(items.map((item) => (item.id === selected.id ? clamp({ ...item, ...changes } as FloorItem) : item)));
@@ -336,6 +364,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                         <span>
                             {t('halls.summary', { tables: tables.length, seats: tables.reduce((total, table) => total + table.seats, 0) })}
                             {seating && `, ${t('events.taken', { n: Object.values(seating.taken).reduce((total, taken) => total + taken, 0) })}`}
+                            {locked && need.guests && `, ${t('halls.expected', { n: need.guests })}`}
                         </span>
                         {full ? <b className="error">{t('halls.full')}</b> : clashing.size > 0 && <b className="error">{t('halls.overlap')}</b>}
                         <span className="zoom">
@@ -365,14 +394,14 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                                 tabIndex={0}
                                 role="button"
                                 aria-pressed={item.id === chosen}
-                                aria-label={item.kind === 'table' ? `${t('halls.table_title', { name: [item.label, item.tag].filter(Boolean).join(', ') })}, ${seating ? `${seating.taken[item.id] ?? 0}/` : ''}${item.seats}` : t(`halls.marker.${item.what}`)}
+                                aria-label={item.kind === 'table' ? `${[tableName(item, t), item.tag].filter(Boolean).join(', ')}, ${seating ? `${seating.taken[item.id] ?? 0}/` : ''}${item.seats}` : markerName(item, t)}
                                 onPointerDown={(event) => grab(event, item)}
                                 onPointerMove={drag}
                                 onPointerUp={drop}
                                 onPointerCancel={drop}
                                 onKeyDown={(event) => keys(event, item)}
                             >
-                                <Drawing item={item} tones={tones} taken={seating && (seating.taken[item.id] ?? 0)} />
+                                <Drawing item={item} tones={tones} taken={seating && (seating.taken[item.id] ?? 0)} people={seating?.people[item.id]} numbered={Boolean(seating) && item.id === chosen} />
                             </g>
                         ))}
                     </svg>
@@ -384,7 +413,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                         {tables.map((table) => (
                             <label key={table.id}>
                                 <button type="button" className="link" onClick={() => setChosen(table.id)}>{table.label}</button>
-                                <input className="text" maxLength={40} disabled={locked} aria-label={`${t('halls.tag')} ${table.label}`} placeholder={t('halls.tag_example')} value={table.tag ?? ''} onChange={(event) => write(table.id, 'tag', event.target.value)} />
+                                <input className="text" maxLength={NAME} disabled={locked} aria-label={`${t('halls.tag')} ${table.label}`} placeholder={locked ? '' : t('halls.tag_example')} value={table.tag ?? ''} onChange={(event) => write(table.id, 'tag', event.target.value)} />
                                 <small>{seating ? `${seating.taken[table.id] ?? 0}/` : ''}{table.seats}</small>
                             </label>
                         ))}
@@ -395,18 +424,31 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
 
             <div className={tables.length ? 'stack' : 'stack fresh'}>
                 {children}
+                {locked && seating && (
+                    <Card className={selected ? 'chosen' : ''} title={selected ? (isTable(selected) ? tableName(selected, t) : markerName(selected, t)) : t('halls.selected')} icon="ring">
+                        <div className="box">
+                            {selected && isTable(selected) ? seating.panel(selected) : <p className="note" style={{ margin: 0 }}>{t('halls.look_hint')}</p>}
+                        </div>
+                    </Card>
+                )}
                 {!locked && (
                     <>
-                        <Card title={selected?.kind === 'table' ? t('halls.table_title', { name: selected.label }) : selected ? t(`halls.marker.${selected.what}`) : t('halls.selected')} icon="pen">
+                        <Card className={selected ? 'chosen' : ''} title={selected?.kind === 'table' ? tableName(selected, t) : selected ? markerName(selected, t) : t('halls.selected')} icon="pen">
                             <div className="box">
                                 {!selected && <p className="note" style={{ margin: 0 }}>{t('halls.select_hint')}</p>}
                                 {selected && (
                                     <div className="fields">
                                         {selected.kind === 'table' && (
                                             <>
+                                                {seating?.panel(selected)}
                                                 <div className="even">
-                                                    <Field label={t('halls.label')} maxLength={12} value={selected.label} onChange={(event) => write(selected.id, 'label', event.target.value)} />
-                                                    <Field label={t('halls.tag')} maxLength={40} value={selected.tag ?? ''} onChange={(event) => write(selected.id, 'tag', event.target.value)} />
+                                                    <Field label={t('halls.label')} maxLength={NAME} value={selected.label} onChange={(event) => write(selected.id, 'label', event.target.value)} />
+                                                    <Field label={t('halls.tag')} maxLength={NAME} value={selected.tag ?? ''} onChange={(event) => write(selected.id, 'tag', event.target.value)} />
+                                                </div>
+                                                <div className="swatches" role="group" aria-label={t('halls.colour')}>
+                                                    <span>{t('halls.colour')}</span>
+                                                    <button type="button" className="none" aria-pressed={!selected.colour} aria-label={t('halls.no_colour')} title={t('halls.no_colour')} onClick={() => patch({ colour: null })} />
+                                                    {COLOURS.map((key) => <button key={key} type="button" style={{ background: TONES[key] }} aria-pressed={selected.colour === key} aria-label={t(`halls.colours.${key}`)} title={t(`halls.colours.${key}`)} onClick={() => patch({ colour: key })} />)}
                                                 </div>
                                                 <div className="stepper">
                                                     <span>{t('halls.seats')}</span>
@@ -425,9 +467,9 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                                                 {seating && (
                                                     <Switch label={t('events.reserve')} about={t('events.reserve_about')} checked={Boolean(selected.reserved)} onChange={(on) => patch({ reserved: on })} />
                                                 )}
-                                                {seating?.panel(selected)}
                                             </>
                                         )}
+                                        {selected.kind === 'marker' && <Field label={t('halls.marker_name')} maxLength={NAME} placeholder={t(`halls.marker.${selected.what}`)} value={selected.name ?? ''} onChange={(event) => write(selected.id, 'name', event.target.value)} />}
                                         <div className="row">
                                             {(selected.kind === 'marker' || selected.shape === 'long' || selected.shape === 'half') && (
                                                 <button type="button" className="button" onClick={() => patch({ turn: isTable(selected) && selected.shape === 'half' ? (selected.turn + 90) % 360 : selected.turn ? 0 : 90 })}>
@@ -490,7 +532,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                                 <div className="bundle" role="group" aria-label={t('halls.add_marker')}>
                                     {t('halls.add_marker')}
                                     <div className="row" style={{ marginTop: 8 }}>
-                                        {defaults.markers.map((what) => (
+                                        {[...defaults.markers, 'other'].map((what) => (
                                             <button key={what} type="button" className="button" onClick={() => add([marker(what)])}>
                                                 {t(`halls.marker.${what}`)}
                                             </button>

@@ -3,7 +3,7 @@
 @php
     // Halaman yang tidak boleh dibuka oleh pembantu tidak disenaraikan, termasuk yang hanya menawarkan pembelian.
     $pages = ['urus.kad' => 'card', 'urus.tetamu' => 'guests', 'urus.meja' => 'tables', 'urus.album' => 'album', 'urus.skrin' => 'screen', 'urus.kad-qr' => 'qr-cards', 'urus.bayaran' => 'payments', 'urus.bersama' => 'helpers'];
-    $locked = fn (string $name) => $event && (! $event->plan && in_array($name, ['urus.meja', 'urus.album'], true) || ! $event->hall_display && $name === 'urus.skrin');
+    $locked = fn (string $name) => $event && (! $event->plan && $name === 'urus.album' || ! $event->hall_display && $name === 'urus.skrin');
     $open = fn (string $name) => ! $event || ! isset($pages[$name]) || $event->may($pages[$name]) && ! ($event->viewer && $locked($name));
     $tabs = $event ? array_filter(['urus' => 'home', 'urus.kad' => 'card', 'urus.tetamu' => 'users', 'urus.album' => 'cam', 'urus.lagi' => 'more'], $open, ARRAY_FILTER_USE_KEY) : [];
     $me = auth('customer')->user();

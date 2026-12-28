@@ -51,7 +51,7 @@ class EventController extends Controller
             'totals' => $totals,
             'latest' => $rows->whereNotNull('answered_at')->sortByDesc('answered_at')->take(5),
             'waiting' => $event->isOver() ? collect() : $rows->where('reply', Rsvp::WAIT)->take(5),
-            'tags' => $event->plan ? Seating::tags($event, $rows) : collect(),
+            'tags' => Seating::tags($event, $rows),
             'shots' => $event->plan && $event->may('album') ? $event->media()->where('kind', 'photo')->whereNull('hidden_at')->latest('id')->limit(8)->get() : collect(),
             'steps' => $this->steps($event, $totals),
             'pending' => $event->active || $event->viewer ? null : $event->orders()->where('status', Order::PENDING)->latest('id')->first(),
@@ -154,11 +154,11 @@ class EventController extends Controller
                 $totals['unsent'] > 0 => trans_choice('urus.step.send.left', $totals['unsent'], ['n' => $totals['unsent']]),
                 default => __('urus.step.send.all'),
             }, 'url' => lroute('urus.tetamu', ['event' => $event])],
-            $event->plan ? ['key' => 'seats', 'done' => $event->floor && ! $totals['unseated'], 'about' => match (true) {
+            ['key' => 'seats', 'done' => $event->floor && ! $totals['unseated'], 'about' => match (true) {
                 $totals['unseated'] > 0 => trans_choice('urus.step.seats.left', $totals['unseated'], ['n' => $totals['unseated']]),
                 (bool) $event->floor => __('urus.step.seats.all'),
                 default => __('urus.step.seats.none'),
-            }, 'url' => lroute('urus.meja', ['event' => $event])] : null,
+            }, 'url' => lroute('urus.meja', ['event' => $event])],
         ]);
 
         // Pembantu hanya melihat langkah yang boleh dibuatnya.
