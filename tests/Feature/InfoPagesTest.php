@@ -142,4 +142,13 @@ class InfoPagesTest extends TestCase
     {
         $this->get('/register')->assertSee('href="'.url('/privacy').'"', false)->assertSee('href="'.url('/terms').'"', false);
     }
+
+    public function test_the_policies_show_no_leftover_markdown(): void
+    {
+        foreach (['', '/en', '/zh'] as $prefix) {
+            foreach (['terms', 'privacy', 'refunds'] as $page) {
+                $this->get("$prefix/$page")->assertOk()->assertDontSee('**', false);
+            }
+        }
+    }
 }

@@ -629,7 +629,7 @@ return [
         'add_tables' => 'Tambah meja',
         'guests' => 'Jumlah tetamu',
         'need' => ':guests tetamu perlukan :n meja.',
-        'need_have' => 'Sudah ada :have meja untuk tetamu.',
+        'need_have' => 'Sudah ada :n meja untuk tetamu.',
         'need_done' => 'Meja sudah mencukupi.',
         'need_add' => 'Tambah :n meja',
         'or_count' => 'Atau pilih bilangan sendiri',

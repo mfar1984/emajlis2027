@@ -46,6 +46,7 @@ class EventController extends Controller
             'event' => $event,
             'design' => $invitation->design($event),
             'content' => $invitation->content($event),
+            'facts' => $invitation->content($event, app()->getLocale()),
             'message' => $invitation->message($event, $event->url()),
             'totals' => $totals,
             'latest' => $rows->whereNotNull('answered_at')->sortByDesc('answered_at')->take(5),
@@ -150,11 +151,11 @@ class EventController extends Controller
             $event->song || Song::query()->available()->exists() ? ['key' => 'song', 'done' => (bool) $event->song_id, 'about' => $event->song?->title ?? __('urus.step.song.about'), 'url' => "$kad#song"] : null,
             ['key' => 'send', 'done' => $totals['families'] > 0 && ! $totals['unsent'], 'about' => match (true) {
                 ! $totals['families'] => __('urus.step.send.none'),
-                $totals['unsent'] > 0 => __('urus.step.send.left', ['n' => $totals['unsent']]),
+                $totals['unsent'] > 0 => trans_choice('urus.step.send.left', $totals['unsent'], ['n' => $totals['unsent']]),
                 default => __('urus.step.send.all'),
             }, 'url' => lroute('urus.tetamu', ['event' => $event])],
             $event->plan ? ['key' => 'seats', 'done' => $event->floor && ! $totals['unseated'], 'about' => match (true) {
-                $totals['unseated'] > 0 => __('urus.step.seats.left', ['n' => $totals['unseated']]),
+                $totals['unseated'] > 0 => trans_choice('urus.step.seats.left', $totals['unseated'], ['n' => $totals['unseated']]),
                 (bool) $event->floor => __('urus.step.seats.all'),
                 default => __('urus.step.seats.none'),
             }, 'url' => lroute('urus.meja', ['event' => $event])] : null,

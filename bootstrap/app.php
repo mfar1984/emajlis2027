@@ -16,6 +16,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -49,6 +50,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Alamat yang tidak wujud tiada laluan yang menetapkan bahasanya, jadi awalan alamat yang menentukannya.
+        $exceptions->render(function (NotFoundHttpException $error, Request $request) {
+            if (! $request->route() && $request->getHost() !== config('admin.host')) {
+                app()->setLocale(isset(site_locales()[$request->segment(1)]) ? $request->segment(1) : config('site.default_locale'));
+            }
+        });
 
         // Ralat dalam panel admin dipaparkan dengan rupa panel, kecuali semasa membangun supaya butirannya kelihatan.
         $exceptions->respond(function (Response $response, Throwable $error, Request $request) {

@@ -29,11 +29,12 @@ class Invitation
     /**
      * Medan yang sama seperti CardCatalog::sample(), tetapi tiada satu pun isi contoh yang tertinggal.
      *
+     * @param  string|null  $locale  Bahasa lain daripada bahasa kad, contohnya bahasa dashboard tuan rumah
      * @return array<string, mixed>
      */
-    public function content(Event $event): array
+    public function content(Event $event, ?string $locale = null): array
     {
-        return $this->withLocale($event->locale, function () use ($event) {
+        return $this->withLocale($locale ?? $event->locale, function () use ($event) {
             $at = $event->localStart()?->locale(app()->getLocale());
             $card = $this->design($event);
             // Contoh milik kad (nama, jenis majlis) tidak boleh muncul pada kad pelanggan.

@@ -42,7 +42,7 @@
                         </div>
                     </template>
                     <button type="button" class="kad-choice kad-lebar" x-show="reply === 'yes' && people.length < max" x-on:click="add">{{ __('jemput.add') }}</button>
-                    <p class="kad-kecil" x-show="reply === 'yes'">{{ __('jemput.max', ['n' => $max]) }}</p>
+                    <p class="kad-kecil" x-show="reply === 'yes'">{{ trans_choice('jemput.max', $max, ['n' => $max]) }}</p>
                 </fieldset>
                 @unless ($rsvp)<label class="kad-medan">{{ __('jemput.phone') }}<input type="tel" name="phone" autocomplete="tel" value="{{ $input['phone'] ?? '' }}"></label>@endunless
                 @if ($event->wishes_on)<label class="kad-medan">{{ __('jemput.wish') }}<textarea name="wish" rows="3" maxlength="500">{{ $wrong ? $input['wish'] : $rsvp?->wish }}</textarea></label>@endif

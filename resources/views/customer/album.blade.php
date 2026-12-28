@@ -48,7 +48,7 @@
             <nav class="d-chips {{ $any ? '' : 'd-mt' }}" aria-label="{{ __('urus.tab.urus.album') }}">
                 @foreach ($counts as $name => $n)<a href="{{ lroute('urus.album', ['event' => $event, ...$name === 'photos' ? [] : ['show' => $name]]) }}" @if ($tab === $name) aria-current="page" @endif>{{ __("album.tab.$name") }} <span>{{ $n }}</span></a>@endforeach
             </nav>
-            @if ($event->album_review && $tab === 'photos' && $counts['hidden'])<p class="d-ban"><span>{{ __('album.review.waiting', ['n' => $counts['hidden']]) }}</span><a class="d-btn" href="{{ lroute('urus.album', ['event' => $event, 'show' => 'hidden']) }}">{{ __('album.review.open') }}</a></p>@endif
+            @if ($event->album_review && $tab === 'photos' && $counts['hidden'])<p class="d-ban"><span>{{ trans_choice('album.review.waiting', $counts['hidden'], ['n' => $counts['hidden']]) }}</span><a class="d-btn" href="{{ lroute('urus.album', ['event' => $event, 'show' => 'hidden']) }}">{{ __('album.review.open') }}</a></p>@endif
         @endif
 
         @if ($shots?->isNotEmpty())

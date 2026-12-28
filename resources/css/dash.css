@@ -335,7 +335,7 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
     .d-main { min-width: 0; margin: 16px; overflow: clip; border: 1px solid var(--d-line); border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(60 30 20 / .05), 0 10px 30px -16px rgb(60 30 20 / .2); }
     .d-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: start; gap: 20px; }
     .d-wall:has(.d-tile) { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-    .d-wall > * { margin: 0; }
+    .d-wall > *, .d-wall > .d-box { margin: 0; }
     .d-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
     .d-pair > .d-box { margin: 0; }
     .d-solo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -364,6 +364,8 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
     .d-ed { grid-template-columns: minmax(0, 1fr) 400px; gap: 36px; }
     .d-ed > form { columns: 2; column-gap: 20px; }
     .d-ac { break-inside: avoid; margin-bottom: 20px; border: 1px solid var(--d-line); border-radius: 14px; padding: 0 20px; box-shadow: 0 1px 2px rgb(60 30 20 / .05); }
+    /* Dalam lajur yang sempit, masa dan nombor akaun mendapat baris penuh supaya tidak terpotong. */
+    .d-ed .d-fm { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
     #design { column-span: all; }
     .d-cards { max-height: 590px; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
     .d-ph > div { height: min(800px, 100svh - 190px); }

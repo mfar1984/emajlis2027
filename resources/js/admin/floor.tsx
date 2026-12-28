@@ -469,7 +469,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                                     <div className="need" role="status">
                                         <p>
                                             <b>{t('halls.need', { guests: need.guests!, n: sum.need })}</b>
-                                            {sum.have > 0 && ` ${t('halls.need_have', { have: sum.have })}`}
+                                            {sum.have > 0 && ` ${t('halls.need_have', { n: sum.have })}`}
                                             {sum.add === 0 && ` ${t('halls.need_done')}`}
                                         </p>
                                         {sum.add > 0 && (

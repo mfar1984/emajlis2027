@@ -11,13 +11,13 @@
         <div class="d-hero" @if ($design) data-design="{{ $design['slug'] }}" @endif>
             <div class="d-in">
                 <div>
-                    <p>{{ $content['kind'] }}</p>
+                    <p>{{ $facts['kind'] }}</p>
                     <h1 data-huruf="{{ $design['font'] ?? 'klasik' }}" @class(['d-long' => mb_strlen($event->name) > 20])>{{ $event->name }}</h1>
-                    <p>{{ $event->starts_at ? $content['day'] : __('majlis.no.date') }}@if ($days !== null)<br>{{ $over ? __('urus.over') : ($days ? __('urus.days', ['n' => $days]) : __('urus.today')) }}@endif</p>
+                    <p>{{ $event->starts_at ? $facts['day'] : __('majlis.no.date') }}@if ($days !== null)<br>{{ $over ? __('urus.over') : ($days ? trans_choice('urus.days', $days, ['n' => $days]) : __('urus.today')) }}@endif</p>
                     <div class="d-row"><button type="button" class="d-btn d-key" x-on:click="$refs.kongsi.showModal()"><x-customer.icon name="share" />{{ __('urus.share') }}</button><a class="d-btn" href="{{ $card }}" target="_blank" rel="noopener"><x-customer.icon name="eye" />{{ __('urus.view') }}</a></div>
                 </div>
                 <dl class="d-facts">
-                    @if ($content['time'])<div><dt>{{ __('urus.fact.time') }}</dt><dd>{{ $content['time'] }}</dd></div>@endif
+                    @if ($facts['time'])<div><dt>{{ __('urus.fact.time') }}</dt><dd>{{ $facts['time'] }}</dd></div>@endif
                     @if ($event->venue)<div><dt>{{ __('urus.fact.venue') }}</dt><dd>{{ $event->venue }}</dd>@if ($event->address)<dd>{{ $event->address }}</dd>@endif</div>@endif
                     @if ($event->hosts)<div><dt>{{ __('urus.fact.hosts') }}</dt><dd>{{ $event->hosts }}</dd></div>@endif
                 </dl>
@@ -67,7 +67,7 @@
                 @if ($waiting->isNotEmpty())
                     <section class="d-box">
                         <div class="d-hd"><h2 class="d-h2">{{ __('urus.waiting.title') }}</h2><a class="d-lk" href="{{ lroute('urus.tetamu', ['event' => $event]) }}">{{ __('urus.rsvp.open') }}</a></div>
-                        @foreach ($waiting as $rsvp)<div class="d-li"><span class="d-av">{{ Str::upper(Str::substr($rsvp->name, 0, 1)) }}</span><span><b>{{ $rsvp->name }}</b><small>{{ __('urus.guest.upto', ['n' => $rsvp->max]) }}</small></span><span class="d-st" data-state="{{ $state = App\Support\Guests::state($rsvp) }}">{{ __("urus.state.$state") }}</span></div>@endforeach
+                        @foreach ($waiting as $rsvp)<div class="d-li"><span class="d-av">{{ Str::upper(Str::substr($rsvp->name, 0, 1)) }}</span><span><b>{{ $rsvp->name }}</b><small>{{ trans_choice('urus.guest.upto', $rsvp->max, ['n' => $rsvp->max]) }}</small></span><span class="d-st" data-state="{{ $state = App\Support\Guests::state($rsvp) }}">{{ __("urus.state.$state") }}</span></div>@endforeach
                     </section>
                 @endif
                 @if ($tags->isNotEmpty())
@@ -76,10 +76,10 @@
                         @foreach ($tags as $tag => $row)<div class="d-tag"><span>{{ $tag }}</span><i><u style="width:{{ min(100, $row['taken'] / $row['seats'] * 100) }}%"></u></i><b>{{ $row['taken'] }}/{{ $row['seats'] }}</b></div>@endforeach
                     </section>
                 @endif
-                @if ($content['programme'])
+                @if ($facts['programme'])
                     <section class="d-box">
                         <div class="d-hd"><h2 class="d-h2">{{ __('urus.part.programme') }}</h2>@if ($event->may('card'))<a class="d-lk" href="{{ lroute('urus.kad', ['event' => $event]) }}#programme">{{ __('urus.change') }}</a>@endif</div>
-                        @foreach ($content['programme'] as $row)<div class="d-kv"><span class="d-mu">{{ $row['time'] }}</span><b>{{ $row['what'] }}</b></div>@endforeach
+                        @foreach ($facts['programme'] as $row)<div class="d-kv"><span class="d-mu">{{ $row['time'] }}</span><b>{{ $row['what'] }}</b></div>@endforeach
                     </section>
                 @endif
             </div>

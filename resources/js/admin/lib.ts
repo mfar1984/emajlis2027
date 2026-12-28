@@ -20,7 +20,12 @@ export function useText() {
     const t: Translate = (key, values = {}) => {
         const found = find(text, key);
 
-        return typeof found === 'string' ? found.replace(/:(\w+)/g, (match, name) => String(values[name] ?? match)) : key;
+        if (typeof found !== 'string') return key;
+
+        // "satu|banyak", mengikut :n. Bahasa Melayu tidak membezakannya, jadi teksnya satu sahaja.
+        const [one, many = one] = found.split('|');
+
+        return (values.n === 1 ? one : many).replace(/:(\w+)/g, (match, name) => String(values[name] ?? match));
     };
 
     const lines = (key: string): string[] => {

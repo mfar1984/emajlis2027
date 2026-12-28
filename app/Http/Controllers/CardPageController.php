@@ -70,7 +70,7 @@ class CardPageController extends Controller
             'wish' => ['nullable', 'string', 'max:500'],
             'phone' => ['nullable', 'digits_between:9,15'],
         ], [
-            'reply' => __('jemput.error.reply'), 'people.required' => __('jemput.error.name'), 'people.max' => __('jemput.error.max', ['n' => $rsvp->max]),
+            'reply' => __('jemput.error.reply'), 'people.required' => __('jemput.error.name'), 'people.max' => trans_choice('jemput.error.max', $rsvp->max, ['n' => $rsvp->max]),
             'people.*.name.max' => __('jemput.error.long'), 'wish' => __('jemput.error.wish'), 'phone' => __('akaun.error.phone'),
         ]);
         $form->after(function ($form) use ($input) {
