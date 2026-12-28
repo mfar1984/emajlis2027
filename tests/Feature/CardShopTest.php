@@ -51,8 +51,8 @@ class CardShopTest extends TestCase
         $keys = array_keys(json_decode(file_get_contents(lang_path('ms.json')), true));
 
         foreach (['', '/en', '/zh'] as $prefix) {
-            foreach (['kad-digital', 'kad-digital/songket', 'kad-digital/songket/tempah'] as $page) {
-                $text = strip_tags(preg_replace('#<(script|style)\b.*?</\1>#s', '', $this->get("$prefix/$page")->getContent()));
+            foreach (['cards', 'cards/songket', 'cards/songket/book'] as $page) {
+                $text = strip_tags(preg_replace('#<(script|style)\b.*?</\1>#s', '', $this->get("$prefix/$page")->assertOk()->getContent()));
 
                 foreach ($keys as $key) {
                     $this->assertStringNotContainsString($key, $text);

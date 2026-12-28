@@ -113,7 +113,7 @@ class OrderController extends Controller
 
         $order = DB::transaction(function () use ($request, $data, $event, $lines, $discount, $newCustomer, $newEvent) {
             $customer = $newCustomer ? Customer::query()->create($newCustomer) : Customer::query()->findOrFail($data['customer_id']);
-            $event ??= $customer->events()->create($newEvent);
+            $event ??= $customer->events()->create([...$newEvent, 'locale' => $customer->preferredLocale()]);
 
             if ($data['card']) {
                 $event->update(['card' => $data['card']]);

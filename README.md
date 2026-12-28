@@ -26,10 +26,10 @@ Panel admin dibuka di `http://portal.localhost:8000`, dan laman awam di `http://
 
 | Alamat | Untuk |
 | :--- | :--- |
-| `www.e-majlis.my` | Laman utama. Tanpa `www` dibawa ke sini |
-| `www.e-majlis.my/login` | Pelanggan |
-| `www.e-majlis.my/k/...` | Tetamu, dalam bahasa kad |
-| `portal.e-majlis.my` | Panel admin (`ADMIN_HOST`, atau `portal.` + domain `APP_URL`) |
+| `www.emajlis.my` | Laman utama. Tanpa `www` dibawa ke sini |
+| `www.emajlis.my/login` | Pelanggan |
+| `www.emajlis.my/k/...` | Tetamu, dalam bahasa kad |
+| `portal.emajlis.my` | Panel admin (`ADMIN_HOST`, atau `portal.` + domain `APP_URL`) |
 
 - Kedua-dua domain memakai folder `public` yang sama. Laman awam tidak dibuka di domain panel, dan sebaliknya.
 - Semua alamat dalam bahasa Inggeris. Nama laluan dalam kod kekal, contohnya `lroute('log-masuk')` menghasilkan `/login`.
@@ -100,7 +100,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 ## cPanel
 
 Tetapkan document root kedua-dua domain kepada folder `public` yang sama. `public/build` tidak disimpan dalam Git, jadi jalankan `npm run build` di pelayan atau muat naik folder itu selepas membinanya.
-Tetapkan `APP_URL` kepada alamat sebenar laman, iaitu `https://www.e-majlis.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
+Tetapkan `APP_URL` kepada alamat sebenar laman, iaitu `https://www.emajlis.my`. Pautan kata laluan dalam e-mel dibina daripadanya.
 Selepas mengubah `.env`, jalankan `php artisan optimize`.
 Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan, rekod webhook lama dibuang dan fail album yang tertinggal dibersihkan:
 
