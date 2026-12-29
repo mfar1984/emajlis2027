@@ -5,7 +5,8 @@ import camera from './camera';
 import { drape } from './drape';
 import kamera from './kamera';
 import papan from './papan';
-import { buybar, copy, counter, gather, help, jemputan, kad, keluarga, navbar, offer, order, queue, rsvp, shop, stage, sunting, tetamu, thread, voice } from './widgets';
+import { buybar, copy, counter, gather, help, jemputan, kad, keluarga, navbar, offer, order, queue, rsvp, shop, stage, sunting, thread, voice } from './widgets';
+import { tetamu } from './tetamu';
 import { liveOnView, playOnView, riseOnView } from './motion';
 
 Alpine.plugin(collapse);

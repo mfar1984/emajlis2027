@@ -152,6 +152,24 @@ class CustomerDashboardTest extends TestCase
         $this->assertModelMissing($rsvp);
     }
 
+    public function test_the_guest_page_saves_without_a_reload(): void
+    {
+        $event = $this->event();
+        $url = "/events/$event->id/guests";
+        $row = $this->postJson($url, $this->guest(['reply' => 'yes', 'people' => [['name' => 'Nurul', 'coming' => '1']]]))
+            ->assertOk()->assertJson(['done' => __('urus.guest.added'), 'row' => ['name' => 'Faiz', 'state' => 'yes', 'pax' => 2, 'unseated' => 2, 'table' => null, 'sent' => null]])->json('row');
+
+        $this->putJson($row['save'], $this->guest(['name' => '']))->assertJsonValidationErrors('name');
+        $this->putJson($row['save'], $this->guest(['name' => 'Faiz Hakimi']))->assertOk()->assertJson(['row' => ['id' => $row['id'], 'name' => 'Faiz Hakimi', 'state' => 'unsent', 'pax' => 0]]);
+
+        $event->rsvps()->sole()->forceFill(['sent_at' => now()->subDays(5)])->save();
+        $this->get($url)->assertOk()->assertViewHas('rows', fn ($rows) => $rows[0]['state'] === 'wait' && $rows[0]['days'] === 5)
+            ->assertViewHas('messages', fn ($messages) => str_contains($messages['unsent'], ':url') && $messages['wait'] !== $messages['unsent']);
+
+        $this->deleteJson($row['save'])->assertOk()->assertJson(['done' => __('urus.guest.removed'), 'row' => null]);
+        $this->assertSame(0, $event->rsvps()->count());
+    }
+
     public function test_a_large_hall_with_tags_and_half_moon_tables_is_saved(): void
     {
         $event = $this->event(values: ['guest_limit' => 600]);

@@ -9,6 +9,8 @@ use App\Models\Rsvp;
 use App\Support\Guests;
 use App\Support\Invitation;
 use App\Support\Seating;
+use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,46 +22,40 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class GuestController extends Controller
 {
-    public function index(Event $event): View
+    public function index(Event $event, Invitation $invitation): View
     {
         $rows = $event->rsvps()->orderByDesc('answered_at')->orderByDesc('id')->get();
 
         return view('customer.guests', [
             'event' => $event,
-            'totals' => Guests::totals($rows, $event),
-            'rows' => $rows->map(fn (Rsvp $rsvp) => [
-                ...$rsvp->only(['id', 'name', 'phone', 'reply', 'max', 'wish']),
-                'state' => Guests::state($rsvp),
-                'pax' => in_array($rsvp->reply, Rsvp::SEATED, true) ? $rsvp->pax : 0,
-                'people' => $rsvp->reply === Rsvp::WAIT ? array_map(fn (array $person) => [...$person, 'coming' => true], $rsvp->everyone()) : $rsvp->everyone(),
-                'table' => Seating::label($event, $rsvp),
-                'url' => $rsvp->setRelation('event', $event)->url(),
-                'save' => lroute('urus.tetamu.satu', ['event' => $event, 'rsvp' => $rsvp]),
-                'send' => lroute('urus.tetamu.hantar', ['event' => $event, 'rsvp' => $rsvp]),
-            ]),
+            'design' => $invitation->design($event),
+            'content' => $invitation->content($event),
+            'rows' => $rows->map(fn (Rsvp $rsvp) => $this->row($event, $rsvp)),
+            // Pautan sebenar setiap keluarga dimasukkan di pelayar, supaya mesej boleh dilihat sebelum dihantar.
+            'messages' => ['unsent' => $invitation->message($event, ':url'), 'wait' => $invitation->message($event, ':url', true)],
         ]);
     }
 
-    public function store(Request $request, Event $event): RedirectResponse
+    public function store(Request $request, Event $event): JsonResponse|RedirectResponse
     {
-        abort_if($event->rsvps()->count() >= Rsvp::FAMILIES, 422);
-        $this->save($request, $event, $event->rsvps()->make());
+        abort_if($event->rsvps()->count() >= Rsvp::FAMILIES, 422, __('urus.guest.full', ['n' => Rsvp::FAMILIES]));
+        $this->save($request, $event, $rsvp = $event->rsvps()->make());
 
-        return back()->with('done', __('urus.guest.added'));
+        return $this->answer($request, __('urus.guest.added'), $this->row($event, $rsvp));
     }
 
-    public function update(Request $request, Event $event, Rsvp $rsvp): RedirectResponse
+    public function update(Request $request, Event $event, Rsvp $rsvp): JsonResponse|RedirectResponse
     {
         $this->save($request, $event, $rsvp);
 
-        return back()->with('done', __('urus.saved'));
+        return $this->answer($request, __('urus.saved'), $this->row($event, $rsvp));
     }
 
-    public function destroy(Event $event, Rsvp $rsvp): RedirectResponse
+    public function destroy(Request $request, Event $event, Rsvp $rsvp): JsonResponse|RedirectResponse
     {
         $rsvp->delete();
 
-        return back()->with('done', __('urus.guest.removed'));
+        return $this->answer($request, __('urus.guest.removed'));
     }
 
     /**
@@ -112,6 +108,42 @@ class GuestController extends Controller
                 }
             }
         }, "tetamu-$event->slug.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Satu keluarga seperti yang dilukis dalam senarai. Jumlah di atas halaman dikira semula daripada baris ini.
+     *
+     * @return array<string, mixed>
+     */
+    private function row(Event $event, Rsvp $rsvp): array
+    {
+        $ago = fn (?CarbonInterface $at) => $at?->locale(app()->getLocale())->diffForHumans(['options' => CarbonInterface::JUST_NOW]);
+        $waiting = $rsvp->reply === Rsvp::WAIT;
+
+        return [
+            ...$rsvp->only(['id', 'name', 'phone', 'reply', 'max', 'wish']),
+            'state' => Guests::state($rsvp),
+            'pax' => in_array($rsvp->reply, Rsvp::SEATED, true) ? $rsvp->pax : 0,
+            'people' => $waiting ? array_map(fn (array $person) => [...$person, 'coming' => true], $rsvp->everyone()) : $rsvp->everyone(),
+            'table' => Seating::label($event, $rsvp),
+            'unseated' => $rsvp->reply === Rsvp::YES ? $rsvp->unseated() : 0,
+            'sent' => $waiting ? $ago($rsvp->sent_at) : null,
+            'days' => $waiting && $rsvp->sent_at ? (int) $rsvp->sent_at->diffInDays(now()) : 0,
+            'answered' => $waiting ? null : $ago($rsvp->answered_at),
+            'url' => $rsvp->setRelation('event', $event)->url(),
+            'save' => lroute('urus.tetamu.satu', ['event' => $event, 'rsvp' => $rsvp]),
+            'send' => lroute('urus.tetamu.hantar', ['event' => $event, 'rsvp' => $rsvp]),
+        ];
+    }
+
+    /**
+     * Halaman itu menyimpan tanpa dimuat semula, supaya carian dan tempat dalam senarai tidak hilang.
+     *
+     * @param  array<string, mixed>|null  $row
+     */
+    private function answer(Request $request, string $done, ?array $row = null): JsonResponse|RedirectResponse
+    {
+        return $request->expectsJson() ? response()->json(['done' => $done, 'row' => $row]) : back()->with('done', $done);
     }
 
     private function save(Request $request, Event $event, Rsvp $rsvp): void

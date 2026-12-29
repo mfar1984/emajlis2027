@@ -27,6 +27,7 @@
     'bin' => 'M4 5.5h12M8 5.5V3h4v2.5M5.5 5.5L6.5 17h7l1-11.5M8.5 9v5M11.5 9v5',
     'screen' => 'M2.5 4h15v10h-15zM7 17h6M10 14v3',
     'team' => 'M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17c0-3.2 2.4-5 5.5-5s5.5 1.8 5.5 5M15.5 6v6M12.5 9h6',
+    'find' => 'M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM13.5 13.5L17 17',
     'copy' => 'M7 7h10v10H7zM13 7V3H3v10h4',
 ])
 <svg {{ $attributes->merge(['class' => 'd-ic']) }} viewBox="0 0 20 20" aria-hidden="true" @if ($name === 'more') style="stroke-width:3" @endif><path d="{{ $paths[$name] }}"/></svg>

@@ -335,40 +335,6 @@ export const keluarga = (people, max, reply, done) => ({
     },
 });
 
-/** Senarai tetamu: carian, tapisan dan satu borang untuk semua keluarga. */
-export const tetamu = (rows, again, { store, member }) => ({
-    rows, find: '', state: '', key: 0, form: { people: [] },
-    init() {
-        // Borang yang ditolak oleh pelayan dibuka semula tanpa kehilangan apa yang ditaip.
-        if (again) this.$nextTick(() => this.show({ ...rows.find((row) => row.id === again.id), ...again, people: [{ name: again.name, coming: true }, ...again.people], again: true }));
-    },
-    get shown() {
-        const find = this.find.trim().toLowerCase();
-
-        return this.rows.filter((row) => (! this.state || row.state === this.state) && (! find || [row.name, row.phone, ...row.people.map((person) => person.name)].join(' ').toLowerCase().includes(find)));
-    },
-    show({ people, ...row }) {
-        this.form = {
-            save: store, ...row, lead: people[0].coming,
-            people: people.slice(1).map(({ name, coming }) => ({ name, coming: coming === true || Number(coming) === 1, key: this.key++ })),
-        };
-        this.$refs.borang.showModal();
-    },
-    add() {
-        this.show({ id: null, name: '', phone: '', max: 4, reply: 'wait', people: [{ name: '', coming: true }] });
-    },
-    edit(row) {
-        this.show(row);
-    },
-    more() {
-        this.form.people.push({ name: '', coming: true, key: this.key++ });
-    },
-    member: (i) => member.replace(':n', i + 2),
-    sent(row) {
-        if (row.state === 'unsent') row.state = 'wait';
-    },
-});
-
 /** Editor kad: setiap perubahan disimpan sendiri, kemudian kad sebenar dimuat semula di sebelahnya. */
 export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => ({
     form: null, frame: null, kept: {}, card, gift, has: { photo, gift_qr }, heard: '', state: '', note: '', timer: 0, busy: false, again: false, key: programme.length,
