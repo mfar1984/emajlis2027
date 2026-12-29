@@ -112,6 +112,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                         Route::get('/card', 'edit')->name('urus.kad');
                         Route::post('/card', 'update');
                         Route::post('/card/place', PlaceController::class)->middleware('throttle:30,1,tempat')->name('urus.kad.tempat');
+                        Route::post('/card/wish', 'wish')->name('urus.kad.ucapan');
                         Route::get('/preview', 'preview')->name('urus.pratonton');
                     });
 

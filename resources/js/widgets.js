@@ -1,4 +1,4 @@
-import { calm } from './motion';
+import { calm, liveOnView } from './motion';
 
 const FILM = 15;
 
@@ -296,11 +296,12 @@ export const rsvp = () => ({
 const DRIFT = { wait: 5500, pace: 2.6 };
 
 /** Kad sebenar yang dibuka tetamu. Lagu bermula semasa mereka menekan "Buka kad", kerana pelayar menghalang bunyi sebelum itu. */
-export const jemputan = (card, straight) => ({
-    card, open: straight, playing: false, begun: false, halt: null, left: { days: 0, hours: 0, minutes: 0, seconds: 0 },
+export const jemputan = (card, straight, bare = false) => ({
+    card, open: straight, playing: false, begun: false, halt: null, later: 0, left: { days: 0, hours: 0, minutes: 0, seconds: 0 },
     init() {
         this.count();
-        if (card.at && ! this.begun) setInterval(() => this.count(), 1000);
+        if (straight || (card.at && ! this.begun)) setInterval(() => this.count(), 1000);
+        if (bare && ! straight) this.begin();
         if (straight && location.hash === '#rsvp') this.$nextTick(() => this.jump('rsvp', true));
         document.addEventListener('visibilitychange', () => {
             const { song } = this.$refs;
@@ -308,10 +309,54 @@ export const jemputan = (card, straight) => ({
         });
     },
     count() {
-        const ms = new Date(card.at) - Date.now();
+        const ms = new Date(this.card.at) - Date.now();
         const s = Math.max(0, Math.floor(ms / 1000));
         this.begun = ms <= 0;
         this.left = { days: Math.floor(s / 86400), hours: Math.floor(s / 3600) % 24, minutes: Math.floor(s / 60) % 60, seconds: s % 60 };
+    },
+    /** Kad tanpa penutup: isinya terus masuk, dan lagu bermula pada sentuhan pertama. */
+    begin() {
+        requestAnimationFrame(() => requestAnimationFrame(() => { this.open = true; }));
+        if (this.$refs.song) {
+            const first = new AbortController();
+            ['pointerup', 'keydown'].forEach((type) => addEventListener(type, (event) => {
+                first.abort();
+                // Sentuhan pada butang lagu itu sendiri sudah memulakannya.
+                if (! this.playing && ! event.target.closest?.('.kad-lagu')) this.toggle();
+            }, { signal: first.signal }));
+        }
+        this.drift();
+    },
+    /** Studio mengawal pratonton: pakai isi baharu, tunjuk kad tertutup, muka depan atau isinya, atau mainkan bukaannya. */
+    studio({ card: fresh, show, play, to }) {
+        const { paper } = this.$refs, screen = paper.parentElement;
+        const place = (open) => {
+            screen.classList.add('kad-terus');
+            this.open = open;
+            this.$nextTick(() => { void screen.offsetWidth; screen.classList.remove('kad-terus'); });
+        };
+        if (fresh) {
+            this.card = fresh;
+            this.count();
+            this.$nextTick(liveOnView);
+        }
+        if (show || play) clearTimeout(this.later);
+        if (show) {
+            place(show !== 'closed');
+            paper.scrollTop = show === 'inside' ? paper.querySelector('.kad-cover').offsetHeight : 0;
+        }
+        if (to) {
+            const part = paper.querySelector(`section[data-edit=${to}]`);
+            if (part) paper.scrollTo({ top: part.offsetTop, behavior: calm() ? 'auto' : 'smooth' });
+        }
+        if (play) {
+            paper.scrollTop = 0;
+            place(false);
+            this.later = setTimeout(() => {
+                this.open = true;
+                if (play === 'again') this.later = setTimeout(() => place(false), 3400);
+            }, 500);
+        }
     },
     unseal() {
         this.open = true;
@@ -362,124 +407,6 @@ export const keluarga = (people, max, reply, done) => ({
     add() {
         this.people.push({ name: '', coming: true, key: this.key++ });
         this.$nextTick(() => [...this.$root.querySelectorAll('.kad-orang input[type=text]')].at(-1).focus());
-    },
-});
-
-/** Editor kad: setiap perubahan disimpan sendiri, kemudian kad sebenar dimuat semula di sebelahnya. */
-export const sunting = ({ programme, gift, photo, gift_qr, card, fixed, ...text }) => ({
-    form: null, frame: null, kept: {}, card, fixed, gift, has: { photo, gift_qr }, heard: '', state: '', note: '', timer: 0, busy: false, again: false, key: programme.length,
-    programme: programme.map((row, key) => ({ ...row, key })),
-    init() {
-        // Disimpan di sini, kerana butang dalam baris aturcara yang dibuang tidak lagi mengenal $refs.
-        Object.assign(this, { form: this.$refs.form, frame: this.$refs.card });
-        const part = document.getElementById(location.hash.slice(1) || 'design');
-        // Pada skrin lebar semua bahagian muat serentak, jadi membuka satu tidak menutup yang lain.
-        if (matchMedia('(min-width: 1400px)').matches) {
-            this.form.querySelectorAll('.d-ac').forEach((each) => { each.removeAttribute('name'); each.open = true; });
-        }
-        if (part?.matches('details')) part.open = true;
-        // Selepas baris aturcara dilukis, simpan keadaan asal untuk mengenal medan yang diubah di sini.
-        this.$nextTick(() => { this.kept = this.fields(); });
-        addEventListener('beforeunload', (event) => { if (this.timer || this.busy || this.state === 'salah') event.preventDefault(); });
-    },
-    /** Nilai setiap medan. Baris aturcara dikira sebagai satu medan, dan fail dihantar berasingan. */
-    fields() {
-        const fields = {};
-        for (const [name, value] of new FormData(this.form)) if (typeof value === 'string') (fields[name.split('[')[0]] ??= []).push([name, value]);
-        return Object.fromEntries(Object.entries(fields).map(([name, rows]) => [name, JSON.stringify(rows)]));
-    },
-    later(event) {
-        if (event?.target.type === 'file' && ! event.target.files.length) return;
-        clearTimeout(this.timer);
-        this.timer = setTimeout(() => this.save(), 700);
-    },
-    say(state, note) {
-        this.state = state;
-        this.note = note;
-    },
-    async save(extra = {}) {
-        clearTimeout(this.timer);
-        this.timer = 0;
-        // Satu simpanan pada satu masa, supaya jawapan lama tidak mengatasi yang baharu.
-        if (this.busy) return void (this.again = true);
-        this.busy = true;
-        this.say('', text.saving);
-        const { form } = this;
-        const data = new FormData(form);
-        const files = [...form.querySelectorAll('[type=file]')].filter((input) => input.files.length);
-        if (! (extra instanceof Event)) Object.entries(extra).forEach(([name, value]) => data.set(name, value));
-        const now = this.fields();
-        ['', ...Object.keys({ ...this.kept, ...now }).filter((name) => this.kept[name] !== now[name])].forEach((name) => data.append('changed[]', name));
-        try {
-            const reply = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-            const answer = await reply.json().catch(() => ({}));
-            if (! reply.ok && reply.status !== 422) throw new Error(reply.status);
-            this.mark(answer.errors ?? {});
-            if (reply.ok) {
-                this.kept = now;
-                files.forEach((input) => { input.value = ''; });
-                this.has = { photo: answer.photo, gift_qr: answer.gift_qr };
-                this.fixed = answer.fixed;
-                Object.entries(answer.summary).forEach(([part, line]) => { form.querySelector(`[data-ringkas=${part}]`).textContent = line; });
-                this.say('', text.saved);
-                this.refresh();
-            } else {
-                this.say('salah', text.wrong);
-            }
-        } catch {
-            this.say('salah', text.lost);
-        }
-        this.busy = false;
-        if (this.again) {
-            this.again = false;
-            this.save();
-        }
-    },
-    mark(errors) {
-        const { form } = this;
-        form.querySelectorAll('[data-ralat]').forEach((line) => {
-            const name = line.dataset.ralat;
-            const found = Object.entries(errors).find(([field]) => field === name || field.startsWith(`${name}.`));
-            line.textContent = found?.[1][0] ?? '';
-            form.querySelectorAll(`[name="${name}"]`).forEach((input) => { found ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'); });
-        });
-    },
-    /** Muat semula kad tanpa hilang kedudukan skrol. */
-    refresh() {
-        const { frame } = this;
-        if (! frame.offsetWidth) return;
-        const top = frame.contentDocument?.querySelector('.kad-paper')?.scrollTop ?? 0;
-        frame.addEventListener('load', () => { frame.contentDocument.querySelector('.kad-paper').scrollTop = top; }, { once: true });
-        frame.contentWindow.location.reload();
-    },
-    addRow() {
-        this.programme.push({ time: '', what: '', key: this.key++ });
-    },
-    drop(field) {
-        this.save({ [`${field}_remove`]: 1 });
-    },
-    /** Gambar telefon biasanya besar, jadi ia dikecilkan di sini sebelum dihantar. */
-    async shrink({ target }) {
-        const [file] = target.files;
-        if (! file) return;
-        try {
-            const image = await createImageBitmap(file);
-            const scale = Math.min(1, 1400 / Math.max(image.width, image.height));
-            const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
-            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-            const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', .86));
-            const box = new DataTransfer();
-            box.items.add(new File([blob], 'gambar.jpg', { type: 'image/jpeg' }));
-            target.files = box.files;
-        } catch { /* Pelayan akan menerangkan jika fail ini bukan gambar. */ }
-        this.save();
-    },
-    listen(url) {
-        this.audio?.pause();
-        if (this.heard === url) return void (this.heard = '');
-        this.heard = url;
-        this.audio = Object.assign(new Audio(url), { onended: () => { this.heard = ''; } });
-        this.audio.play().catch(() => { this.heard = ''; });
     },
 });
 

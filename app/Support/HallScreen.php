@@ -88,13 +88,13 @@ class HallScreen
     }
 
     /**
-     * Ucapan yang dimatikan pada kad tidak dipaparkan di mana-mana.
+     * Ucapan yang dimatikan atau disembunyikan pada kad tidak dipaparkan di mana-mana.
      *
      * @param  value-of<self::STATES>  $state
      */
     public static function wishes(Event $event, string $state = 'showing'): HasMany
     {
-        return self::in($event->rsvps()->whereNotNull('wish')->when(! $event->wishes_on || ! $event->screen_wishes, fn ($wishes) => $wishes->whereRaw('1 = 0')), $state, $event);
+        return self::in($event->rsvps()->whereNotNull('wish')->when(! $event->wishes_on || ! $event->screen_wishes, fn ($wishes) => $wishes->whereRaw('1 = 0')), $state, $event, 'wish_hidden_at');
     }
 
     /**

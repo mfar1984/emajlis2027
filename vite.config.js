@@ -10,6 +10,7 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/css/zh.css',
+                'resources/css/huruf.css',
                 'resources/js/app.js',
                 'resources/css/dash.css',
                 'resources/css/kamera.css',

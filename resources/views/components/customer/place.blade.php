@@ -1,9 +1,9 @@
-@props(['event'])
+@props(['event', 'url'])
 {{--
     Pemilih lokasi: cari nama, tampal pautan Google Maps, atau ketik peta. Titiknya disimpan dalam medan "pin".
     Boleh diletakkan dalam mana-mana borang dengan medan "venue" dan "address", yang diisi hanya jika masih kosong.
 --}}
-<div {{ $attributes->merge(['class' => 'd-w d-pin']) }} x-data="tempat(@js(['pin' => $event->pin, 'url' => lroute('urus.kad.tempat', ['event' => $event]), 'tiles' => config('site.map.tiles'), 'text' => ['tap' => __('lokasi.tap'), 'set' => __('lokasi.set'), 'near' => __('lokasi.near'), 'view' => __('lokasi.view'), 'moved' => __('lokasi.moved'), 'pin' => __('lokasi.pin'), 'busy' => __('lokasi.error.busy'), 'map' => __('lokasi.error.map')]]))">
+<div {{ $attributes->merge(['class' => 'd-w d-pin']) }} x-data="tempat(@js(['pin' => $event->pin, 'url' => $url, 'tiles' => config('site.map.tiles'), 'text' => ['tap' => __('lokasi.tap'), 'set' => __('lokasi.set'), 'near' => __('lokasi.near'), 'view' => __('lokasi.view'), 'moved' => __('lokasi.moved'), 'pin' => __('lokasi.pin'), 'busy' => __('lokasi.error.busy'), 'map' => __('lokasi.error.map')]]))">
     <input type="hidden" name="pin" value="{{ $event->pin }}" x-ref="pin">
     <label class="d-f" for="cari-lokasi">{{ __('lokasi.label') }}</label>
     <p class="d-hint" id="nota-lokasi">{{ __('lokasi.hint') }}</p>

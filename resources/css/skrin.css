@@ -20,6 +20,7 @@
 .sk-side h1[data-huruf='skrip'] { font-family: 'Great Vibes', 'Noto Serif SC', 'Songti SC', cursive; font-size: calc(4.7 * var(--sk-u)); font-weight: 400; }
 .sk-side h1[data-huruf='anggun'] { font-family: Marcellus, 'Noto Serif SC', 'Songti SC', serif; font-weight: 400; }
 .sk-side h1[data-huruf='moden'] { font-family: inherit; letter-spacing: -.03em; }
+.sk-side h1[data-huruf='sendiri'] { font-family: var(--h-nama); font-weight: var(--h-tebal); }
 .sk-side h1.sk-long { font-size: calc(3.1 * var(--sk-u)); }
 .sk-wish, .sk-qr { border-radius: .7vw; background: var(--k-paper); color: var(--k-ink); box-shadow: var(--sk-shade); }
 .sk-wish { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: center; margin: 0; overflow: hidden; padding: calc(2 * var(--sk-u)) calc(2.2 * var(--sk-u)); }

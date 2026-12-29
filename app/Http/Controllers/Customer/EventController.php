@@ -8,7 +8,6 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Rsvp;
 use App\Models\Song;
-use App\Support\CardCatalog;
 use App\Support\Guests;
 use App\Support\Invitation;
 use App\Support\Sales;
@@ -16,13 +15,14 @@ use App\Support\SalesError;
 use App\Support\Seating;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    public function index(Request $request, CardCatalog $catalog, Invitation $invitation): View
+    public function index(Request $request, Invitation $invitation): View
     {
         $customer = $request->user('customer');
         $events = $customer->events()->with(['coveredBy.customer', 'orders' => fn ($orders) => $orders->with('customer')->latest('id')])->latest('id')->get();
@@ -31,7 +31,7 @@ class EventController extends Controller
             'customer' => $customer,
             'draft' => Draft::read($request),
             'helping' => $customer->helping()->with('event.customer')->latest('joined_at')->get(),
-            'cards' => $catalog->everything(),
+            'cards' => $events->mapWithKeys(fn (Event $event) => [$event->id => $invitation->design($event)]),
             'events' => $events,
             'contents' => $events->mapWithKeys(fn (Event $event) => [$event->id => $invitation->content($event)]),
         ]);
@@ -140,14 +140,17 @@ class EventController extends Controller
         $at = $event->localStart()?->locale(app()->getLocale());
         $kad = lroute('urus.kad', ['event' => $event]);
 
+        // Tuan rumah boleh dinamakan dalam ayat ringkas atau ayat undangan penuh.
+        $hosts = $event->hosts || array_filter(Arr::only($event->look ?? [], ['hosts1', 'hosts2', 'full1', 'full2']));
+
         $steps = array_filter([
             ['key' => 'card', 'done' => (bool) $event->card, 'about' => __($event->plan ? 'urus.step.card.about' : 'urus.step.card.fixed'), 'url' => "$kad#design"],
-            ['key' => 'details', 'done' => $at && $event->venue && $event->hosts, 'about' => match (true) {
+            ['key' => 'details', 'done' => $at && $event->venue && $hosts, 'about' => match (true) {
                 ! $at => __('urus.step.details.date'),
                 ! $event->venue => __('urus.step.details.venue'),
-                ! $event->hosts => __('urus.step.details.hosts'),
+                ! $hosts => __('urus.step.details.hosts'),
                 default => $at->isoFormat('LL'),
-            }, 'url' => $at && $event->venue ? "$kad#names" : "$kad#when"],
+            }, 'url' => $at && ! $event->venue ? "$kad#place" : ($at ? "$kad#invite" : "$kad#names")],
             $event->song || Song::query()->available()->exists() ? ['key' => 'song', 'done' => (bool) $event->song_id, 'about' => $event->song?->title ?? __('urus.step.song.about'), 'url' => "$kad#song"] : null,
             ['key' => 'send', 'done' => $totals['families'] > 0 && ! $totals['unsent'], 'about' => match (true) {
                 ! $totals['families'] => __('urus.step.send.none'),

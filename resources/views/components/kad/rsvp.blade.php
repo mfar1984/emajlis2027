@@ -1,4 +1,4 @@
-@props(['event', 'rsvp', 'problems', 'input', 'answered', 'preview', 'tables', 'over'])
+@props(['event', 'rsvp', 'problems', 'input', 'answered', 'preview', 'tables', 'over', 'by' => null])
 @php
     $max = $rsvp?->max ?? $event->open_max;
     $replied = $rsvp && $rsvp->reply !== 'wait';
@@ -8,7 +8,7 @@
     $people = $wrong ? $input['people'] : array_map(fn ($person) => [...$person, 'coming' => $replied ? $person['coming'] : true], $rsvp?->everyone() ?? []);
     $people = $people ?: [['name' => '', 'coming' => true]];
 @endphp
-<section data-part="rsvp" id="rsvp" x-data="keluarga(@js($people), {{ $max }}, '{{ $reply }}', {{ $replied && ! $wrong ? 'true' : 'false' }})">
+<section {{ $attributes }} data-part="rsvp" id="rsvp" x-data="keluarga(@js($people), {{ $max }}, '{{ $reply }}', {{ $replied && ! $wrong ? 'true' : 'false' }})">
     <h2>RSVP</h2>
     @if ($over)
         <p>{{ __('jemput.closed') }}</p>
@@ -23,8 +23,8 @@
             </div>
         @endif
         <form method="post" action="{{ $rsvp ? $rsvp->url() : $event->url() }}#rsvp" x-show="! done" @if ($replied && ! $wrong) x-cloak @endif @if ($preview) x-on:submit.prevent="" @endif>
-            <p>{{ __('kad.ask') }}</p>
-            <input type="hidden" name="kunci" value="{{ $input['kunci'] ?? Str::random(20) }}">
+            <p>{{ $by ? __('jemput.reply.by', ['date' => $by]) : __('kad.ask') }}</p>
+            <input type="hidden" name="kunci" value="{{ $input['kunci'] ?? ($preview ? '' : Str::random(20)) }}">
             <input type="text" name="laman" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[999rem]">
             <div class="kad-row">
                 @foreach (['yes', 'no'] as $answer)<label class="kad-choice kad-pilih"><input type="radio" name="reply" value="{{ $answer }}" x-model="reply" @checked($reply === $answer) required>{{ __("kad.$answer") }}</label>@endforeach

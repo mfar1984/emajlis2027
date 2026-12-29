@@ -1,6 +1,6 @@
 @inject('catalog', 'App\Support\CardCatalog')
 <x-customer.dash :title="__('majlis.title')" at="majlis">
-    <x-slot:head><style>{!! $catalog->css($events->map(fn ($event) => $cards->get($event->card))->filter()->unique('slug')) !!}</style></x-slot:head>
+    <x-slot:head><style>{!! $catalog->css($cards->filter()->unique('slug')) !!}</style></x-slot:head>
     <div class="d-in">
         <div class="d-hd">
             <div><h1 class="d-h1">{{ __('majlis.title') }}</h1><p>{{ $customer->name }}</p></div>
@@ -14,11 +14,11 @@
             @forelse ($events as $event)
                 @php
                     $order = $event->orders->firstWhere('status', 'pending') ?? $event->orders->first() ?? $event->coveredBy;
-                    $card = $cards->get($event->card);
+                    $card = $cards[$event->id];
                     $at = $event->localStart()?->locale(app()->getLocale());
                     $state = $event->active ? 'active' : ($order?->status ?? 'pending');
                 @endphp
-                <article class="event-card" @if ($card) data-design="{{ $card['slug'] }}" @endif>
+                <article class="event-card" @if ($card) data-design="{{ $card['slug'] }}" @if ($event->card_version) style="{{ $catalog->vars($card) }}" @endif @endif>
                     @if ($card)<x-marketing.kad-thumb :card="$card" :samples="collect([$contents[$event->id]])" />@endif
                     <div>
                         <span class="event-state" data-state="{{ $state }}">{{ __("majlis.state.$state") }}</span>

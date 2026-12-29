@@ -11,8 +11,13 @@
         'gift' => $event->gift_on ? 'M3 8h14v9H3zM2 5h16v3H2zM10 5v12M10 5C8 1 4 3 6 5M10 5c2-4 6-2 4 0' : null,
     ]);
     // Selepas menjawab atau membetulkan borang, kad terus terbuka di bahagian RSVP. Pratonton juga tidak perlu dibuka semula.
-    $straight = $preview || $answered || $problems->isNotEmpty();
+    $straight = $preview && ! $closed || $answered || $problems->isNotEmpty();
     $samples = collect([$content]);
+    $look = $drawn['look'];
+    // Tanpa penutup, kad terbuka sendiri dan lagunya menunggu sentuhan pertama, kerana pelayar menghalang bunyi sebelum itu.
+    $bare = $drawn['opening'] === 'terus';
+    $pair = fn (string $names) => preg_split('/\s+&\s+/', $names);
+    $hijri = $look['hijri'] ? App\Support\CardLook::hijri($event->localStart(), $look['hijri_shift']) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale['html'] }}">
@@ -29,25 +34,38 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="theme-color" content="{{ $design['colours']['door'] }}">
+    <meta name="theme-color" content="{{ $drawn['colours']['door'] }}">
     <link rel="icon" href="{{ site_image('icon') }}">
     <style>{!! $catalog->css([$design]) !!}</style>
     <script>document.documentElement.classList.add('js')</script>
     <noscript><style>.kad-door, .kad-seal { display: none !important; } .gerak-lapisan img, .kad-words *, .kad-cover * { opacity: 1 !important; transform: none !important; mask: none !important; }</style></noscript>
-    @vite(['resources/css/app.css', 'resources/js/app.js', ...(app()->getLocale() === 'zh' ? ['resources/css/zh.css'] : [])])
+    @vite(['resources/css/app.css', 'resources/js/app.js', ...($preview || $look['font'] || $look['text'] ? ['resources/css/huruf.css'] : []), ...(app()->getLocale() === 'zh' ? ['resources/css/zh.css'] : [])])
 </head>
-<body class="jemput-laman font-sans antialiased" data-design="{{ $design['slug'] }}">
+<body class="jemput-laman font-sans antialiased" data-design="{{ $design['slug'] }}" @if ($drawn['touched']) style="{{ $drawn['style'] }}" @endif>
+@if ($preview)<script type="application/json" id="isi-kad">@json($content)</script>@endif
 <div class="kad-motif" aria-hidden="true"></div>
-<main class="jemput" x-data="jemputan(@js($content), @js($straight))" data-bukaan="{{ $design['opening'] }}" @if ($design['art']) data-lukisan @endif>
+<main class="jemput" x-data="jemputan(@js($content), @js($straight), @js($bare))" x-on:studio.window="studio($event.detail)" data-bukaan="{{ $drawn['opening'] }}" @if ($look['rule']) data-pisah="{{ $look['rule'] }}" @endif @if ($drawn['back']) data-latar="{{ $drawn['back'] }}" @endif @if ($look['whole']) data-semua @endif @if ($design['art']) data-lukisan @endif>
     <div class="kad-screen" data-open="{{ $straight ? 'true' : 'false' }}" x-bind:data-open="open ? 'true' : 'false'">
+        @if ($look['whole'])<div class="kad-semua" data-p="latar"><x-kad.latar :$design :$drawn /></div>@endif
         <div class="kad-paper" x-ref="paper" tabindex="-1" x-bind:inert="! open">
-            <x-marketing.kad-cover :samples="$samples" :card="$design" live moving />
-            <section>
+            <x-marketing.kad-cover :samples="$samples" :card="$design" :$drawn live moving data-p="muka" />
+            <div data-p="isi">
+            <section data-edit="invite" @class(['kad-undang' => $look['formal']])>
                 @if ($rsvp)<p class="kad-untuk">{{ __('jemput.for') }}<b>{{ $rsvp->name }}</b></p>@endif
-                <p>{{ $content['host'] }}</p>
-                @if ($content['by'])<b class="kad-name">{{ $content['by'] }}</b>@endif
-                <p>{{ $content['invite'] }}</p>
-                <b class="kad-name kad-big">{{ $event->name }}</b>
+                @if ($look['formal'])
+                    @if ($look['greeting'])<p>{{ $look['greeting'] }}</p>@endif
+                    @foreach (array_filter([$look['hosts1'], $look['hosts2']]) as $hosts)
+                        @unless ($loop->first)<p>{{ __('jemput.together') }}</p>@endunless
+                        <b class="kad-name">@foreach ($pair($hosts) as $name)@unless ($loop->first)<br>&amp;<br>@endunless{{ $name }}@endforeach</b>
+                    @endforeach
+                    <p class="whitespace-pre-line">{{ $look['invite'] ?? $content['invite'] }}</p>
+                    <b class="kad-name kad-big">@foreach (array_filter([$look['full1'], $look['full2']]) ?: $pair($event->name) as $name)@unless ($loop->first)<br>&amp;<br>@endunless{{ $name }}@endforeach</b>
+                @else
+                    <p>{{ $content['host'] }}</p>
+                    @if ($content['by'])<b class="kad-name">{{ $content['by'] }}</b>@endif
+                    <p>{{ $content['invite'] }}</p>
+                    <b class="kad-name kad-big">{{ $event->name }}</b>
+                @endif
             </section>
             @if ($event->cameraOpen() || $event->guestsMayView())
                 <section class="kad-kamera">
@@ -56,9 +74,10 @@
                     @if ($event->guestsMayView())<a class="kad-choice kad-lebar" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
                 </section>
             @endif
-            <section data-part="date">
+            <section data-part="date" data-edit="names">
                 <h2>{{ __('jemput.when') }}</h2>
                 <b>{{ $content['day'] }}</b>
+                @if ($hijri)<p>{{ $hijri }}</p>@endif
                 @if ($content['time'])<p>{{ $content['time'] }}</p>@endif
                 @if ($event->count_on && $content['at'] && ! $over)
                     <div class="kad-count mt-4" x-show="! begun" role="timer" aria-label="{{ __('kad.count') }}">
@@ -67,7 +86,7 @@
                 @endif
             </section>
             @if (isset($parts['map']))
-                <section data-part="map">
+                <section data-part="map" data-edit="place">
                     <h2>{{ __('kad.map') }}</h2>
                     @if ($event->venue)<b>{{ $event->venue }}</b>@endif
                     @if ($event->address)<p class="whitespace-pre-line">{{ $event->address }}</p>@endif
@@ -75,14 +94,29 @@
                 </section>
             @endif
             @if ($content['programme'])
-                <section>
+                <section data-edit="programme">
                     <h2>{{ __('kad.programme') }}</h2>
                     <ol class="kad-list kad-atur">@foreach ($content['programme'] as $row)<li><b>{{ $row['time'] }}</b><span>{{ $row['what'] }}</span></li>@endforeach</ol>
                 </section>
             @endif
-            @if ($event->rsvp_on)<x-kad.rsvp :$event :$rsvp :$problems :$input :$answered :$preview :$tables :$over />@endif
+            @if ($drawn['gallery'])
+                <section data-edit="gallery">
+                    <h2>{{ __('jemput.gallery') }}</h2>
+                    @if ($look['gallery_grid'] || count($drawn['gallery']) === 1)
+                        <div class="kad-petak">@foreach ($drawn['gallery'] as $photo)<img src="{{ $photo['url'] }}" alt="{{ __('jemput.gallery.photo', ['n' => $loop->iteration]) }}" loading="lazy">@endforeach</div>
+                    @else
+                        <div class="kad-selak" x-data="{ at: 0, turn(by) { this.$refs.row.scrollBy({ left: by * this.$refs.row.clientWidth, behavior: 'smooth' }); } }">
+                            <div x-ref="row" tabindex="0" role="group" aria-label="{{ __('jemput.gallery') }}" x-on:scroll.passive="at = Math.round($el.scrollLeft / $el.clientWidth)">@foreach ($drawn['gallery'] as $photo)<img src="{{ $photo['url'] }}" alt="{{ __('jemput.gallery.photo', ['n' => $loop->iteration]) }}" @unless ($loop->first) loading="lazy" @endunless>@endforeach</div>
+                            <button type="button" x-show="at > 0" x-cloak x-on:click="turn(-1)" aria-label="{{ __('jemput.gallery.back') }}"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
+                            <button type="button" x-show="at < {{ count($drawn['gallery']) - 1 }}" x-on:click="turn(1)" aria-label="{{ __('jemput.gallery.next') }}"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
+                            <p aria-hidden="true">@foreach ($drawn['gallery'] as $photo)<i x-bind:data-on="at === {{ $loop->index }}"></i>@endforeach</p>
+                        </div>
+                    @endif
+                </section>
+            @endif
+            @if ($event->rsvp_on)<x-kad.rsvp data-edit="show" :by="$look['reply_by'] ? Carbon\CarbonImmutable::parse($look['reply_by'])->locale(app()->getLocale())->isoFormat('LL') : null" :$event :$rsvp :$problems :$input :$answered :$preview :$tables :$over />@endif
             @if ($event->wishes_on)
-                <section data-part="wishes">
+                <section data-part="wishes" data-edit="wishes">
                     <h2>{{ __('kad.wishes') }}</h2>
                     @if ($wishes->isEmpty())<p>{{ __('jemput.wishes.none') }}</p>@else
                         <ul class="kad-wishes">@foreach ($wishes as $wish)<li><b>{{ $wish->name }}</b><span>{{ $wish->wish }}</span></li>@endforeach</ul>
@@ -90,8 +124,14 @@
                     @if ($event->rsvp_on && ! $over)<button type="button" class="kad-choice kad-lebar" x-on:click="jump('rsvp')">{{ __('kad.write') }}</button>@endif
                 </section>
             @endif
+            @if ($coming)
+                <section data-edit="wishes">
+                    <h2>{{ __('jemput.counts') }}</h2>
+                    <div class="kad-row kad-hadir"><span><b>{{ $coming['yes'] }}</b>{{ __('kad.yes') }}</span><span><b>{{ $coming['no'] }}</b>{{ __('kad.no') }}</span></div>
+                </section>
+            @endif
             @if ($event->gift_on && ($qr || $event->gift_account))
-                <section data-part="gift">
+                <section data-part="gift" data-edit="show">
                     <h2>{{ __('kad.gift') }}</h2>
                     @if ($qr)<img class="kad-duit" src="{{ $qr }}" alt="{{ __('jemput.qr') }}" loading="lazy">@endif
                     @if ($event->gift_bank)<p>{{ $event->gift_bank }}</p>@endif
@@ -105,13 +145,19 @@
                 </section>
             @endif
             <p class="kad-kaki"><a href="{{ lroute('home') }}" @if ($preview) target="_top" @endif>{{ __('jemput.made', ['site' => config('site.name')]) }}</a></p>
+            </div>
         </div>
-        <nav class="kad-dock" style="--bilangan:{{ count($parts) }}" aria-label="{{ __('kad.sections') }}" x-bind:inert="! open">
+        <nav class="kad-dock" data-p="dock" data-edit="show" style="--bilangan:{{ count($parts) }}" aria-label="{{ __('kad.sections') }}" x-bind:inert="! open">
             @foreach ($parts as $part => $path)<button type="button" x-on:click="jump('{{ $part }}')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>{{ __("jemput.dock.$part") }}</button>@endforeach
         </nav>
-        <div class="kad-door" aria-hidden="true"><i></i></div>
-        <div class="kad-door kad-door-right" aria-hidden="true"><i></i></div>
-        <button type="button" class="kad-seal" x-on:click="unseal" x-bind:tabindex="open ? -1 : 0"><b aria-hidden="true">{{ $content['initials'] }}</b><span>{{ __('kad.open') }}</span></button>
+        @unless ($bare)
+            <div class="kad-door" data-p="pintu" aria-hidden="true" @if ($drawn['motif']) style="--k-motif:{{ $drawn['motif'] }}" @endif><i></i></div>
+            <div class="kad-door kad-door-right" data-p="pintu-kanan" aria-hidden="true" @if ($drawn['motif']) style="--k-motif:{{ $drawn['motif'] }}" @endif><i></i></div>
+            <button type="button" class="kad-seal" data-p="segel" data-edit="seal" x-on:click="unseal" x-bind:tabindex="open ? -1 : 0" @unless ($look['pulse']) data-tenang @endunless @if ($look['label'] === '') aria-label="{{ __('kad.open') }}" @endif>
+                <x-kad.segel :seal="$drawn['seal']" :mark="$drawn['mark']" :initials="$content['initials']" :photo="$drawn['seal_photo']" />
+                @if ($look['label'] !== '' || $drawn['seal'] === 'tulisan')<span>{{ $look['label'] ?: __('kad.open') }}</span>@endif
+            </button>
+        @endunless
         @if ($event->song && ! $preview)
             <audio x-ref="song" src="{{ route('kad.lagu', $event->slug) }}?v={{ $event->song_id }}" loop preload="none"></audio>
             <button type="button" class="kad-lagu" x-show="open" x-cloak x-on:click="toggle" x-bind:aria-pressed="playing ? 'true' : 'false'" aria-label="{{ __('jemput.song') }}">
