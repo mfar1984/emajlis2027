@@ -78,7 +78,7 @@ export default function Logs({ tab, kind, kinds, search, look, blocked, mine, st
                     </a>
                 )
             }
-            tabs={<Tabs current={tab} items={(['activity', 'security'] as const).map((key, index) => ({ key, label: lines('modules.logs.tabs')[index], href: urlOf({ tab: key, kind: null }) }))} />}
+            tabs={<Tabs current={tab} items={(['activity', 'security', 'emails'] as const).map((key, index) => ({ key, label: lines('modules.logs.tabs')[index], href: key === 'emails' ? '/logs?tab=emails' : urlOf({ tab: key, kind: null }) }))} />}
         >
             {tab === 'security' && !kind && look > 0 && (
                 <div className="alert">

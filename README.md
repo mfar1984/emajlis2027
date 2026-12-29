@@ -156,7 +156,9 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - E-mel hanya keluar melalui SMTP yang diisi dalam Integrations, tab SMTP. Selagi ia kosong, tiada e-mel dihantar.
 - Butang Send a test email di tab itu menghantar e-mel sebenar ke alamat yang ditaip, dan menunjukkan sebabnya jika gagal. Penerimanya direkodkan dalam Logs. Test now hanya log masuk ke pelayan e-mel tanpa menghantar apa-apa.
 - Pelanggan menerima pautan pengesahan semasa mendaftar dan selepas menukar e-mel. Pautan itu sah selama 3 hari.
-- Staf boleh mengesahkan e-mel secara manual dengan butang Confirm email di halaman pelanggan. Tindakan itu direkodkan dalam Logs.
+- Staf boleh menghantar pautan itu dengan butang Send confirmation email di halaman pelanggan. Butang Mark as confirmed di sebelahnya menanda e-mel sebagai sah tanpa menghantar apa-apa. Kedua-duanya direkodkan dalam Logs.
+- Semua e-mel dihantar terus semasa atau sejurus selepas permintaan melalui `app/Support/Post.php`, tanpa queue. Hanya amaran pemadaman album dan semakan sambungan harian yang memerlukan cron.
+- Setiap e-mel direkodkan dalam Logs, tab Emails, dan 10 yang terakhir pada halaman pelanggan (`mail_records`). Isi dan pautannya tidak disimpan, dan rekod dibuang selepas 90 hari. Sent bermaksud pelayan e-mel menerimanya, bukan bahawa ia sampai ke peti masuk.
 - Pengesahan ini hanya peringatan. Pelanggan yang belum mengesahkan e-mel masih boleh membayar dan mengurus majlis, dan peringatan tidak muncul selagi SMTP belum disambungkan.
 
 ## Penghujung album

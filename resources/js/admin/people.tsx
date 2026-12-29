@@ -120,7 +120,7 @@ export function LinkSheet({ link, onClose }: { link: PrivateLink; onClose: () =>
 
     return (
         <Sheet title={t('staff.link_title', { name: link.name })} onClose={onClose}>
-            <p>{t(link.sent ? 'staff.link_sent' : 'staff.link_send')}</p>
+            <p>{t(link.sent ? 'staff.link_sent' : link.mail ? 'staff.link_failed' : 'staff.link_send')}</p>
             <p className="private">{link.url}</p>
             <div className="row">
                 {'clipboard' in navigator && (
