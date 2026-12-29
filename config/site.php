@@ -92,6 +92,9 @@ return [
     'plans' => [
         'basic' => ['price' => 99, 'was' => null, 'days' => 90, 'events' => 1, 'route' => 'tempah', 'features' => 5],
         'double' => ['price' => 149, 'was' => null, 'days' => 120, 'events' => 2, 'route' => 'tempah', 'features' => 5],
+        // Kamera sahaja, untuk acara tanpa kad. Selagi belum disimpan dalam panel admin, harga dan tempohnya mengikut pakej Asas.
+        // 'names' menggantikan nama asal dalam lang/*.json, dan 'on' menutup jualannya di seluruh laman.
+        'camera' => ['price' => 99, 'was' => null, 'days' => 90, 'events' => 1, 'route' => 'tempah.kamera', 'features' => 5, 'on' => true, 'names' => ['ms' => null, 'en' => null, 'zh' => null]],
         'corporate' => ['price' => 499, 'was' => null, 'days' => 180, 'events' => 5, 'route' => 'korporat', 'features' => 3],
     ],
     // Tempahan yang tidak dibayar dibatalkan secara automatik selepas tempoh ini.

@@ -8,9 +8,9 @@ import type { Paged } from '../ui';
 
 const TABS = ['all', 'pending', 'paid', 'cancelled'] as const;
 
-type Props = { tab: (typeof TABS)[number]; query: string; counts: Record<(typeof TABS)[number], number>; orders: Paged<OrderRow> };
+type Props = { tab: (typeof TABS)[number]; query: string; counts: Record<(typeof TABS)[number], number>; orders: Paged<OrderRow>; camera: boolean };
 
-export default function Orders({ tab, query, counts, orders }: Props) {
+export default function Orders({ tab, query, counts, orders, camera }: Props) {
     const { t } = useText();
     const me = useMe();
     const params = (key: string) => new URLSearchParams({ tab: key, ...(query ? { q: query } : {}) });
@@ -26,6 +26,12 @@ export default function Orders({ tab, query, counts, orders }: Props) {
                             <Icon name="down" />
                             {t('common.export')}
                         </a>
+                    )}
+                    {me.may('orders.add') && camera && (
+                        <Link className="button" href="/orders/create?plan=camera">
+                            <Icon name="cam" />
+                            {t('orders.add_camera')}
+                        </Link>
                     )}
                     {me.may('orders.add') && (
                         <Link className="button primary" href="/orders/create">

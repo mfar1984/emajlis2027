@@ -57,12 +57,17 @@
                                 @foreach (array_keys($of['items']) as $occasion)<a href="{{ $shop }}?event={{ $occasion }}">{{ __("occasions.$occasion") }}</a>@endforeach
                             </div>
                         @endforeach
+                        @if (config('site.plans.camera.on'))<div>
+                            <div class="arch"><img src="{{ asset('images/kecil-dewan-malam.webp') }}" alt="" loading="lazy"></div>
+                            <h2>{{ plan_name('camera') }}</h2>
+                            @foreach (array_keys(config('site.camera_occasions')) as $occasion)<a href="{{ lroute('tempah.kamera') }}?type={{ $occasion }}">{{ __("occasions.$occasion") }}</a>@endforeach
+                        </div>@endif
                     </div>
-                    <p>{{ __('gambar.menu') }} <a href="{{ lroute('tempah.kamera') }}">{{ __('gambar.only') }}{!! $go !!}</a></p>
                 </div>
             </div>
 
             <a href="{{ $home }}#pricing" x-bind:data-on="here === 'pricing' ? 'true' : 'false'">{{ __('nav.pricing') }}</a>
+            @if (config('site.plans.camera.on'))<a href="{{ lroute('tempah.kamera') }}" class="max-xl:hidden">{{ plan_name('camera') }}</a>@endif
         </nav>
         <div class="col-start-3 flex items-center gap-1 justify-self-end lg:gap-2">
             <x-marketing.languages />
@@ -110,10 +115,15 @@
                             @foreach (array_keys($of['items']) as $occasion)<a href="{{ $shop }}?event={{ $occasion }}">{{ __("occasions.$occasion") }}</a>@endforeach
                         </div>
                     @endforeach
+                    @if (config('site.plans.camera.on'))<div>
+                        <div class="arch"><img src="{{ asset('images/kecil-dewan-malam.webp') }}" alt="" loading="lazy"></div>
+                        <h2>{{ plan_name('camera') }}</h2>
+                        @foreach (array_keys(config('site.camera_occasions')) as $occasion)<a href="{{ lroute('tempah.kamera') }}?type={{ $occasion }}">{{ __("occasions.$occasion") }}</a>@endforeach
+                    </div>@endif
                 </div>
             </div>
             <a href="{{ $home }}#pricing">{{ __('nav.pricing') }}</a>
-            <a href="{{ lroute('tempah.kamera') }}">{{ __('gambar.only') }}</a>
+            @if (config('site.plans.camera.on'))<a href="{{ lroute('tempah.kamera') }}">{{ plan_name('camera') }}</a>@endif
             <a href="{{ $home }}#how">{{ __('nav.how') }}</a>
             <a href="{{ lroute($door[0]) }}" class="nav-login">{{ __($door[1]) }}</a>
             <a href="{{ lroute('tempah') }}" class="btn btn-primary">{{ __('nav.create') }}</a>

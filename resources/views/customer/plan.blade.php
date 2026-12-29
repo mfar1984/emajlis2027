@@ -15,7 +15,7 @@
                     @if ($covered)<label class="option"><input type="radio" name="plan" value="baki" x-model="plan"><span><b>{{ __('tempah.cover') }}</b><span class="text-muted">{{ __('tempah.cover.about') }}</span></span><span>RM0</span></label>@endif
                     <label class="option"><input type="radio" name="plan" value="" x-model="plan" checked><span><b>{{ __('order.card.only') }}</b><span class="text-muted">{{ __('order.card.only.body') }}</span></span><span>RM{{ $card['price'] }}</span></label>
                     @foreach ($plans as $plan => $price)
-                        <label class="option"><input type="radio" name="plan" value="{{ $plan }}" x-model="plan"><span><b>{{ __('camera.name') }}, {{ __("pricing.$plan.name") }}</b><span class="text-muted">{{ __("pricing.$plan.1") }}. {{ __("pricing.$plan.4", plan_terms($plan)) }}.</span><br><span class="gift">{{ __('offer.free', ['price' => $card['price']]) }}</span></span><span>RM{{ $price }}</span></label>
+                        <label class="option"><input type="radio" name="plan" value="{{ $plan }}" x-model="plan"><span><b>{{ __('camera.name') }}, {{ plan_name($plan) }}</b><span class="text-muted">{{ __("pricing.$plan.1") }}. {{ __("pricing.$plan.4", plan_terms($plan)) }}.</span><br><span class="gift">{{ __('offer.free', ['price' => $card['price']]) }}</span></span><span>RM{{ $price }}</span></label>
                     @endforeach
                     <p class="mt-1 text-muted">{{ __('order.corporate', ['price' => config('site.plans.corporate.price')]) }} <a href="{{ lroute('korporat') }}" class="link-terra">{{ __('pricing.corporate.cta') }}</a></p>
                 </div>

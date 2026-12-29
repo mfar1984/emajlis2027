@@ -29,6 +29,18 @@ if (! function_exists('plan_terms')) {
     }
 }
 
+if (! function_exists('plan_name')) {
+    /**
+     * Nama pakej kamera. Nama yang ditulis dalam panel admin mengatasi nama asal.
+     */
+    function plan_name(string $plan, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+
+        return config("site.plans.$plan.names.$locale") ?: __("pricing.$plan.name", locale: $locale);
+    }
+}
+
 if (! function_exists('lroute')) {
     /**
      * URL laluan awam dalam bahasa semasa, atau dalam bahasa yang diberi. Bahasa asal tiada awalan pada alamatnya.

@@ -31,7 +31,7 @@ class PackageController extends Controller
             'tab' => in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : 'packages',
             'plans' => collect(config('site.plans'))->map(fn (array $plan, string $key) => [
                 'key' => $key,
-                'name' => __("pricing.$key.name"),
+                'name' => plan_name($key),
                 'about' => __("pricing.$key.for"),
                 'features' => array_map(fn (int $n) => __("pricing.$key.$n", plan_terms($key)), range(1, $plan['features'])),
                 'price' => $plan['price'],
@@ -39,6 +39,9 @@ class PackageController extends Controller
                 'days' => $plan['days'],
                 'events' => $plan['events'],
                 'recommended' => config('site.recommended_plan') === $key,
+                'on' => $plan['on'] ?? true,
+                'names' => $plan['names'] ?? null,
+                'defaults' => isset($plan['names']) ? collect($plan['names'])->map(fn (?string $name, string $locale) => __("pricing.$key.name", locale: $locale)) : null,
             ])->values(),
             'addons' => collect(config('site.addons'))->map(fn (array $addon, string $key) => ['key' => $key, ...$addon])->values(),
             'tones' => array_map(fn (string $tone) => ['key' => $tone, 'name' => __("tone.$tone"), 'on' => in_array($tone, config('site.tones'), true)], self::TONES),
@@ -56,16 +59,18 @@ class PackageController extends Controller
             'days' => ['required', 'integer:strict', 'between:1,3650'],
             'recommended' => ['required', 'boolean:strict'],
             ...($plan === 'corporate' ? ['events' => ['required', 'integer:strict', 'between:1,100']] : []),
+            ...($plan === 'camera' ? ['on' => ['required', 'boolean:strict'], 'name_ms' => ['present', 'nullable', 'string', 'max:40'], 'name_en' => ['present', 'nullable', 'string', 'max:40'], 'name_zh' => ['present', 'nullable', 'string', 'max:40']] : []),
         ]);
 
         $basic = $plan === 'basic' ? $data['price'] : config('site.plans.basic.price');
         $double = $plan === 'double' ? $data['price'] : config('site.plans.double.price');
 
-        if ($plan !== 'corporate' && $double <= $basic) {
+        if (in_array($plan, ['basic', 'double'], true) && $double <= $basic) {
             throw ValidationException::withMessages(['price' => __('admin.packages.double_more')]);
         }
 
-        $recommended = $data['recommended'];
+        // Kamera sahaja boleh ditutup, jadi ia tidak boleh menjadi pakej yang disyorkan.
+        $recommended = $data['recommended'] && $plan !== 'camera';
         unset($data['recommended']);
         $values = collect($data)->mapWithKeys(fn (mixed $value, string $field) => ["{$plan}_$field" => $value])->all();
 
@@ -74,7 +79,7 @@ class PackageController extends Controller
             $values['recommended'] = $plan;
         }
 
-        return $this->save('packages', $values, 'package_updated', __("pricing.$plan.name", locale: 'ms'), "{$plan}_");
+        return $this->save('packages', $values, 'package_updated', plan_name($plan, 'ms'), "{$plan}_");
     }
 
     public function addon(Request $request, string $addon): RedirectResponse

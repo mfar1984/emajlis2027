@@ -35,6 +35,8 @@ class Settings
             'basic_price' => 'site.plans.basic.price', 'basic_was' => 'site.plans.basic.was', 'basic_days' => 'site.plans.basic.days',
             'double_price' => 'site.plans.double.price', 'double_was' => 'site.plans.double.was', 'double_days' => 'site.plans.double.days',
             'corporate_price' => 'site.plans.corporate.price', 'corporate_was' => 'site.plans.corporate.was', 'corporate_days' => 'site.plans.corporate.days', 'corporate_events' => 'site.plans.corporate.events',
+            'camera_price' => 'site.plans.camera.price', 'camera_was' => 'site.plans.camera.was', 'camera_days' => 'site.plans.camera.days', 'camera_on' => 'site.plans.camera.on',
+            'camera_name_ms' => 'site.plans.camera.names.ms', 'camera_name_en' => 'site.plans.camera.names.en', 'camera_name_zh' => 'site.plans.camera.names.zh',
             'recommended' => 'site.recommended_plan',
         ],
         'addons' => [
@@ -77,6 +79,13 @@ class Settings
                 if (array_key_exists("$group.$field", $this->rows)) {
                     config([$path => $this->decode($group, $field)]);
                 }
+            }
+        }
+
+        // Kamera sahaja dijual pada harga pakej Asas sehingga staf menetapkan harganya sendiri.
+        foreach (['price', 'was', 'days'] as $field) {
+            if (! array_key_exists("packages.camera_$field", $this->rows)) {
+                config(["site.plans.camera.$field" => config("site.plans.basic.$field")]);
             }
         }
 

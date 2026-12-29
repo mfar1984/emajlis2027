@@ -33,6 +33,8 @@
                 <button type="button" class="switch" role="switch" aria-checked="false" x-bind:aria-checked="camera ? 'true' : 'false'" x-on:click="camera = ! camera"><i></i><span>{{ __('offer.with', ['camera' => __('camera.name'), 'price' => $basic]) }}</span></button>
             </div>
 
+            <x-marketing.camera-only class="mt-5" />
+
             <div class="shop-bar">
                 <div class="shop-themes" x-ref="themes" role="group" aria-label="{{ __('shop.theme') }}">
                     @foreach (['' => __('shop.every'), ...$catalog->themes()] as $key => $theme)
@@ -58,7 +60,6 @@
             <div class="shop-grid" x-ref="grid">
                 @foreach ($cards as $card)<x-marketing.kad-tile :card="$card" />@endforeach
             </div>
-            <x-marketing.camera-only class="mt-14" x-show="count > 0" />
             <div x-show="count === 0" x-cloak class="grid justify-items-start gap-4 py-12">
                 <h2 class="t-3">{{ __('shop.none') }}</h2>
                 <button type="button" class="btn btn-secondary" x-on:click="reset">{{ __('shop.reset') }}</button>

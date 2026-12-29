@@ -11,6 +11,7 @@ use App\Support\EventForm;
 use App\Support\HallScreen;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -56,10 +57,12 @@ class CameraOnlyTest extends TestCase
         $this->form()->assertRedirect(url('/register'));
         $this->get('/register')->assertOk()->assertSee('Countdown 2027');
         $this->post('/login', ['email' => 'nadia@example.com', 'password' => 'rahsia-besar'])->assertRedirect(url('/book/package'));
-        $this->get('/book/package')->assertOk()->assertSee(['RM99', 'RM149'])->assertDontSee('Kad digital sahaja');
+        $this->get('/book/package')->assertOk()->assertSee(['Kamera sahaja', 'RM99'])->assertDontSee(['RM149', 'Kad digital sahaja']);
         $this->post('/book/package', ['plan' => ''])->assertSessionHasErrors('plan');
 
-        $pay = $this->post('/book/package', ['plan' => 'basic'])->headers->get('Location');
+        $this->post('/book/package', ['plan' => 'basic'])->assertSessionHasErrors('plan');
+
+        $pay = $this->post('/book/package', ['plan' => 'camera'])->headers->get('Location');
         $event = Event::query()->sole();
         $order = Order::query()->sole();
         $this->assertSame([9900, 1, null, true, false, 'live'], [$order->total, $order->items()->count(), $event->card, $event->camera_only, $event->rsvp_on, $event->album_view]);
@@ -84,7 +87,7 @@ class CameraOnlyTest extends TestCase
     public function test_the_second_event_of_a_double_package_can_be_camera_only(): void
     {
         $this->actingAs($this->customer, 'customer');
-        $this->form();
+        $this->post('/cards/songket/book', ['type' => 'resepsi', 'name' => 'Aina & Zaki']);
         $this->post($this->post('/book/package', ['plan' => 'double'])->headers->get('Location'), ['jawapan' => 'bayar']);
         $this->form(['type' => 'konsert', 'name' => 'Konsert Amal', 'date' => '2027-02-06']);
         $this->get('/book/package')->assertOk()->assertSee('RM0');
@@ -167,5 +170,70 @@ class CameraOnlyTest extends TestCase
         foreach (['/', '/cards', '/en', '/zh/cards'] as $page) {
             $this->get("http://localhost$page")->assertOk()->assertSee('/book/camera', false);
         }
+    }
+
+    public function test_it_is_a_package_of_its_own_in_the_prices_and_every_menu(): void
+    {
+        $home = $this->get('/')->assertOk()->assertSee(['Pilih Kamera sahaja', 'Countdown tahun baru'])->getContent();
+        $this->assertGreaterThanOrEqual(11, substr_count($home, '/book/camera'));
+        $this->get('/book?package=camera')->assertRedirect(url('/book/camera'));
+        $this->get('/book/camera?type=konsert')->assertOk()->assertSee('value="konsert" selected', false);
+        $this->get('/cards')->assertOk()->assertSee('Kamera sahaja, RM99');
+        $this->actingAs($this->customer, 'customer')->get('/events')->assertSee('Kamera sahaja, RM99');
+    }
+
+    public function test_staff_change_the_package_and_can_take_it_off_sale(): void
+    {
+        $staff = Staff::factory()->administrator()->create();
+        $save = fn (array $changes) => $this->actingAs($staff, 'staff')->put('http://portal.localhost/packages/camera', ['price' => 59, 'was' => null, 'days' => 30, 'recommended' => false, 'on' => true, 'name_ms' => null, 'name_en' => null, 'name_zh' => null, ...$changes]);
+
+        try {
+            // Sebelum harganya ditetapkan sendiri, ia mengikut pakej Asas.
+            $this->actingAs($staff, 'staff')->put('http://portal.localhost/packages/basic', ['price' => 79, 'was' => null, 'days' => 90, 'recommended' => true])->assertSessionHasNoErrors();
+            $this->assertSame(79, config('site.plans.camera.price'));
+
+            $save(['price' => 0])->assertSessionHasErrors('price');
+            $save(['name_ms' => 'Kamera Acara'])->assertSessionHasNoErrors();
+            $this->get('/')->assertSee(['Kamera Acara', 'RM59', 'Galeri aktif 30 hari']);
+            $this->get('/en')->assertSee('Camera only');
+            $this->get('http://portal.localhost/packages')->assertOk();
+
+            $this->actingAs($this->customer, 'customer');
+            $this->form();
+            $save(['on' => false])->assertSessionHasNoErrors();
+            $this->get('/')->assertOk()->assertDontSee('/book/camera');
+            $this->get('/book/camera')->assertRedirect(url('/').'#pricing');
+            $this->form()->assertRedirect(url('/').'#pricing');
+            $this->get('/events')->assertOk()->assertDontSee('/book/camera');
+            $this->post('/book/package', ['plan' => 'camera']);
+            $this->assertSame(0, Order::query()->count());
+        } finally {
+            File::delete(config('admin.settings_file'));
+        }
+    }
+
+    public function test_staff_sell_it_to_a_customer_in_one_order(): void
+    {
+        $this->actingAs(Staff::factory()->administrator()->create(), 'staff');
+        $this->get('http://portal.localhost/orders/create?plan=camera')->assertOk();
+        $order = fn (array $changes = []) => $this->post('http://portal.localhost/orders', [
+            'customer_id' => $this->customer->id, 'event_id' => null, 'event' => ['name' => 'Countdown 2027', 'type' => 'countdown', 'date' => '2026-12-31', 'time' => '20:00', 'venue' => ''],
+            'card' => null, 'plan' => 'camera', 'addons' => [], 'discount' => '0', 'promo_code' => '', 'note' => '', ...$changes,
+        ]);
+
+        $order(['event' => ['name' => 'Countdown 2027', 'type' => 'countdown', 'date' => '']])->assertSessionHasErrors('event.date');
+        $order(['event' => ['name' => 'Countdown 2027', 'type' => 'countdown', 'date' => '2027-01-01']])->assertSessionHasErrors('event.date');
+        $order(['card' => 'songket'])->assertSessionHasErrors('card');
+        $wedding = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Aina & Zaki', 'type' => 'resepsi']);
+        $order(['event_id' => $wedding->id])->assertSessionHasErrors('event_id');
+        $this->put("http://portal.localhost/events/$wedding->id/rights", ['plan' => 'camera', 'hall' => false])->assertSessionHasErrors('plan');
+
+        $order()->assertSessionHasNoErrors();
+        $sold = Order::query()->sole();
+        $this->assertSame([9900, true, null, false], [$sold->total, $sold->event->camera_only, $sold->event->card, $sold->event->active]);
+
+        $this->post("http://portal.localhost/orders/$sold->id/pay", ['method' => 'cash', 'reference' => null])->assertSessionHasNoErrors();
+        $this->assertSame([true, 'camera', 90], [$sold->event->refresh()->active, $sold->event->plan, $sold->event->album_days]);
+        $this->get("http://portal.localhost/events/{$sold->event->id}")->assertOk();
     }
 }

@@ -41,13 +41,20 @@ class EventForm
         return [[
             'type' => ['required', Rule::in(self::cameraTypes())],
             'name' => ['required', 'string', 'max:60'],
-            'date' => ['bail', 'required', 'date_format:Y-m-d', "after_or_equal:$from", 'before:+10 years', function (string $field, mixed $value, Closure $fail) use ($request) {
-                // Kamera dibuka mulai 12 pagi pada tarikh ini, jadi 1 Januari akan menutupnya semasa orang menunggu tengah malam.
-                if ($request->input('type') === 'countdown' && str_ends_with($value, '-01-01')) {
-                    $fail(__('gambar.error.eve'));
-                }
-            }],
+            'date' => ['bail', 'required', 'date_format:Y-m-d', "after_or_equal:$from", 'before:+10 years', self::eve($request->input('type'))],
         ], ['type' => __('tempah.error.type'), 'name' => __('gambar.error.name'), 'date.required' => __('gambar.error.date'), 'date.date_format' => __('gambar.error.date'), 'date.after_or_equal' => __('tempah.error.date'), 'date.before' => __('gambar.error.date')]];
+    }
+
+    /**
+     * Kamera dibuka mulai 12 pagi pada tarikh acara, jadi countdown pada 1 Januari akan menutupnya semasa orang menunggu tengah malam.
+     */
+    public static function eve(mixed $type): Closure
+    {
+        return function (string $field, mixed $value, Closure $fail) use ($type) {
+            if ($type === 'countdown' && str_ends_with($value, '-01-01')) {
+                $fail(__('gambar.error.eve'));
+            }
+        };
     }
 
     /**

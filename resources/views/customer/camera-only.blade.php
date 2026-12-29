@@ -1,5 +1,5 @@
 @php
-    $own = collect(['type', 'name', 'date'])->mapWithKeys(fn ($field) => [$field => (string) old($field, $draft[$field] ?? '')])->all();
+    $own = collect(['type', 'name', 'date'])->mapWithKeys(fn ($field) => [$field => (string) old($field, ($field === 'type' ? $type : null) ?? $draft[$field] ?? '')])->all();
     $own['type'] = in_array($own['type'], $types, true) ? $own['type'] : $types[0];
     $today = now(config('admin.timezone'))->toImmutable();
 @endphp
@@ -30,7 +30,7 @@
                 <div class="p-6">
                     <h2 class="t-3">{{ __('gambar.how') }}</h2>
                     <ol class="mt-4 grid gap-3">@foreach ([1, 2, 3] as $n)<li class="flex gap-3"><x-marketing.tick class="mt-1" /><span>{{ __("gambar.how.$n") }}</span></li>@endforeach</ol>
-                    <p class="mt-6 text-muted">{{ __('pricing.from') }} <b class="t-3 text-ink">RM{{ min(array_map(fn ($plan) => config("site.plans.$plan.price"), config('site.camera_plans'))) }}</b></p>
+                    <p class="mt-6 text-muted"><b class="t-3 text-ink">RM{{ config('site.plans.camera.price') }}</b> {{ __('pricing.once') }}</p>
                 </div>
             </aside>
         </div>

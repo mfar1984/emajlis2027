@@ -38,6 +38,10 @@ class CheckoutController extends Controller
     {
         $plan = $request->query('package');
 
+        if ($plan === 'camera') {
+            return redirect()->to(lroute('tempah.kamera'));
+        }
+
         return redirect()->to(lroute('kad-digital', in_array($plan, config('site.camera_plans'), true) ? ['package' => $plan] : []));
     }
 
@@ -67,15 +71,24 @@ class CheckoutController extends Controller
     /**
      * Acara untuk bergambar sahaja. Tiada kad untuk dipilih, jadi nama dan tarikh sudah mencukupi.
      */
-    public function camera(Request $request): View
+    public function camera(Request $request): View|RedirectResponse
     {
-        $draft = Draft::read($request);
+        if (! config('site.plans.camera.on')) {
+            return redirect()->to(lroute('home').'#pricing');
+        }
 
-        return view('customer.camera-only', ['draft' => $draft && $draft['card'] === null ? $draft : null, 'types' => EventForm::cameraTypes()]);
+        $draft = Draft::read($request);
+        $types = EventForm::cameraTypes();
+
+        return view('customer.camera-only', ['draft' => $draft && $draft['card'] === null ? $draft : null, 'types' => $types, 'type' => in_array($request->query('type'), $types, true) ? $request->query('type') : null]);
     }
 
     public function storeCamera(Request $request): RedirectResponse
     {
+        if (! config('site.plans.camera.on')) {
+            return redirect()->to(lroute('home').'#pricing');
+        }
+
         $data = $request->validate(...EventForm::cameraOnly($request, now(config('admin.timezone'))->toDateString()));
         Draft::save($request, ['card' => null, 'time' => null, 'venue' => null, ...$data]);
         $request->session()->forget('url.intended');
@@ -112,7 +125,7 @@ class CheckoutController extends Controller
             throw ValidationException::withMessages(['plan' => __('tempah.error.blocked')]);
         }
 
-        $plan = $request->validate(['plan' => [$draft['card'] === null ? 'required' : 'nullable', Rule::in([...config('site.camera_plans'), self::COVERED])]], ['plan' => __('tempah.error.plan')])['plan'] ?? null;
+        $plan = $request->validate(['plan' => [$draft['card'] === null ? 'required' : 'nullable', Rule::in([...$this->plans($draft), self::COVERED])]], ['plan' => __('tempah.error.plan')])['plan'] ?? null;
         $values = [
             'customer_id' => $customer->id, 'name' => $draft['name'], 'type' => $draft['type'], 'card' => $draft['card'], 'locale' => app()->getLocale(),
             'venue' => $draft['venue'], 'starts_at' => People::moment($draft['date'], $draft['time']),
@@ -152,7 +165,7 @@ class CheckoutController extends Controller
         $code = Codes::read($request) ?? '';
         $options = [];
 
-        foreach (['', ...config('site.camera_plans')] as $plan) {
+        foreach (['', ...$this->plans($draft)] as $plan) {
             try {
                 $options[$plan] = ['off' => $promotions->quote($code, $request->user('customer'), $draft['type'], $this->sales->lines($draft['card'], $plan ?: null, []))[1], 'note' => __('promo.applied')];
             } catch (PromoError $error) {
@@ -161,6 +174,17 @@ class CheckoutController extends Controller
         }
 
         return response()->json(['options' => [...$options, self::COVERED => ['off' => 0, 'note' => __('promo.error.free')]]]);
+    }
+
+    /**
+     * Pakej untuk draf ini: Kamera sahaja jika tiada kad, dan pakej kad jika ada.
+     *
+     * @param  array<string, ?string>  $draft
+     * @return list<string>
+     */
+    private function plans(array $draft): array
+    {
+        return $draft['card'] === null ? ['camera'] : config('site.camera_plans');
     }
 
     /**

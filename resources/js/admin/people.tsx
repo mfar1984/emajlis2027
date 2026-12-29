@@ -29,7 +29,7 @@ export function CustomerFields({ data, locales, errors, prefix = '', disabled, o
     );
 }
 
-export function EventFields({ data, types, errors, prefix = '', disabled, onChange }: { data: NewEvent; types: EventType[]; errors: Errors; prefix?: string; disabled?: boolean; onChange: (data: NewEvent) => void }) {
+export function EventFields({ data, types, errors, prefix = '', disabled, dated, onChange }: { data: NewEvent; types: EventType[]; errors: Errors; prefix?: string; disabled?: boolean; dated?: boolean; onChange: (data: NewEvent) => void }) {
     const { t } = useText();
 
     return (
@@ -38,7 +38,7 @@ export function EventFields({ data, types, errors, prefix = '', disabled, onChan
             <Select label={t('events.type')} value={data.type} disabled={disabled} error={errors[`${prefix}type`]} onChange={(value) => onChange({ ...data, type: value })}>
                 {types.map((type) => <option key={type.key} value={type.key}>{type.name}</option>)}
             </Select>
-            <Field label={t('events.date')} type="date" disabled={disabled} value={data.date} error={errors[`${prefix}date`]} onChange={(event) => onChange({ ...data, date: event.target.value })} />
+            <Field label={t('events.date')} type="date" required={dated} disabled={disabled} value={data.date} error={errors[`${prefix}date`]} onChange={(event) => onChange({ ...data, date: event.target.value })} />
             <Field label={t('events.time')} type="time" disabled={disabled} value={data.time} error={errors[`${prefix}time`]} onChange={(event) => onChange({ ...data, time: event.target.value })} />
             <div className="whole">
                 <Field label={t('events.venue')} maxLength={200} disabled={disabled} value={data.venue} error={errors[`${prefix}venue`]} onChange={(event) => onChange({ ...data, venue: event.target.value })} />

@@ -120,7 +120,7 @@ class EventController extends Controller
             throw ValidationException::withMessages(['plan' => __('tempah.error.blocked')]);
         }
 
-        $plan = $request->validate(['plan' => ['required', Rule::in(config('site.camera_plans'))]], ['plan' => __('tempah.error.plan')])['plan'];
+        $plan = $request->validate(['plan' => ['required', Rule::in($this->plans($event))]], ['plan' => __('tempah.error.plan')])['plan'];
         $lines = $sales->lines(null, $plan, []);
         $code = Codes::read($request);
         $discount = min($this->credit($event), array_sum(array_column($lines, 'price')));
@@ -153,11 +153,19 @@ class EventController extends Controller
     }
 
     /**
+     * @return list<string>
+     */
+    private function plans(Event $event): array
+    {
+        return $event->camera_only ? ['camera'] : config('site.camera_plans');
+    }
+
+    /**
      * @return array<string, int> Harga selepas ditolak, dalam sen
      */
     private function prices(Event $event): array
     {
-        return collect(config('site.camera_plans'))->mapWithKeys(fn (string $plan) => [$plan => max(0, config("site.plans.$plan.price") * 100 - $this->credit($event))])->all();
+        return collect($this->plans($event))->mapWithKeys(fn (string $plan) => [$plan => max(0, config("site.plans.$plan.price") * 100 - $this->credit($event))])->all();
     }
 
     /**

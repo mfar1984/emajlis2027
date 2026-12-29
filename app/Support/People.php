@@ -36,12 +36,13 @@ class People
     /**
      * @return array<string, mixed>
      */
-    public static function event(Request $request, string $prefix = ''): array
+    public static function event(Request $request, string $prefix = '', bool $cameraOnly = false): array
     {
         $data = $request->validate([
             "{$prefix}name" => ['required', 'string', 'max:120'],
             "{$prefix}type" => ['required', Rule::in(array_keys(app(CardCatalog::class)->types()))],
-            "{$prefix}date" => ['nullable', 'date_format:Y-m-d'],
+            // Tarikh menentukan bila kamera dibuka, jadi acara kamera sahaja tidak boleh dijual tanpanya.
+            "{$prefix}date" => $cameraOnly ? ['bail', 'required', 'date_format:Y-m-d', EventForm::eve($request->input("{$prefix}type"))] : ['nullable', 'date_format:Y-m-d'],
             "{$prefix}time" => ['nullable', 'date_format:H:i'],
             "{$prefix}venue" => ['nullable', 'string', 'max:200'],
         ]);
@@ -53,6 +54,7 @@ class People
             'type' => $data['type'],
             'venue' => $data['venue'] ?? null,
             'starts_at' => self::moment($date, $data['time'] ?? null),
+            ...$cameraOnly ? EventForm::CAMERA_ONLY : [],
         ];
     }
 
