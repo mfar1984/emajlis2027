@@ -155,6 +155,14 @@ class Event extends Model
     }
 
     /**
+     * Selepas majlis dibayar atau dibuka oleh staf, pelanggan tidak boleh menukar rekaan kad lagi. Staf masih boleh.
+     */
+    public function cardFixed(): bool
+    {
+        return $this->active && $this->card;
+    }
+
+    /**
      * Jumlah orang yang sudah mengesahkan kehadiran.
      */
     public function coming(): int

@@ -34,11 +34,13 @@ class CardController extends Controller
     public function edit(Event $event): View
     {
         $ceiling = $event->cardCeiling();
-        $cards = $this->catalog->all();
         $current = $this->invitation->design($event);
+        $fixed = $this->fixed($event);
+        $cards = $fixed ? collect() : $this->catalog->all();
 
         return view('customer.edit', [
             'event' => $event,
+            'fixed' => $fixed,
             // Kad semasa sentiasa ada, walaupun ia sudah tidak dijual.
             'cards' => ($current ? $cards->union([$current['slug'] => $current]) : $cards)->sortByDesc(fn (array $card) => $card['slug'] === $event->card),
             'fits' => fn (array $card) => $card['slug'] === $event->card || $ceiling === null || $ceiling >= $card['price'] * 100,
@@ -49,8 +51,19 @@ class CardController extends Controller
 
     public function update(Request $request, Event $event): JsonResponse|RedirectResponse
     {
+        $fixed = $this->fixed($event);
+
+        // Halaman yang dibuka sebelum bayaran, atau sebelum staf menukar rekaan, masih menghantar kad lama. Ia hanya ralat jika pelanggan mengubahnya.
+        if ($fixed && $request->has('changed') && ! in_array('card', (array) $request->input('changed'), true)) {
+            $request->request->remove('card');
+        }
+
         $data = $request->validate([
-            'card' => ['required', 'string', function (string $field, mixed $value, callable $fail) use ($event) {
+            'card' => [$fixed ? 'nullable' : 'required', 'string', function (string $field, mixed $value, callable $fail) use ($event, $fixed) {
+                if ($fixed) {
+                    return $value === $event->card ?: $fail(__('urus.error.card.fixed'));
+                }
+
                 $card = $this->catalog->find($value);
                 $ceiling = $event->cardCeiling();
 
@@ -96,6 +109,10 @@ class CardController extends Controller
             $values = Arr::only($values, array_map(fn (mixed $field) => in_array($field, ['date', 'time'], true) ? 'starts_at' : (string) $field, $data['changed']));
         }
 
+        if ($fixed) {
+            unset($values['card']);
+        }
+
         $old = [];
 
         foreach (self::FILES as $field) {
@@ -109,7 +126,7 @@ class CardController extends Controller
         Storage::disk('local')->delete(array_filter($old));
 
         return $request->expectsJson()
-            ? response()->json(['summary' => $this->summary($event), 'photo' => $event->photo !== null, 'gift_qr' => $event->gift_qr !== null])
+            ? response()->json(['summary' => $this->summary($event), 'photo' => $event->photo !== null, 'gift_qr' => $event->gift_qr !== null, 'fixed' => $this->fixed($event)])
             : back()->with('done', __('urus.saved'));
     }
 
@@ -128,6 +145,14 @@ class CardController extends Controller
             || $request->user('customer')->helping()->where('role', 'all')->whereRelation('event', 'song_id', $song->id)->exists(), 404);
 
         return CardPageController::audio($song);
+    }
+
+    /**
+     * Jika rekaan yang dibeli sudah dipadam daripada katalog, pelanggan boleh memilih yang lain.
+     */
+    private function fixed(Event $event): bool
+    {
+        return $event->cardFixed() && $this->invitation->design($event);
     }
 
     private function songs(Event $event)

@@ -123,7 +123,7 @@ return [
                 'Jika sesuatu harga jelas salah kerana kesilapan, kami boleh membatalkan tempahan dan memulangkan bayaran anda sepenuhnya.',
             ],
             'card' => ['Kad digital',
-                'Anda boleh mengubah maklumat pada kad, termasuk tarikh. Reka bentuk boleh ditukar kepada yang sama harga atau lebih murah. Dengan pakej kamera, anda boleh memilih mana-mana reka bentuk.',
+                'Anda boleh mengubah maklumat pada kad, termasuk tarikh. Pilih reka bentuk dengan teliti, kerana ia tidak boleh ditukar selepas tempahan dibayar.',
                 'RSVP ditutup selepas hari majlis. Sila semak nama, tarikh dan peta sebelum menghantar kad kepada tetamu.',
             ],
             'camera' => ['Kamera tetamu dan album',
