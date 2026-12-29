@@ -295,7 +295,12 @@ class SalesTest extends TestCase
         $this->put($url, ['public_key' => json_encode($pem)])->assertSessionHasNoErrors();
         $this->assertSame(trim($pem), config('services.chip.webhook_key'));
         $this->webhook(['id' => 'x', 'event_type' => 'purchase.paid'])->assertOk();
-        $this->get('http://portal.localhost/integrations?tab=chip')->assertInertia(fn ($page) => $page->where('webhook.connected', true)->where('webhook.byHand', true)->where('webhook.url', route('chip.webhook'))->etc());
+        $this->get('http://portal.localhost/integrations?tab=chip')->assertInertia(fn ($page) => $page->where('webhook.connected', true)->where('webhook.byHand', true)->where('webhook.last.event', 'purchase.paid')->where('webhook.url', route('chip.webhook'))->etc());
+
+        // Panggilan sebelum kunci ini disimpan tidak membuktikan apa-apa tentangnya.
+        $this->travel(1)->minutes();
+        $this->put($url, ['public_key' => $pem])->assertSessionHasNoErrors();
+        $this->get('http://portal.localhost/integrations?tab=chip')->assertInertia(fn ($page) => $page->where('webhook.connected', true)->where('webhook.last', null)->where('webhook.savedAt', now()->startOfSecond()->toIso8601String())->etc());
     }
 
     public function test_permissions(): void

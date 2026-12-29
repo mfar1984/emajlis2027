@@ -13,7 +13,7 @@ const CALL_KIND = { done: 'ok', failed: 'bad', ignored: 'off' } as const;
 
 type Call = { id: number; event: string; reference: string | null; orderId: number | null; order: string | null; status: keyof typeof CALL_KIND; attempts: number; error: string | null; at: string };
 type Payment = PaymentRow & { customer: string };
-type Props = { tab: (typeof TABS)[number]; query: string; counts: Record<(typeof TABS)[number], number>; rows: Paged<Payment | Call>; webhook: { connected: boolean; chip: boolean; url: string } };
+type Props = { tab: (typeof TABS)[number]; query: string; counts: Record<(typeof TABS)[number], number>; rows: Paged<Payment | Call>; webhook: { connected: boolean; byHand: boolean; chip: boolean; url: string } };
 
 function Payments({ rows, refunds, empty }: { rows: Payment[]; refunds: boolean; empty: string }) {
     const { t } = useText();
@@ -120,7 +120,7 @@ export default function Transactions({ tab, query, counts, rows, webhook }: Prop
                             {errors.webhook && <p className="error">{errors.webhook}</p>}
                             {errors.call && <p className="error">{errors.call}</p>}
                         </div>
-                        {me.may('integrations.edit') && (webhook.chip ? (
+                        {me.may('integrations.edit') && !webhook.byHand && (webhook.chip ? (
                             <button type="button" className={`button ${webhook.connected ? '' : 'primary'}`} disabled={busy} onClick={() => router.post('/transactions/webhook', {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>
                                 {t(webhook.connected ? 'transactions.reconnect' : 'transactions.connect')}
                             </button>

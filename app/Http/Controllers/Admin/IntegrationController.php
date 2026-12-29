@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ChipTest;
+use App\Models\WebhookCall;
 use App\Support\Audit;
 use App\Support\ConfirmPassword;
 use App\Support\ConnectionCheck;
@@ -36,11 +37,7 @@ class IntegrationController extends Controller
             'ending' => $settings->ending($tab),
             'status' => $settings->status($tab),
             'sender' => $tab === 'smtp' ? ['name' => config('mail.from.name'), 'address' => config('mail.from.address')] : null,
-            'webhook' => $tab === 'chip' ? [
-                'connected' => filled(config('services.chip.webhook_key')),
-                'byHand' => filled(config('services.chip.webhook_key')) && blank(config('services.chip.webhook_id')),
-                'url' => route('chip.webhook'),
-            ] : null,
+            'webhook' => $tab === 'chip' ? $this->webhookState($settings) : null,
             'payment' => $tab === 'chip' ? $this->payment($request) : null,
         ]);
     }
@@ -204,6 +201,26 @@ class IntegrationController extends Controller
     /**
      * SMTP dihantar terus kerana sambungan yang menghantarnya akan berubah. Yang lain menunggu halaman dijawab.
      */
+    /**
+     * Hanya panggilan yang tandatangannya sah disimpan, jadi satu panggilan selepas kunci disimpan membuktikan kunci itu betul.
+     *
+     * @return array<string, mixed>
+     */
+    private function webhookState(Settings $settings): array
+    {
+        $connected = filled(config('services.chip.webhook_key'));
+        $saved = $connected ? $settings->webhookSavedAt() : null;
+        $last = $connected ? WebhookCall::query()->when($saved, fn ($query) => $query->where('created_at', '>=', $saved))->latest('id')->first() : null;
+
+        return [
+            'connected' => $connected,
+            'byHand' => $connected && blank(config('services.chip.webhook_id')),
+            'savedAt' => $saved?->toIso8601String(),
+            'last' => $last ? ['event' => $last->event, 'at' => $last->created_at->toIso8601String()] : null,
+            'url' => route('chip.webhook'),
+        ];
+    }
+
     private function alert(Request $request, string $kind, string $service): void
     {
         if (config('admin.keys.mail_changes')) {

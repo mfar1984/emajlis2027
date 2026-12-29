@@ -22,7 +22,7 @@ type Service = {
     ending: string | null;
     status: Status;
     sender: { name: string | null; address: string | null } | null;
-    webhook: { connected: boolean; byHand: boolean; url: string } | null;
+    webhook: { connected: boolean; byHand: boolean; savedAt: string | null; last: { event: string; at: string } | null; url: string } | null;
     payment: TestPayment | null;
 };
 
@@ -42,7 +42,8 @@ const check = (only: Name, onBusy?: (busy: boolean) => void) => router.post('/in
 
 /* Perkara ketiga yang diperlukan oleh CHIP, selepas API key dan Brand ID. */
 function Webhook({ webhook, ready, locked, confirm }: { webhook: NonNullable<Service['webhook']>; ready: boolean; locked: boolean; confirm: boolean }) {
-    const { t } = useText();
+    const { t, day, time } = useText();
+    const [editing, setEditing] = useState(false);
     const { errors } = usePage().props;
     const [busy, setBusy] = useState(false);
     const [asking, setAsking] = useState(false);
@@ -51,17 +52,18 @@ function Webhook({ webhook, ready, locked, confirm }: { webhook: NonNullable<Ser
 
     const save = (password = '') => {
         form.transform((data) => ({ ...data, current_password: password }));
-        form.put('/integrations/chip/webhook', { preserveScroll: true, onSuccess: () => { form.reset(); setAsking(false); }, onError: (errors) => errors.public_key && setAsking(false) });
+        form.put('/integrations/chip/webhook', { preserveScroll: true, onSuccess: () => { form.reset(); setAsking(false); setEditing(false); }, onError: (errors) => errors.public_key && setAsking(false) });
     };
 
     return (
-        <Card title={t('integrations.webhook.title')} aside={<State kind={webhook.connected ? 'ok' : 'off'}>{t(`integrations.webhook.${webhook.connected ? 'on' : 'off'}`)}</State>}>
-            <p className="note lead">{t('integrations.webhook.about')}</p>
+        <Card title={t('integrations.webhook.title')} aside={<State kind={!webhook.connected ? 'off' : webhook.last ? 'ok' : 'wait'}>{t(`integrations.webhook.${!webhook.connected ? 'off' : webhook.last ? 'on' : 'unproven'}`)}</State>}>
+            <p className="note lead">{t(webhook.connected ? 'integrations.webhook.about' : 'integrations.webhook.about_new')}</p>
             <div className="rows">
                 <Row label={t('integrations.webhook.url')} hint={t('integrations.webhook.mode')}>
                     <div className="join">
                         <input className="text" value={webhook.url} readOnly aria-label={t('integrations.webhook.url')} onFocus={(event) => event.target.select()} />
-                        {ready && !locked && (
+                        {/* Untuk webhook yang ditampal, butang ini akan mencipta webhook kedua di CHIP dan menggantikan kuncinya. */}
+                        {ready && !locked && !webhook.byHand && (
                             <button type="button" className={`button ${webhook.connected ? '' : 'primary'}`} disabled={busy} onClick={() => router.post('/transactions/webhook', {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>
                                 {t(webhook.connected ? 'transactions.reconnect' : 'transactions.connect')}
                             </button>
@@ -70,9 +72,26 @@ function Webhook({ webhook, ready, locked, confirm }: { webhook: NonNullable<Ser
                     {errors.webhook && <p className="error" role="alert">{errors.webhook}</p>}
                     {!ready && <p className="note">{t('integrations.webhook.after')}</p>}
                 </Row>
+                {webhook.connected && (
+                    <>
+                        <Row label={t('integrations.webhook.public_key')} hint={t('integrations.webhook.key_hint')}>
+                            <div className="join">
+                                <span className="mask">{'•'.repeat(10)}</span>
+                                {ready && !locked && <button type="button" className="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>{t(editing ? 'common.cancel' : 'integrations.change_key')}</button>}
+                            </div>
+                            <p className="note">
+                                {t(`integrations.webhook.${webhook.byHand ? 'pasted' : 'registered'}`)}
+                                {webhook.savedAt && `, ${day(webhook.savedAt)}, ${time(webhook.savedAt)}`}
+                            </p>
+                        </Row>
+                        <Row label={t('integrations.webhook.last')} hint={t('integrations.webhook.last_hint')}>
+                            {webhook.last ? <span className="twin"><b>{webhook.last.event}</b><small>{day(webhook.last.at)}, {time(webhook.last.at)}</small></span> : t('integrations.webhook.none')}
+                        </Row>
+                    </>
+                )}
             </div>
-            {ready && !locked && (
-                <details className="by-hand" open={webhook.byHand || undefined}>
+            {ready && !locked && (!webhook.connected || editing) && (
+                <details className="by-hand" open={editing || undefined}>
                     <summary>{t('integrations.webhook.by_hand')}</summary>
                     <form
                         onSubmit={(event) => {

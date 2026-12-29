@@ -39,7 +39,7 @@ class TransactionController extends Controller
                 'webhook' => WebhookCall::query()->where('status', WebhookCall::FAILED)->count(),
             ],
             'rows' => Paging::of($page->paginate(50)->withQueryString(), $tab === 'webhook' ? $this->call(...) : fn (Payment $payment) => [...self::row($payment), 'customer' => $payment->order->customer->name]),
-            'webhook' => ['connected' => filled(config('services.chip.webhook_key')), 'chip' => app(Chip::class)->ready() && ! app(Chip::class)->simulated(), 'url' => route('chip.webhook')],
+            'webhook' => ['connected' => filled(config('services.chip.webhook_key')), 'byHand' => filled(config('services.chip.webhook_key')) && blank(config('services.chip.webhook_id')), 'chip' => app(Chip::class)->ready() && ! app(Chip::class)->simulated(), 'url' => route('chip.webhook')],
         ]);
     }
 
