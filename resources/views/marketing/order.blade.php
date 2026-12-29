@@ -50,7 +50,12 @@
             @elseif ($order->status === Order::PENDING)
                 <p class="mt-6 text-muted">{{ __('receipt.contact') }}</p>
             @elseif ($order->status === Order::PAID)
-                <a href="{{ lroute('majlis') }}" class="btn btn-primary mt-6 w-full">{{ __('majlis.open') }}</a>
+                @if ($qr)
+                    <h2 class="t-3 mt-8 text-center">{{ __('gambar.ready') }}</h2>
+                    <p class="mt-1 mb-4 text-center text-muted">{{ __($order->event->cameraOpen() ? 'gambar.now' : 'gambar.opens', ['date' => $date?->isoFormat('D MMMM')]) }}</p>
+                    <x-customer.qr-code :event="$order->event" :$qr btn="btn btn-secondary" main="btn btn-primary" />
+                @endif
+                <a href="{{ lroute('majlis') }}" @class(['btn mt-6 w-full', $qr ? 'btn-secondary' : 'btn-primary'])>{{ __('majlis.open') }}</a>
             @endif
         </div>
     </section>

@@ -26,6 +26,7 @@
             </article>
         @endforeach
     </div>
+    <x-marketing.camera-only class="mt-14" />
     <div class="mt-14 grid items-start gap-x-16 gap-y-6 lg:grid-cols-2">
         <div>
             <h3 class="t-body font-semibold">{{ __('pricing.pay') }}</h3>

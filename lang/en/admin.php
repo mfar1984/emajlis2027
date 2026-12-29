@@ -1346,6 +1346,8 @@ return [
         'payment_locked' => 'Your role cannot see orders.',
         'no_orders' => 'No orders for this event yet.',
         'name' => 'Event name',
+        'camera_only' => 'Camera only',
+        'camera_only_about' => 'No card, RSVP or tables. The QR code opens the camera straight away.',
         'name_example' => 'Danial & Sofea',
         'type' => 'Type',
         'date' => 'Date',

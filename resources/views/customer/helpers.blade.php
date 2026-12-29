@@ -22,7 +22,7 @@
                         </div>
                         <form method="post" action="{{ lroute('urus.bersama.satu', ['event' => $event, 'helper' => $helper]) }}" class="d-f">
                             @csrf @method('PUT')
-                            <select name="role" aria-label="{{ __('bantu.role.of', ['name' => $helper->name]) }}" onchange="this.form.submit()">@foreach (EventHelper::roles() as $role)<option value="{{ $role }}" @selected($role === $helper->role)>{{ __("bantu.role.$role") }}</option>@endforeach</select>
+                            <select name="role" aria-label="{{ __('bantu.role.of', ['name' => $helper->name]) }}" onchange="this.form.submit()">@foreach (EventHelper::roles($event) as $role)<option value="{{ $role }}" @selected($role === $helper->role)>{{ __("bantu.role.$role") }}</option>@endforeach</select>
                             <noscript><button class="d-btn">{{ __('urus.save') }}</button></noscript>
                         </form>
                         <form method="post" action="{{ lroute('urus.bersama.satu', ['event' => $event, 'helper' => $helper]) }}" x-data="{ sure: false }">
@@ -50,7 +50,7 @@
                 </div>
                 <fieldset class="d-mt">
                     <legend class="d-f">{{ __('bantu.role') }}</legend>
-                    @foreach (EventHelper::roles() as $role)<label class="d-opt"><input type="radio" name="role" value="{{ $role }}" @checked(old('role', 'all') === $role)><span><b>{{ __("bantu.role.$role") }}</b><small>{{ __("bantu.role.$role.about") }}</small></span></label>@endforeach
+                    @foreach (EventHelper::roles($event) as $role)<label class="d-opt"><input type="radio" name="role" value="{{ $role }}" @checked(old('role', 'all') === $role)><span><b>{{ __("bantu.role.$role") }}</b><small>{{ __($event->camera_only ? "gambar.role.$role" : "bantu.role.$role.about") }}</small></span></label>@endforeach
                     <span class="d-err">{{ $errors->first('role') }}</span>
                 </fieldset>
                 <button class="d-btn d-pri d-wide d-mt">{{ __('bantu.invite.go') }}</button>

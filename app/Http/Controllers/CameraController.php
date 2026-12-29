@@ -29,6 +29,8 @@ class CameraController extends Controller
                 'slug' => $preview ? "cuba-$event->id" : $event->slug,
                 'post' => $event->cameraUrl(),
                 'preview' => $preview,
+                // Acara kamera sahaja: kamera terbuka terus, dan nama tidak diwajibkan.
+                'quick' => $event->camera_only,
                 'open' => $preview || $event->cameraOpen(),
                 'shots' => $event->shots,
                 'tones' => Album::tones($event),
@@ -61,7 +63,7 @@ class CameraController extends Controller
 
         $data = validator($request->all(), [
             'kind' => ['required', 'string', Rule::in(['photo', 'voice'])],
-            'guest' => ['required', 'string', 'max:80'],
+            'guest' => [$event->camera_only ? 'nullable' : 'required', 'string', 'max:80'],
             'device' => ['required', 'string', 'regex:/^[A-Za-z0-9]{32}$/'],
             'key' => ['required', 'string', 'regex:/^[A-Za-z0-9]{20,40}$/'],
             'tone' => ['nullable', 'string', Rule::in(Album::TONES)],
@@ -78,7 +80,7 @@ class CameraController extends Controller
         $tone = in_array($data['tone'] ?? null, Album::tones($event), true) ? $data['tone'] : Album::tones($event)[0];
         $photo = $data['kind'] === 'photo';
         $kept = Album::add($event, $data['file'], [
-            'kind' => $data['kind'], 'guest' => trim($data['guest']), 'device' => $data['device'], 'key' => $data['key'],
+            'kind' => $data['kind'], 'guest' => trim($data['guest'] ?? '') ?: null, 'device' => $data['device'], 'key' => $data['key'],
             'tone' => $photo ? $tone : null, 'table' => $this->table($event, $data['table'] ?? null),
             'seconds' => $photo ? null : max(1, min((int) ($data['seconds'] ?? 1), config('site.camera.seconds'))),
         ]);

@@ -4,17 +4,18 @@ import { inShell, Page } from '../layout';
 import { useText } from '../lib';
 import { EventFields, Finder, PersonLine } from '../people';
 import type { EventType, Person } from '../people';
-import { Card, Icon } from '../ui';
+import { Card, Icon, Switch } from '../ui';
 
 type Props = { customer: Person | null; order: { id: number; number: string; left: number } | null; types: EventType[] };
 
 export default function EventForm({ customer, order, types }: Props) {
     const { t } = useText();
     const [person, setPerson] = useState(customer);
+    const [cameraOnly, setCameraOnly] = useState(false);
     const { data, setData, transform, post, processing, errors: raw } = useForm({ name: '', type: types[0].key, date: '', time: '11:00', venue: '' });
     const errors = raw as Record<string, string | undefined>;
 
-    transform((values) => ({ ...values, customer_id: person?.id ?? null, order_id: order?.id ?? null }));
+    transform((values) => ({ ...values, camera_only: cameraOnly, customer_id: person?.id ?? null, order_id: order?.id ?? null }));
 
     return (
         <Page title={t('events.add')} about={t(order ? 'events.add_covered' : 'events.add_about', { number: order?.number ?? '' })} back={{ href: '/events', label: t('modules.events.name') }}>
@@ -35,6 +36,7 @@ export default function EventForm({ customer, order, types }: Props) {
                 <Card title={t('orders.event')} icon="ring">
                     <div className="box">
                         <EventFields data={data} types={types} errors={errors} onChange={setData} />
+                        <Switch label={t('events.camera_only')} about={t('events.camera_only_about')} checked={cameraOnly} onChange={setCameraOnly} />
                     </div>
                 </Card>
                 <div className="savebar">

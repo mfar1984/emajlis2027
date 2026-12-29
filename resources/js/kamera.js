@@ -96,6 +96,10 @@ export default (setup) => {
             this.name = remember.get(`${slug}:nama`) ?? (hash.get('name') ?? '').slice(0, 80);
             const tone = remember.get(`${slug}:tona`);
             if (setup.tones.includes(tone)) this.tone = tone;
+            if (setup.open && setup.quick) {
+                this.step = 'kamera';
+                this.$nextTick(() => this.start());
+            }
 
             if (! setup.preview) {
                 const waiting = await store.all(slug);
@@ -120,6 +124,12 @@ export default (setup) => {
             remember.set(`${slug}:nama`, this.name);
             this.step = 'kamera';
             this.start();
+        },
+
+        /** Nama ialah pilihan apabila kamera terbuka terus. Ia dipakai untuk gambar seterusnya. */
+        sign() {
+            this.name = this.name.trim();
+            remember.set(`${slug}:nama`, this.name);
         },
 
         async start() {

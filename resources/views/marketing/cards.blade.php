@@ -58,6 +58,7 @@
             <div class="shop-grid" x-ref="grid">
                 @foreach ($cards as $card)<x-marketing.kad-tile :card="$card" />@endforeach
             </div>
+            <x-marketing.camera-only class="mt-14" x-show="count > 0" />
             <div x-show="count === 0" x-cloak class="grid justify-items-start gap-4 py-12">
                 <h2 class="t-3">{{ __('shop.none') }}</h2>
                 <button type="button" class="btn btn-secondary" x-on:click="reset">{{ __('shop.reset') }}</button>

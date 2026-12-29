@@ -8,7 +8,7 @@
                 <a class="d-btn d-pri" href="{{ $url }}" target="_blank" rel="noopener"><x-customer.icon name="screen" />{{ __('skrin.open') }}</a>
             </div>
         </div>
-        @unless ($event->starts_at)<p class="d-ban"><span>{{ __('skrin.undated') }}</span><a class="d-btn" href="{{ lroute('urus.kad', ['event' => $event]) }}#names">{{ __('urus.change') }}</a></p>@endunless
+        @unless ($event->starts_at)<p class="d-ban"><span>{{ __('skrin.undated') }}</span><a class="d-btn" href="{{ $event->camera_only ? lroute('urus', ['event' => $event]).'#butiran' : lroute('urus.kad', ['event' => $event]).'#names' }}">{{ __('urus.change') }}</a></p>@endunless
         <div class="d-live">
             <aside>
                 <section class="d-box" id="pautan">

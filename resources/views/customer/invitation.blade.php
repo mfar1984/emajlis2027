@@ -4,7 +4,7 @@
 </x-customer.account>
 @else
 <x-customer.account :title="__('bantu.help', ['event' => $helper->event->name])" :about="__('bantu.help.about', ['owner' => $helper->event->customer->name])">
-    <div class="mt-6 rounded-xl border border-ink/10 p-4"><b class="font-semibold">{{ __("bantu.role.$helper->role") }}</b><p class="mt-1 text-muted">{{ __("bantu.role.$helper->role.about") }}</p></div>
+    <div class="mt-6 rounded-xl border border-ink/10 p-4"><b class="font-semibold">{{ __("bantu.role.$helper->role") }}</b><p class="mt-1 text-muted">{{ __($helper->event->camera_only ? "gambar.role.$helper->role" : "bantu.role.$helper->role.about") }}</p></div>
     @if ($own)
         <p class="mt-5 text-muted">{{ __('bantu.own') }}</p>
         <a href="{{ lroute('urus.bersama', ['event' => $helper->event]) }}" class="btn btn-primary mt-5 w-full">{{ __('bantu.title') }}</a>

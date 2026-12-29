@@ -1,4 +1,4 @@
-<x-customer.account :title="__('akaun.register')" :about="__($draft ? 'akaun.register.draft' : 'akaun.register.about')" :draft="$draft">
+<x-customer.account :title="__('akaun.register')" :about="__($draft ? ($draft['card'] === null ? 'gambar.register' : 'akaun.register.draft') : 'akaun.register.about')" :draft="$draft">
     <form method="post" action="{{ lroute('daftar') }}" class="mt-7 grid gap-5">
         @csrf
         <x-customer.field name="name" :label="__('akaun.name')" required maxlength="80" autocomplete="name" />

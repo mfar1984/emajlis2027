@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Order;
 use App\Support\CardCatalog;
+use App\Support\EventForm;
 use App\Support\People;
 use App\Support\PromoError;
 use App\Support\Promotions;
@@ -63,13 +64,32 @@ class CheckoutController extends Controller
         return redirect()->to(lroute($request->user('customer') ? 'tempah.pakej' : 'daftar'));
     }
 
+    /**
+     * Acara untuk bergambar sahaja. Tiada kad untuk dipilih, jadi nama dan tarikh sudah mencukupi.
+     */
+    public function camera(Request $request): View
+    {
+        $draft = Draft::read($request);
+
+        return view('customer.camera-only', ['draft' => $draft && $draft['card'] === null ? $draft : null, 'types' => EventForm::cameraTypes()]);
+    }
+
+    public function storeCamera(Request $request): RedirectResponse
+    {
+        $data = $request->validate(...EventForm::cameraOnly($request, now(config('admin.timezone'))->toDateString()));
+        Draft::save($request, ['card' => null, 'time' => null, 'venue' => null, ...$data]);
+        $request->session()->forget('url.intended');
+
+        return redirect()->to(lroute($request->user('customer') ? 'tempah.pakej' : 'daftar'));
+    }
+
     public function plan(Request $request): View|RedirectResponse
     {
         if (! $draft = Draft::read($request)) {
             return redirect()->to(lroute('majlis'));
         }
 
-        return view('customer.plan', ['draft' => $draft, 'card' => $this->catalog->find($draft['card']), 'covered' => (bool) $this->covering($request->user('customer'))]);
+        return view($draft['card'] === null ? 'customer.plan-camera' : 'customer.plan', ['draft' => $draft, 'card' => $draft['card'] === null ? null : $this->catalog->find($draft['card']), 'covered' => (bool) $this->covering($request->user('customer'))]);
     }
 
     /**
@@ -92,10 +112,11 @@ class CheckoutController extends Controller
             throw ValidationException::withMessages(['plan' => __('tempah.error.blocked')]);
         }
 
-        $plan = $request->validate(['plan' => ['nullable', Rule::in([...config('site.camera_plans'), self::COVERED])]], ['plan' => __('tempah.error.plan')])['plan'] ?? null;
+        $plan = $request->validate(['plan' => [$draft['card'] === null ? 'required' : 'nullable', Rule::in([...config('site.camera_plans'), self::COVERED])]], ['plan' => __('tempah.error.plan')])['plan'] ?? null;
         $values = [
             'customer_id' => $customer->id, 'name' => $draft['name'], 'type' => $draft['type'], 'card' => $draft['card'], 'locale' => app()->getLocale(),
             'venue' => $draft['venue'], 'starts_at' => People::moment($draft['date'], $draft['time']),
+            ...$draft['card'] === null ? EventForm::CAMERA_ONLY : [],
         ];
 
         if ($plan === self::COVERED) {

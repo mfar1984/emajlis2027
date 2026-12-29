@@ -8,8 +8,11 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Rsvp;
 use App\Models\Song;
+use App\Support\EventForm;
 use App\Support\Guests;
 use App\Support\Invitation;
+use App\Support\People;
+use App\Support\QrSvg;
 use App\Support\Sales;
 use App\Support\SalesError;
 use App\Support\Seating;
@@ -39,6 +42,21 @@ class EventController extends Controller
 
     public function show(Event $event, Invitation $invitation): View
     {
+        $pending = $event->active || $event->viewer ? null : $event->orders()->where('status', Order::PENDING)->latest('id')->first();
+
+        if ($event->camera_only) {
+            $photos = $event->media()->where('kind', 'photo')->whereNull('hidden_at');
+
+            return view('customer.overview-camera', [
+                'event' => $event,
+                'qr' => QrSvg::make($event->cameraUrl()),
+                'types' => EventForm::cameraTypes(),
+                'count' => $event->may('album') ? (clone $photos)->count() : 0,
+                'shots' => $event->may('album') ? $photos->latest('id')->limit(12)->get() : collect(),
+                'pending' => $pending,
+            ]);
+        }
+
         $rows = $event->rsvps()->get();
         $totals = Guests::totals($rows, $event);
 
@@ -54,8 +72,21 @@ class EventController extends Controller
             'tags' => Seating::tags($event, $rows),
             'shots' => $event->plan && $event->may('album') ? $event->media()->where('kind', 'photo')->whereNull('hidden_at')->latest('id')->limit(8)->get() : collect(),
             'steps' => $this->steps($event, $totals),
-            'pending' => $event->active || $event->viewer ? null : $event->orders()->where('status', Order::PENDING)->latest('id')->first(),
+            'pending' => $pending,
         ]);
+    }
+
+    /**
+     * Nama, jenis, tarikh dan bahasa acara kamera sahaja. Majlis lain mengubahnya bersama kad.
+     */
+    public function details(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless($event->camera_only, 404);
+        [$rules, $errors] = EventForm::cameraOnly($request, '2020-01-02');
+        $data = $request->validate([...$rules, 'locale' => ['required', Rule::in([...array_keys(site_locales()), $event->locale])]], $errors);
+        $event->update([...Arr::except($data, 'date'), 'starts_at' => People::moment($data['date'], $event->localStart()?->format('H:i'))]);
+
+        return back()->with('done', __('urus.saved'));
     }
 
     public function more(Event $event): View

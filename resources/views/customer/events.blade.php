@@ -4,7 +4,7 @@
     <div class="d-in">
         <div class="d-hd">
             <div><h1 class="d-h1">{{ __('majlis.title') }}</h1><p>{{ $customer->name }}</p></div>
-            <a href="{{ lroute('kad-digital') }}" class="d-btn d-pri"><x-customer.icon name="plus" />{{ __('nav.create') }}</a>
+            <div class="d-row"><a href="{{ lroute('tempah.kamera') }}" class="d-btn"><x-customer.icon name="cam" />{{ __('gambar.only') }}</a><a href="{{ lroute('kad-digital') }}" class="d-btn d-pri"><x-customer.icon name="plus" />{{ __('nav.create') }}</a></div>
         </div>
         <x-customer.verify />
         @if ($draft)
@@ -29,7 +29,7 @@
                 </article>
             @empty
                 @if ($helping->isEmpty())
-                <div class="d-box"><h2 class="d-h2">{{ __('majlis.none') }}</h2><p class="d-mu">{{ __('majlis.none.about') }}</p><a href="{{ lroute('kad-digital') }}" class="d-btn d-pri d-mt">{{ __('majlis.choose') }}</a></div>
+                <div class="d-box"><h2 class="d-h2">{{ __('majlis.none') }}</h2><p class="d-mu">{{ __('majlis.none.about') }}</p><a href="{{ lroute('kad-digital') }}" class="d-btn d-pri d-mt">{{ __('majlis.choose') }}</a> <a href="{{ lroute('tempah.kamera') }}" class="d-btn d-mt">{{ __('gambar.only') }}</a></div>
                 @endif
             @endforelse
         </div>

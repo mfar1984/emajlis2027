@@ -25,6 +25,8 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
         ->name("$name.")
         ->group(function () {
             Route::get('/book', [CheckoutController::class, 'start'])->name('tempah');
+            Route::get('/book/camera', [CheckoutController::class, 'camera'])->name('tempah.kamera');
+            Route::post('/book/camera', [CheckoutController::class, 'storeCamera']);
             Route::get('/cards/{card}/book', [CheckoutController::class, 'card'])->name('kad-digital.tempah');
             Route::post('/cards/{card}/book', [CheckoutController::class, 'storeCard']);
 
@@ -72,6 +74,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                 Route::middleware('own.event')->prefix('events/{event}')->whereNumber('event')->scopeBindings()->group(function () {
                     Route::controller(EventController::class)->group(function () {
                         Route::get('/', 'show')->name('urus');
+                        Route::post('/details', 'details')->name('urus.butiran');
                         Route::get('/more', 'more')->name('urus.lagi');
                         Route::get('/payments', 'payments')->name('urus.bayaran');
                         Route::get('/camera', 'camera')->name('urus.kamera');

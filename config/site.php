@@ -57,6 +57,10 @@ return [
         'corporate' => ['image' => 'lampu', 'focus' => '50% 50%', 'items' => ['makan-malam' => 'corporate', 'anugerah' => 'corporate', 'pelancaran' => 'corporate', 'hari-keluarga' => 'corporate']],
     ],
 
+    // Acara yang hanya memerlukan kamera, dengan suasananya. Ia dijual di /book/camera dan tidak muncul dalam katalog kad.
+    // 'countdown' juga memaparkan kiraan detik ke tengah malam pada skrin dewan.
+    'camera_occasions' => ['countdown' => 'party', 'konsert' => 'party', 'karnival' => 'party', 'hari-sukan' => 'corporate'],
+
     // Dropdown Ciri: peringkat majlis => gambar dan [teks => sauh di laman utama, ikon]
     'menu_features' => [
         'before' => ['image' => 'cincin', 'items' => ['rsvp' => ['card', 'M3 5h14v10H3zM3 5l7 6 7-6'], 'map' => ['card', 'M10 18s6-5.2 6-10A6 6 0 0 0 4 8c0 4.8 6 10 6 10zM10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z'], 'table' => ['how', 'M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2h-2zM15 15h2v2h-2z']]],

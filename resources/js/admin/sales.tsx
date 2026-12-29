@@ -19,7 +19,7 @@ export const phoneText = (phone: string | null) => {
 };
 
 export type Contact = { id: number; name: string; email: string | null; phone: string | null; locale: string };
-export type EventBrief = { id: number; name: string; type: string; mood: string; at: string | null; venue: string | null; thumb: string | null; plan: string | null; active: boolean };
+export type EventBrief = { id: number; name: string; type: string; mood: string; at: string | null; venue: string | null; thumb: string | null; plan: string | null; camera_only: boolean; active: boolean };
 export type OrderRow = { id: number; number: string; status: OrderStatus; customer: string; event: string; package: string | null; kind: string | null; plan: string | null; total: number; at: string };
 export type OrderStatus = 'pending' | 'paid' | 'cancelled' | 'refunded';
 export type PaymentStatus = 'pending' | 'done' | 'failed' | 'cancelled';

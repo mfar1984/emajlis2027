@@ -83,3 +83,9 @@ html:has(> .km) { font-size: 16px; }
 .km-ib { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 50%; }
 .km-pages { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
 .km-pages a { width: auto; }
+
+/* Acara kamera sahaja: nama ialah pilihan, jadi ia berada di kepala kamera. */
+.km-siapa { min-height: 32px; font-size: 14px; color: #ffb38f; text-decoration: underline; text-underline-offset: 3px; }
+.km-nota { margin-top: 14px; text-align: center; }
+.km-form { display: grid; gap: 14px; }
+.km-form input { width: 100%; height: 54px; border: 1px solid #6d5549; border-radius: 12px; background: #1d1310; padding: 0 16px; font-size: 18px; color: #fff; }

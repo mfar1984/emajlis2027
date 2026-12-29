@@ -64,7 +64,7 @@ class Album
     /**
      * Simpan satu gambar atau nota suara. False bermaksud filem telefon ini, atau album ini, sudah penuh.
      *
-     * @param  array{kind: string, guest: string, device: string, key: string, tone: ?string, seconds: ?int, table: ?string}  $about
+     * @param  array{kind: string, guest: ?string, device: string, key: string, tone: ?string, seconds: ?int, table: ?string}  $about
      */
     public static function add(Event $event, UploadedFile $file, array $about): bool
     {

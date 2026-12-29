@@ -17,10 +17,13 @@ class OwnEvent
 {
     /** Perubahan yang direkodkan apabila majlis diurus bersama, mengikut kaedah dan alamat selepas /events/{event}/. */
     private const ACTIVITY = [
-        'POST card' => 'card', 'POST album' => 'camera', 'POST album/{media}' => 'photos', 'DELETE album/{media}' => 'photo_gone',
+        'POST card' => 'card', 'POST details' => 'details', 'POST album' => 'camera', 'POST album/{media}' => 'photos', 'DELETE album/{media}' => 'photo_gone',
         'POST guests' => 'guest_new', 'PUT guests/{rsvp}' => 'guest', 'DELETE guests/{rsvp}' => 'guest_gone', 'POST guests/{rsvp}/send' => 'sent', 'POST guests/limits' => 'limits',
         'PUT tables' => 'tables', 'POST screen' => 'screen', 'POST screen/items' => 'screen', 'POST screen/link' => 'screen_link',
     ];
+
+    /** Halaman kad, tetamu dan meja, yang tidak wujud bagi acara kamera sahaja. */
+    private const CARD_PAGES = ['card', 'preview', 'guests', 'tables'];
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -31,6 +34,10 @@ class OwnEvent
         if ($event->customer_id !== $customer->id) {
             $event->viewer = $event->helpers()->where('customer_id', $customer->id)->first() ?? abort(404);
             abort_unless($event->may($page, ! $request->isMethodSafe()), 403);
+        }
+
+        if ($event->camera_only && in_array(Str::before($page, '/'), self::CARD_PAGES, true)) {
+            return $request->isMethodSafe() ? redirect()->to(lroute('urus', ['event' => $event])) : abort(404);
         }
 
         $response = $next($request);
@@ -45,7 +52,7 @@ class OwnEvent
 
     private function record(Request $request, Event $event, string $what): void
     {
-        if (in_array($what, ['card', 'camera', 'limits'], true) && ! $event->getChanges()) {
+        if (in_array($what, ['card', 'details', 'camera', 'limits'], true) && ! $event->getChanges()) {
             return;
         }
 

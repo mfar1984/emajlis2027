@@ -18,12 +18,12 @@ use Illuminate\Support\Str;
 /**
  * Satu majlis pelanggan.
  */
-#[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
+#[Fillable(['customer_id', 'name', 'type', 'camera_only', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
     'locale', 'hosts', 'address', 'pin', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
     'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
 class Event extends Model
 {
-    protected $attributes = ['active' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'given_hall' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
+    protected $attributes = ['active' => false, 'camera_only' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'given_hall' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
         'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
         'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true, 'screen_style' => 'lampu'];
 
@@ -54,7 +54,7 @@ class Event extends Model
     protected function casts(): array
     {
         return [
-            'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean',
+            'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'camera_only' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
             'programme' => 'array', 'look' => 'array', 'look_files' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
             'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
@@ -257,6 +257,14 @@ class Event extends Model
     public function cameraUrl(?string $table = null): string
     {
         return route('kad.kamera', [$this->slug, ...$table ? ['m' => $table] : []]);
+    }
+
+    /**
+     * Saat yang dikira oleh skrin dewan bagi acara countdown: tengah malam pada penghujung hari acara.
+     */
+    public function countsTo(): ?CarbonImmutable
+    {
+        return $this->type === 'countdown' ? $this->localStart()?->startOfDay()->addDay() : null;
     }
 
     /**

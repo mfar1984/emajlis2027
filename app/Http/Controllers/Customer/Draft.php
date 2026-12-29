@@ -6,14 +6,14 @@ use App\Support\CardCatalog;
 use Illuminate\Http\Request;
 
 /**
- * Kad yang sedang ditempah, disimpan dalam sesi sehingga pelanggan mendaftar dan memilih pakej.
+ * Kad atau acara kamera sahaja (card null) yang sedang ditempah, disimpan dalam sesi sehingga pelanggan mendaftar dan memilih pakej.
  */
 class Draft
 {
     private const KEY = 'draft';
 
     /**
-     * @param  array{card: string, type: string, name: string, date: ?string, time: ?string, venue: ?string}  $draft
+     * @param  array{card: ?string, type: string, name: string, date: ?string, time: ?string, venue: ?string}  $draft
      */
     public static function save(Request $request, array $draft): void
     {
@@ -23,13 +23,13 @@ class Draft
     /**
      * Null jika tiada, atau jika kad itu sudah tidak dijual.
      *
-     * @return array{card: string, type: string, name: string, date: ?string, time: ?string, venue: ?string}|null
+     * @return array{card: ?string, type: string, name: string, date: ?string, time: ?string, venue: ?string}|null
      */
     public static function read(Request $request): ?array
     {
         $draft = $request->session()->get(self::KEY);
 
-        return $draft && app(CardCatalog::class)->find($draft['card']) ? $draft : null;
+        return $draft && ($draft['card'] === null || app(CardCatalog::class)->find($draft['card'])) ? $draft : null;
     }
 
     /**

@@ -32,9 +32,14 @@ class CardPageController extends Controller
 
     public function __construct(private readonly Invitation $invitation, private readonly CardCatalog $catalog) {}
 
-    public function show(Request $request, string $slug, ?string $token = null): Response
+    public function show(Request $request, string $slug, ?string $token = null): Response|RedirectResponse
     {
         $event = $this->find($slug);
+
+        if ($event->camera_only) {
+            return redirect()->to($event->cameraUrl());
+        }
+
         $rsvp = $token ? $this->invited($event, $token) : null;
 
         if (! $request->has('replied')) {

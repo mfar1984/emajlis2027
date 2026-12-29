@@ -435,6 +435,26 @@ export const copy = (text) => ({
     },
 });
 
+/** Simpan kod QR sebagai PNG besar untuk poster. Empat modul putih di sekelilingnya diperlukan oleh pengimbas. */
+export const qrkod = (qr, name) => ({
+    save() {
+        const unit = Math.floor(1600 / (qr.size + 8));
+        const side = unit * (qr.size + 8);
+        const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
+        const pen = canvas.getContext('2d');
+        pen.fillStyle = '#fff';
+        pen.fillRect(0, 0, side, side);
+        pen.fillStyle = '#000';
+        pen.setTransform(unit, 0, 0, unit, unit * 4, unit * 4);
+        pen.fill(new Path2D(qr.path));
+        canvas.toBlob((blob) => {
+            const url = URL.createObjectURL(blob);
+            Object.assign(document.createElement('a'), { href: url, download: `qr-${name}.png` }).click();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        });
+    },
+});
+
 /** Paparan contoh sahaja. Tukar kepada elemen <audio> apabila rakaman sebenar tersedia. */
 export const voice = (seconds) => ({
     playing: false, progress: 0, frame: 0,
