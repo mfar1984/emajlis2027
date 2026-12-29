@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\AlbumLife;
 use App\Support\CardLook;
 use App\Support\MapPlace;
+use App\Support\ScreenDecor;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,7 +49,7 @@ class Event extends Model
         });
         // Pautan kekal walaupun nama majlis diubah, kerana ia mungkin sudah dihantar kepada tetamu.
         static::creating(fn (self $event) => $event->slug ??= ltrim(Str::limit(Str::slug($event->name), 30, '').'-'.Str::lower(Str::random(6)), '-'));
-        static::deleted(fn (self $event) => Storage::disk('local')->delete([...array_filter([$event->photo, $event->gift_qr]), ...CardLook::files($event)]));
+        static::deleted(fn (self $event) => Storage::disk('local')->delete([...array_filter([$event->photo, $event->gift_qr]), ...CardLook::files($event), ...ScreenDecor::files($event)]));
     }
 
     protected function casts(): array
@@ -56,7 +57,7 @@ class Event extends Model
         return [
             'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'camera_only' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
-            'programme' => 'array', 'look' => 'array', 'look_files' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
+            'programme' => 'array', 'look' => 'array', 'look_files' => 'array', 'screen_decor' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
             'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
         ];
     }

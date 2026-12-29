@@ -26,8 +26,8 @@ class AdminRequest
         $response = $next($request);
 
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-        // Pratonton kad dipaparkan dalam bingkai di Studio dan borang rekaan.
-        $response->headers->set('X-Frame-Options', $request->routeIs('admin.events.preview', 'admin.cards.preview') ? 'SAMEORIGIN' : 'DENY');
+        // Pratonton kad dipaparkan dalam bingkai di Studio, borang rekaan dan penyunting skrin dewan.
+        $response->headers->set('X-Frame-Options', $request->routeIs('admin.events.preview', 'admin.cards.preview', 'admin.events.screen.preview') ? 'SAMEORIGIN' : 'DENY');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'same-origin');
         $response->headers->set('Cache-Control', 'no-store, private');

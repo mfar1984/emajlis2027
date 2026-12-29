@@ -167,6 +167,33 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-lihat .d-pilih { background: rgb(255 255 255 / .55); }
 .d-lihat .d-pilih button { flex: 1 0 auto; }
 .d-lihat .d-btn { border-color: transparent; }
+/* Penyunting skrin dewan: skrin sebenar di kiri, dan pemegang logo yang boleh diseret di atasnya */
+.d-reka .d-pentas { background: #e9e5e2; }
+.d-reka .d-panel { border-left: 1px solid var(--d-line); padding-top: 18px; }
+.d-reka .d-pentas > p { text-align: center; }
+.d-layar { display: grid; min-height: 0; flex: 1; place-items: center; overflow: hidden; }
+.d-layar > div { --u: calc(var(--lebar, 640px) / 100); position: relative; width: var(--lebar, 640px); aspect-ratio: 16 / 9; background: #171312; box-shadow: 0 18px 40px -18px rgb(40 15 10 / .6); }
+.d-layar iframe { position: absolute; top: 0; left: 0; width: 1600px; height: 900px; border: 0; transform: scale(var(--skala, .4)); transform-origin: 0 0; pointer-events: none; }
+.d-logo-semua { position: absolute; inset: 0; overflow: hidden; }
+.d-logo-semua > div { position: absolute; cursor: grab; touch-action: none; user-select: none; }
+.d-logo-semua > div:active { cursor: grabbing; }
+.d-logo-semua > .d-alas { padding: calc(1 * var(--u)); }
+.d-logo-semua img { display: block; width: 100%; height: auto; opacity: 0; pointer-events: none; }
+.d-logo-semua > div:is(:hover, [aria-pressed='true']) { outline: 2px solid #2f7de1; outline-offset: 2px; }
+.d-logo-semua span { position: absolute; right: -13px; bottom: -13px; width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50%; background: #2f7de1; box-shadow: 0 1px 4px rgb(0 0 0 / .4); cursor: nwse-resize; touch-action: none; }
+.d-logo-semua span::before { content: ''; position: absolute; inset: -10px; }
+.d-tengah { position: absolute; inset: 0 auto 0 50%; border-left: 1px dashed #2f7de1; }
+.d-tengah.d-datar { inset: 50% 0 auto; border: 0; border-top: 1px dashed #2f7de1; }
+.d-logo-senarai { margin: 12px 0 0; padding: 0; list-style: none; }
+.d-logo-senarai li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 14px; border: 1px solid var(--d-line); border-radius: 12px; padding: 10px 12px; }
+.d-logo-senarai li + li { margin-top: 8px; }
+.d-logo-senarai [data-on='true'] { border-color: #2f7de1; box-shadow: 0 0 0 1px #2f7de1; }
+/* Corak petak menunjukkan bahagian lutsinar, dan logo putih pun kelihatan. */
+.d-logo-senarai img { width: 72px; height: 60px; border-radius: 8px; background: repeating-conic-gradient(#b9b2ae 0 25%, #d3cdca 0 50%) 0 0 / 14px 14px; padding: 6px; object-fit: contain; }
+.d-logo-senarai .d-gelang { grid-template-columns: 52px minmax(0, 1fr); min-height: 36px; }
+.d-logo-senarai .d-row { justify-content: space-between; }
+.d-petak { display: flex; min-height: 44px; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.d-petak input { width: 20px; height: 20px; accent-color: var(--d-acc); }
 .d-pilih { display: flex; border-radius: 11px; background: #f0ecea; padding: 3px; }
 .d-pilih button { min-height: 40px; flex: 1; border-radius: 9px; padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--d-mute); }
 .d-pilih button:disabled { opacity: .4; cursor: default; }
@@ -597,6 +624,11 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
     .d-studio-hd .d-btn { padding: 0 10px; font-size: 14px; }
     .d-studio-hd .d-kecil { width: 40px; flex: none; padding: 0; }
     .d-studio-pg { flex-direction: column; }
+    .d-reka .d-studio-hd .d-h1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: 16px; }
+    .d-reka .d-pentas { height: auto; }
+    .d-layar { width: 100%; flex: none; aspect-ratio: 16 / 9; }
+    .d-reka .d-panel { border: 0; }
+    .d-reka .d-pentas > p { font-size: 13px; }
     .d-pentas { height: 42dvh; flex: none; order: -1; gap: 8px; padding: 10px 10px 8px; }
     .d-lihat { flex-wrap: nowrap; }
     .d-lihat .d-btn { min-height: 40px; padding: 0 10px; font-size: 13px; }

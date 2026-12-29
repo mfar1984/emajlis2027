@@ -9,6 +9,7 @@ use App\Http\Controllers\Customer\GuestController;
 use App\Http\Controllers\Customer\HelperController;
 use App\Http\Controllers\Customer\PlaceController;
 use App\Http\Controllers\Customer\ScreenController;
+use App\Http\Controllers\Customer\ScreenDesignController;
 use App\Http\Controllers\Customer\SeatingController;
 use App\Http\Controllers\Customer\VerificationController;
 use App\Http\Middleware\OwnLanguage;
@@ -107,6 +108,9 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                         Route::get('/items', 'items')->name('urus.skrin.isi');
                         Route::post('/items', 'mark');
                         Route::post('/link', 'renew')->name('urus.skrin.pautan');
+                        Route::get('/design', [ScreenDesignController::class, 'edit'])->name('urus.skrin.reka');
+                        Route::post('/design', [ScreenDesignController::class, 'update'])->middleware('throttle:240,1,reka');
+                        Route::get('/files/{file}', [ScreenDesignController::class, 'file'])->whereAlphaNumeric('file')->name('urus.skrin.fail');
                         Route::get('/try', 'preview')->name('urus.skrin.cuba');
                         Route::post('/buy', 'buy')->middleware('throttle:20,10')->block(30, 30)->name('urus.skrin.beli');
                     });

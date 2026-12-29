@@ -144,6 +144,12 @@ export function CameraCard({ event, camera, hall }: { event: EventHead; camera: 
                     {hall && <Switch label={t('events.screen_wishes')} about={t('events.screen_wishes_about')} disabled={locked} checked={data.screen_wishes} onChange={(screen_wishes) => set({ screen_wishes })} />}
                 </div>
                 {!locked && <div className="row"><button className="button primary" disabled={processing}>{t('common.save')}</button></div>}
+                {hall && !locked && (
+                    <div className="row studio-link">
+                        <a className="button" href={`/events/${event.id}/screen`}><Icon name="pen" />{t('events.screen_decor')}</a>
+                        <small>{t('events.screen_decor_about')}</small>
+                    </div>
+                )}
             </form>
         </Card>
     );

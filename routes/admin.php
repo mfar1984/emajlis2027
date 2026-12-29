@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\CardController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\EventScreenController;
 use App\Http\Controllers\Admin\EventStudioController;
 use App\Http\Controllers\Admin\HallController;
 use App\Http\Controllers\Admin\IntegrationController;
@@ -129,6 +130,13 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
                 Route::post('/studio/wish', 'wish')->name('events.wish');
                 Route::get('/preview', 'preview')->name('events.preview');
                 Route::get('/songs/{song}', 'listen')->withoutScopedBindings()->name('events.song');
+            });
+            // Latar dan logo skrin dewan, dengan penyunting yang sama seperti pelanggan.
+            Route::controller(EventScreenController::class)->middleware('can.do:events.edit')->prefix('screen')->group(function () {
+                Route::get('/', 'edit')->name('events.screen');
+                Route::post('/', 'update');
+                Route::get('/try', 'preview')->name('events.screen.preview');
+                Route::get('/files/{file}', 'file')->whereAlphaNumeric('file')->name('events.screen.file');
             });
             Route::put('/camera', 'updateCamera')->middleware('can.do:events.edit')->name('events.camera');
             // Membuka pakej tanpa bayaran sama kuasanya dengan membuat tempahan percuma.
