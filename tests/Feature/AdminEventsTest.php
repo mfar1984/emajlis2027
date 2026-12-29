@@ -225,6 +225,13 @@ class AdminEventsTest extends TestCase
         }
         $this->actingAs($this->admin, 'staff');
 
+        // Video ringkasan dibuka dan ditutup dengan cara yang sama.
+        $this->put($url, ['plan' => 'card', 'hall' => false, 'video' => true])->assertSessionHasErrors('video');
+        $this->put($url, ['plan' => 'basic', 'hall' => true, 'video' => true])->assertSessionHasNoErrors();
+        $this->assertTrue($event->refresh()->recap_on);
+        $this->put($url, ['plan' => 'basic', 'hall' => true, 'video' => false])->assertSessionHasNoErrors();
+        $this->assertFalse($event->refresh()->recap_on);
+
         // Tempoh yang sudah diberi tidak berubah bersama harga dan tempoh pakej, dan kekal selepas tempahan lain dibayar atau dipulangkan.
         config(['site.plans.basic.days' => 30]);
         $this->put($url, ['plan' => 'basic', 'hall' => true])->assertSessionHasNoErrors();

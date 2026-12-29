@@ -8,6 +8,7 @@ use App\Http\Controllers\Customer\EventController;
 use App\Http\Controllers\Customer\GuestController;
 use App\Http\Controllers\Customer\HelperController;
 use App\Http\Controllers\Customer\PlaceController;
+use App\Http\Controllers\Customer\RecapController;
 use App\Http\Controllers\Customer\ScreenController;
 use App\Http\Controllers\Customer\ScreenDesignController;
 use App\Http\Controllers\Customer\SeatingController;
@@ -113,6 +114,13 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                         Route::get('/files/{file}', [ScreenDesignController::class, 'file'])->whereAlphaNumeric('file')->name('urus.skrin.fail');
                         Route::get('/try', 'preview')->name('urus.skrin.cuba');
                         Route::post('/buy', 'buy')->middleware('throttle:20,10')->block(30, 30)->name('urus.skrin.beli');
+                    });
+
+                    Route::controller(RecapController::class)->prefix('video')->group(function () {
+                        Route::get('/', 'show')->name('urus.video');
+                        Route::post('/', 'update')->middleware('throttle:120,1,video');
+                        Route::get('/photos/{media}', 'photo')->whereNumber('media')->withoutScopedBindings()->name('urus.video.gambar');
+                        Route::post('/buy', 'buy')->middleware('throttle:20,10')->block(30, 30)->name('urus.video.beli');
                     });
 
                     Route::controller(CardController::class)->group(function () {

@@ -144,8 +144,9 @@ class EventController extends Controller
      */
     public function updateRights(Request $request, Event $event): RedirectResponse
     {
-        $data = $request->validate(['plan' => ['present', 'nullable', Rule::in(['card', ...self::plans($event)])], 'hall' => ['required', 'boolean:strict']]);
-        $read = fn () => ['plan' => self::package($event), 'hall_display' => $event->hall_display];
+        $data = $request->validate(['plan' => ['present', 'nullable', Rule::in(['card', ...self::plans($event)])], 'hall' => ['required', 'boolean:strict'], 'video' => ['sometimes', 'boolean:strict']]);
+        $data['video'] ??= $event->recap_on;
+        $read = fn () => ['plan' => self::package($event), 'hall_display' => $event->hall_display, 'recap_on' => $event->recap_on];
         $before = $read();
 
         DB::transaction(function () use ($event, $data) {
@@ -169,7 +170,15 @@ class EventController extends Controller
                 throw ValidationException::withMessages(['hall' => __('admin.events.hall_needs_camera')]);
             }
 
-            $event->forceFill(['given_plan' => $plan, 'given_days' => $days, 'given_hall' => $data['hall'] && ! $bought['hall']])->save();
+            if ($bought['video'] && ! $data['video']) {
+                throw ValidationException::withMessages(['video' => __('admin.events.hall_paid')]);
+            }
+
+            if ($data['video'] && in_array($data['plan'], [null, 'card'], true)) {
+                throw ValidationException::withMessages(['video' => __('admin.events.video_needs_camera')]);
+            }
+
+            $event->forceFill(['given_plan' => $plan, 'given_days' => $days, 'given_hall' => $data['hall'] && ! $bought['hall'], 'given_recap' => $data['video'] && ! $bought['video']])->save();
             $event->refreshRights();
         });
 
@@ -388,8 +397,9 @@ class EventController extends Controller
             'rights' => [
                 'plan' => self::package($event),
                 'hall' => $event->hall_display,
-                'given' => $event->given_plan !== null || $event->given_hall,
-                'bought' => ['plan' => $bought['plan'] ?? ($bought['active'] ? 'card' : null), 'hall' => $bought['hall']],
+                'video' => $event->recap_on,
+                'given' => $event->given_plan !== null || $event->given_hall || $event->given_recap,
+                'bought' => ['plan' => $bought['plan'] ?? ($bought['active'] ? 'card' : null), 'hall' => $bought['hall'], 'video' => $bought['video']],
                 // Pakej yang lebih pendek daripada yang sudah dibayar tidak menambah apa-apa.
                 'plans' => collect(config('site.plans'))->only(self::plans($event))->map(fn (array $plan, string $key) => ['key' => $key, 'days' => $key === $event->given_plan ? $event->given_days : $plan['days']])
                     ->filter(fn (array $plan) => $plan['key'] === $bought['plan'] || $plan['days'] > $bought['days'])->values(),

@@ -48,8 +48,10 @@
         "@fontsource/parisienne": "^6.0.0",
         "@fontsource/pinyon-script": "^6.0.1",
         "@fontsource/poiret-one": "^6.0.1",
+        "@mediabunny/aac-encoder": "^1.66.8",
         "@mediapipe/tasks-vision": "1.5.0",
         "alpinejs": "^3.17.6",
-        "leaflet": "^1.9.4"
+        "leaflet": "^1.9.4",
+        "mediabunny": "^1.66.8"
     }
 }

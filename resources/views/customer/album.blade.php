@@ -44,6 +44,8 @@
             </div>
         @endif
 
+        @if ($any && App\Support\Recap::offered($event) && $event->may('video'))<a class="d-li d-tile d-vid" href="{{ lroute('urus.video', ['event' => $event]) }}"><x-customer.icon name="play" /><span><b>{{ __('video.title') }}</b><small>{{ __('video.more') }}</small></span><x-customer.icon name="go" /></a>@endif
+
         @if ($any || $counts['greetings'])
             <nav class="d-chips {{ $any ? '' : 'd-mt' }}" aria-label="{{ __('urus.tab.urus.album') }}">
                 @foreach ($counts as $name => $n)<a href="{{ lroute('urus.album', ['event' => $event, ...$name === 'photos' ? [] : ['show' => $name]]) }}" @if ($tab === $name) aria-current="page" @endif>{{ __("album.tab.$name") }} <span>{{ $n }}</span></a>@endforeach

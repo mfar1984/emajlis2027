@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Customer;
 
 use App\Models\Event;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Promotion;
 use App\Support\PromoError;
 use App\Support\Promotions;
 use App\Support\Sales;
 use App\Support\SalesError;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -82,5 +85,42 @@ class Codes
         }
 
         return $order->url();
+    }
+
+    /**
+     * Beli satu tambahan, contohnya skrin dewan, untuk majlis yang sudah ada kamera.
+     * Kunci bagi setiap majlis, kerana dua peranti mempunyai dua sesi dan boleh membuat dua tempahan serentak.
+     */
+    public static function addon(Sales $sales, Event $event, string $addon, ?string $code): RedirectResponse
+    {
+        return Cache::lock("beli-$addon-$event->id", 60)->block(30, fn () => redirect()->away(self::checkout($sales, $event, $addon, $code)));
+    }
+
+    private static function checkout(Sales $sales, Event $event, string $addon, ?string $code): string
+    {
+        $lines = $sales->lines(null, null, [$addon]);
+        $total = array_sum(array_column($lines, 'price'));
+
+        // Tempahan tambahan ini yang belum dibayar digunakan semula, atau diganti jika harganya sudah berubah.
+        foreach ($event->orders()->with('items')->where('status', Order::PENDING)->get() as $order) {
+            if ($order->items->where('kind', OrderItem::ADDON)->where('item', $addon)->isEmpty()) {
+                continue;
+            }
+
+            // Tempahan yang disusun oleh staf bersama item lain kekal dengan harga yang sudah dipersetujui.
+            if ($order->beforePromo() === $total || $order->items->count() > 1) {
+                return self::pay($sales, $order, $code);
+            }
+
+            self::check($order, $lines, $code);
+
+            try {
+                $sales->cancel($order);
+            } catch (SalesError) {
+                return $order->url();
+            }
+        }
+
+        return self::order($sales, $event, $lines, $code);
     }
 }

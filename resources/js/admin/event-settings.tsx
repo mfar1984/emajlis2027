@@ -43,15 +43,16 @@ export function useSettings<T extends object>(url: string, values: T, saved: (da
 export type Rights = {
     plan: string | null;
     hall: boolean;
+    video: boolean;
     given: boolean;
-    bought: { plan: string | null; hall: boolean };
+    bought: { plan: string | null; hall: boolean; video: boolean };
     plans: { key: string; days: number }[];
     order: { id: number; number: string } | null;
 };
 
 function RightsSheet({ event, rights, onClose }: { event: EventHead; rights: Rights; onClose: () => void }) {
     const { t } = useText();
-    const { data, setData, put, processing, errors } = useForm({ plan: rights.plan, hall: rights.hall });
+    const { data, setData, put, processing, errors } = useForm({ plan: rights.plan, hall: rights.hall, video: rights.video });
     const camera = data.plan !== null && data.plan !== 'card';
 
     return (
@@ -64,7 +65,7 @@ function RightsSheet({ event, rights, onClose }: { event: EventHead; rights: Rig
                     put(`/events/${event.id}/rights`, { preserveScroll: true, onSuccess: onClose });
                 }}
             >
-                <Select label={t('orders.package')} value={data.plan ?? ''} error={errors.plan} hint={rights.bought.plan ? t('events.plan_paid') : undefined} onChange={(plan) => setData({ plan: plan || null, hall: data.hall && plan !== '' && plan !== 'card' })}>
+                <Select label={t('orders.package')} value={data.plan ?? ''} error={errors.plan} hint={rights.bought.plan ? t('events.plan_paid') : undefined} onChange={(plan) => setData({ plan: plan || null, hall: data.hall && plan !== '' && plan !== 'card', video: data.video && plan !== '' && plan !== 'card' })}>
                     {!rights.bought.plan && <option value="">{t('events.not_open')}</option>}
                     {(!rights.bought.plan || rights.bought.plan === 'card') && <option value="card">{t('events.card_only')}</option>}
                     {rights.plans.map((plan) => <option key={plan.key} value={plan.key}>{t('events.plan_days', { name: t(`orders.plans.${plan.key}`), n: plan.days })}</option>)}
@@ -72,6 +73,10 @@ function RightsSheet({ event, rights, onClose }: { event: EventHead; rights: Rig
                 <div>
                     <Switch label={t('packages.hall.name')} about={t(rights.bought.hall ? 'events.hall_paid' : camera ? 'packages.hall.about' : 'events.hall_needs_camera')} disabled={rights.bought.hall || !camera} checked={data.hall} onChange={(hall) => setData('hall', hall)} />
                     {errors.hall && <p className="error">{errors.hall}</p>}
+                </div>
+                <div>
+                    <Switch label={t('packages.video.name')} about={t(rights.bought.video ? 'events.hall_paid' : camera ? 'packages.video.about' : 'events.video_needs_camera')} disabled={rights.bought.video || !camera} checked={data.video} onChange={(video) => setData('video', video)} />
+                    {errors.video && <p className="error">{errors.video}</p>}
                 </div>
                 <div className="row"><button className="button primary" disabled={processing}>{t('common.save')}</button></div>
             </form>
@@ -91,6 +96,7 @@ export function RightsCard({ event, rights, album }: { event: EventHead; rights:
                 <div><Chip icon="cam" /><span className="words"><small>{t('orders.package')}</small><b>{event.plan ? t(`orders.plans.${event.plan}`) : t(event.active ? 'events.card_only' : 'events.unpaid')}</b></span></div>
                 {!album && <div><Chip icon="cal" /><span className="words"><small>{t('events.album_until')}</small><b>{t('events.no_album')}</b></span></div>}
                 <div><Chip icon="eye" /><span className="words"><small>{t('packages.hall.name')}</small><b>{t(rights.hall ? 'events.included' : 'events.not_included')}</b></span></div>
+                <div><Chip icon="play" /><span className="words"><small>{t('packages.video.name')}</small><b>{t(rights.video ? 'events.included' : 'events.not_included')}</b></span></div>
             </div>
             {(rights.order || rights.given || mayChange) && (
                 <div className="box divided">

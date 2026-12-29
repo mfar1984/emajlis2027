@@ -43,6 +43,7 @@ class Settings
             'hall_price' => 'site.addons.hall.price', 'hall_on' => 'site.addons.hall.on',
             'extend_price' => 'site.addons.extend.price', 'extend_on' => 'site.addons.extend.on',
             'print_price' => 'site.addons.print.price', 'print_on' => 'site.addons.print.on',
+            'video_price' => 'site.addons.video.price', 'video_on' => 'site.addons.video.on',
         ],
         'filters' => ['tones' => 'site.tones'],
         'floor' => [

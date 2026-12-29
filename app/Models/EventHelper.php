@@ -30,8 +30,8 @@ class EventHelper extends Model
      */
     private const ROLES = [
         'all' => [
-            'see' => ['', 'more', 'card', 'preview', 'guests', 'tables', 'album', 'qr-cards', 'try-camera', 'screen'],
-            'change' => ['card', 'details', 'guests', 'tables', 'album', 'screen', 'leave'],
+            'see' => ['', 'more', 'card', 'preview', 'guests', 'tables', 'album', 'qr-cards', 'try-camera', 'screen', 'video'],
+            'change' => ['card', 'details', 'guests', 'tables', 'album', 'screen', 'video', 'leave'],
         ],
         'guests' => [
             'see' => ['', 'more', 'preview', 'guests', 'tables'],
@@ -44,7 +44,7 @@ class EventHelper extends Model
     ];
 
     /** Membeli dan menukar alamat skrin ialah urusan pemilik, walaupun halamannya boleh diurus oleh pembantu. */
-    private const OWNER = ['screen/buy', 'screen/link'];
+    private const OWNER = ['screen/buy', 'screen/link', 'video/buy'];
 
     protected function casts(): array
     {

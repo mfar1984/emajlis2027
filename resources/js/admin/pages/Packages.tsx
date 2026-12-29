@@ -9,12 +9,12 @@ const TABS = ['packages', 'addons', 'filters'] as const;
 
 type Names = Record<'ms' | 'en' | 'zh', string | null>;
 type Plan = { key: 'basic' | 'double' | 'corporate' | 'camera'; name: string; about: string; features: string[]; price: number; was: number | null; days: number; events: number; recommended: boolean; on: boolean; names: Names | null; defaults: Names | null };
-type Addon = { key: 'hall' | 'extend' | 'print'; price: number | null; on: boolean };
+type Addon = { key: 'hall' | 'extend' | 'print' | 'video'; price: number | null; on: boolean };
 type Tone = { key: string; name: string; on: boolean };
 type Props = { tab: (typeof TABS)[number]; plans: Plan[]; addons: Addon[]; tones: Tone[]; photo: string };
 
 const PLAN_ICONS: Record<Plan['key'], IconName> = { basic: 'cam', double: 'copy', corporate: 'users', camera: 'cam' };
-const ADDON_ICONS: Record<Addon['key'], IconName> = { hall: 'eye', extend: 'log', print: 'grid' };
+const ADDON_ICONS: Record<Addon['key'], IconName> = { hall: 'eye', extend: 'log', print: 'grid', video: 'play' };
 /* Sama dengan [data-tone] dalam resources/css/app.css, yang tidak dimuatkan oleh panel. */
 const TONE_LOOKS: Record<string, string> = { classic: 'sepia(.22) hue-rotate(16deg) saturate(.8) contrast(.95) brightness(1.08)', mono: 'grayscale(1) contrast(1.16)' };
 

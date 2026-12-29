@@ -114,6 +114,8 @@ return [
         'hall' => ['price' => null, 'on' => false],
         'extend' => ['price' => null, 'on' => false, 'days' => 90],
         'print' => ['price' => null, 'on' => false],
+        // Harga cadangan. Ia belum dijual sehingga dihidupkan dalam panel admin.
+        'video' => ['price' => 39, 'on' => false],
     ],
 
     // Tona filem yang ditawarkan kepada tetamu. Rupanya ditetapkan oleh [data-tone] dalam app.css.

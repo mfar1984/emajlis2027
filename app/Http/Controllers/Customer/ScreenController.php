@@ -6,19 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\ScreenController as Screen;
 use App\Models\Event;
 use App\Models\Media;
-use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Rsvp;
 use App\Models\Song;
 use App\Support\HallScreen;
 use App\Support\Sales;
-use App\Support\SalesError;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -114,36 +110,7 @@ class ScreenController extends Controller
             throw ValidationException::withMessages(['screen' => __('tempah.error.blocked')]);
         }
 
-        // Kunci bagi setiap majlis, kerana dua peranti mempunyai dua sesi dan boleh membuat dua tempahan serentak.
-        return Cache::lock("beli-skrin-$event->id", 60)->block(30, fn () => redirect()->away($this->checkout($event, $sales, Codes::read($request))));
-    }
-
-    private function checkout(Event $event, Sales $sales, ?string $code): string
-    {
-        $lines = $sales->lines(null, null, ['hall']);
-        $total = array_sum(array_column($lines, 'price'));
-
-        // Tempahan skrin yang belum dibayar digunakan semula, atau diganti jika harganya sudah berubah.
-        foreach ($event->orders()->with('items')->where('status', Order::PENDING)->get() as $order) {
-            if ($order->items->where('kind', OrderItem::ADDON)->where('item', 'hall')->isEmpty()) {
-                continue;
-            }
-
-            // Tempahan yang disusun oleh staf bersama item lain kekal dengan harga yang sudah dipersetujui.
-            if ($order->beforePromo() === $total || $order->items->count() > 1) {
-                return Codes::pay($sales, $order, $code);
-            }
-
-            Codes::check($order, $lines, $code);
-
-            try {
-                $sales->cancel($order);
-            } catch (SalesError) {
-                return $order->url();
-            }
-        }
-
-        return Codes::order($sales, $event, $lines, $code);
+        return Codes::addon($sales, $event, 'hall', Codes::read($request));
     }
 
     /**
