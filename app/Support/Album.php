@@ -66,8 +66,9 @@ class Album
      *
      * @param  array{kind: string, guest: ?string, device: string, key: string, tone: ?string, seconds: ?int, table: ?string}  $about
      * @param  ?UploadedFile  $original  gambar yang sama sebelum kesan "Cantik" dipakai dalam telefon
+     * @param  ?UploadedFile  $stamp  cap nama, tarikh dan masa sebagai PNG lut sinar
      */
-    public static function add(Event $event, UploadedFile $file, array $about, ?UploadedFile $original = null): bool
+    public static function add(Event $event, UploadedFile $file, array $about, ?UploadedFile $original = null, ?UploadedFile $stamp = null): bool
     {
         $sent = fn () => $event->media()->where('upload_key', $about['key'])->exists() || Cache::has(Media::deletedKey($event->id, $about['key']));
 
@@ -81,7 +82,7 @@ class Album
 
         $disk = self::disk();
         $name = "majlis/$event->id/".Str::lower((string) Str::ulid());
-        $files = $about['kind'] === 'photo' ? self::develop($file, $about['tone'] ?? 'plain', $name, $original) : self::sound($file, $name);
+        $files = $about['kind'] === 'photo' ? self::develop($file, $about['tone'] ?? 'plain', $name, $original, $stamp) : self::sound($file, $name);
         $paths = array_values(array_filter([$files['path'][0], $files['thumb'][0] ?? null, $files['original'][0] ?? null]));
         StrayFiles::note($disk, $paths);
 
@@ -245,15 +246,21 @@ class Album
      *
      * @return array{mime: string, path: array{string, string}, thumb: array{string, string}, original: array{string, string}|null}
      */
-    private static function develop(UploadedFile $file, string $tone, string $name, ?UploadedFile $untouched = null): array
+    private static function develop(UploadedFile $file, string $tone, string $name, ?UploadedFile $untouched = null, ?UploadedFile $stamp = null): array
     {
         $photo = self::upright($file);
+        $mark = $stamp ? self::mark($stamp, $photo) : null;
         $original = match (true) {
             $untouched !== null => ["$name-asal.jpg", self::jpeg(self::upright($untouched), 90)],
-            $tone !== 'plain' => ["$name-asal.jpg", self::jpeg($photo, 90)],
+            $tone !== 'plain' || $mark !== null => ["$name-asal.jpg", self::jpeg($photo, 90)],
             default => null,
         };
         self::tint($photo, $tone);
+
+        if ($mark) {
+            self::stamp($photo, $mark);
+        }
+
         $scale = min(1, 640 / max(imagesx($photo), imagesy($photo)));
 
         return [
@@ -262,6 +269,32 @@ class Album
             'thumb' => ["$name-kecil.jpg", self::jpeg(imagescale($photo, max(1, (int) round(imagesx($photo) * $scale)), max(1, (int) round(imagesy($photo) * $scale))), 78)],
             'original' => $original,
         ];
+    }
+
+    /**
+     * Cap yang rosak atau terlalu besar diabaikan. Gambar tetamu tetap disimpan tanpanya.
+     */
+    private static function mark(UploadedFile $file, GdImage $photo): ?GdImage
+    {
+        if (! $file->isValid() || $file->getSize() > 1024 * 1024) {
+            return null;
+        }
+
+        [$width, $height, $type] = @getimagesize($file->getRealPath()) ?: [0, 0, 0];
+        $fits = $width > 0 && $width <= imagesx($photo) && $height <= imagesy($photo) && $width * $height <= imagesx($photo) * imagesy($photo) * .15;
+
+        return $type === IMAGETYPE_PNG && $fits ? (@imagecreatefrompng($file->getRealPath()) ?: null) : null;
+    }
+
+    /**
+     * Tengah tepi kanan pada gambar tegak, tengah tepi bawah pada gambar melintang. Tempat yang sama dikira dalam kamera/cap.js.
+     */
+    private static function stamp(GdImage $photo, GdImage $mark): void
+    {
+        [$width, $height, $w, $h] = [imagesx($photo), imagesy($photo), imagesx($mark), imagesy($mark)];
+        imagealphablending($photo, true);
+        [$x, $y] = $height >= $width ? [$width - $w, intdiv($height - $h, 2)] : [intdiv($width - $w, 2), $height - $h];
+        imagecopy($photo, $mark, $x, $y, 0, 0, $w, $h);
     }
 
     private static function upright(UploadedFile $file): GdImage

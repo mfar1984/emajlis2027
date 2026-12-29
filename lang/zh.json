@@ -1042,6 +1042,8 @@
     "album.shots.n": ":n 张",
     "album.tone": "胶片色调",
     "album.tone.choose": "宾客自选",
+    "album.stamp": "名称与日期印记",
+    "album.stamp.about": "每张新照片的边缘会印上活动名称、日期与时间，像胶片相机一样。原图保存时不带印记。",
     "album.view": "谁可以查看相册",
     "album.view.private": "仅限我自己",
     "album.view.live": "宾客，立即可见",

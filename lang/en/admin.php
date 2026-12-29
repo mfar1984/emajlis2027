@@ -1248,6 +1248,8 @@ return [
         'tone_choose' => 'Guests choose',
         'album_view' => 'Who can see the album',
         'album_at' => 'Opens to guests on',
+        'photo_stamp' => 'Name and date stamp',
+        'photo_stamp_about' => 'The event name, date and time are printed along the edge of every new photo, like a film camera. The original is kept without it.',
         'album_review' => 'Review photos first',
         'album_review_about' => 'New photos stay hidden from guests until the host shows them.',
         'screen_review' => 'Approve before the hall display',

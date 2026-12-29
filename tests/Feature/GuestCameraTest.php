@@ -99,6 +99,54 @@ class GuestCameraTest extends TestCase
         $this->assertSame(3, $this->event->media()->count());
     }
 
+    /** Jalur jingga legap sebagai ganti cap sebenar, yang dilukis oleh telefon. */
+    private function strip(int $width, int $height): UploadedFile
+    {
+        $image = imagecreatetruecolor($width, $height);
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 122, 46));
+        imagepng($image, $path = tempnam(sys_get_temp_dir(), 'cap'));
+
+        return new UploadedFile($path, 'cap.png', null, null, true);
+    }
+
+    public function test_the_stamp_is_printed_after_the_tone_and_never_on_the_original(): void
+    {
+        $orange = function (string $path, int $x, int $y): bool {
+            $colour = imagecolorat(imagecreatefromstring(Storage::disk('local')->get($path)), $x, $y);
+
+            return ($colour >> 16 & 255) > 200 && ($colour & 255) < 110;
+        };
+        $this->event->update(['shots' => 9]);
+
+        // Melintang: tengah tepi bawah. Tona mono tidak menukar warna cap.
+        $this->send(1, ['stamp' => $this->strip(500, 60)])->assertOk();
+        $photo = $this->event->media()->sole();
+        $this->assertTrue($orange($photo->path, 600, 870));
+        $this->assertFalse($orange($photo->path, 600, 800));
+        $this->assertFalse($orange($photo->untoned, 600, 870));
+
+        // Tegak: tengah tepi kanan. Tanpa tona pun, salinan tanpa cap disimpan.
+        $this->event->update(['film_tone' => 'plain']);
+        $tall = fn () => UploadedFile::fake()->image('x.jpg', 900, 1200);
+        $this->send(2, ['tone' => 'plain', 'file' => $tall(), 'stamp' => $this->strip(60, 500)])->assertOk();
+        $photo = $this->event->media()->latest('id')->first();
+        $this->assertTrue($orange($photo->path, 870, 600));
+        $this->assertFalse($orange($photo->untoned, 870, 600));
+
+        // Cap yang rosak atau menutup gambar diabaikan, tetapi gambarnya disimpan.
+        foreach ([$this->strip(900, 800), UploadedFile::fake()->createWithContent('x.png', 'teks'), 'teks'] as $n => $bad) {
+            $this->send(3 + $n, ['tone' => 'plain', 'file' => $tall(), 'stamp' => $bad])->assertOk();
+            $this->assertNull($this->event->media()->latest('id')->first()->untoned);
+        }
+
+        // Tuan rumah menutupnya: telefon lama yang masih menghantar cap tidak mengubah gambar.
+        $this->event->update(['photo_stamp' => false]);
+        $this->send(6, ['tone' => 'plain', 'file' => $tall(), 'stamp' => $this->strip(60, 500)])->assertOk();
+        $this->assertFalse($orange($this->event->media()->latest('id')->first()->path, 870, 600));
+        $this->actingAs($this->customer, 'customer')->post("/events/{$this->event->id}/album", ['shots' => 9, 'film_tone' => 'choose', 'photo_stamp' => 1, 'album_view' => 'private', 'album_review' => 0])->assertSessionHasNoErrors();
+        $this->assertTrue($this->event->refresh()->photo_stamp);
+    }
+
     public function test_film_runs_out_per_phone_and_retries_do_not_count_twice(): void
     {
         $this->send(1)->assertOk();

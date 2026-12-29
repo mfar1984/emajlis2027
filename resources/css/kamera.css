@@ -39,6 +39,14 @@ html:has(> .km) { font-size: 16px; }
 .km-view :is(video, canvas)[data-flip='true'] { transform: scaleX(-1); }
 .km-view > i { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .km-flip { position: absolute; right: 10px; bottom: 10px; display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: rgb(15 9 7 / .6); }
+/* Cap nama, tarikh dan masa di tepi gambar. Tempatnya dikira dalam kamera/cap.js. */
+.km-view .km-cap { position: absolute; inset: 0; pointer-events: none; }
+.km-view .km-cap canvas { inset: auto; height: auto; object-fit: fill; }
+.km-cetak { position: relative; width: 100%; height: 100%; min-height: 0; margin: auto; }
+.km-cetak[style*='aspect-ratio'] { height: auto; }
+.km-cetak > img:first-child { width: 100%; height: 100%; object-fit: contain; }
+.km-cap-gambar { position: absolute; height: auto; }
+
 /* Panel laras: pemidang tilik mengecil supaya kesannya kelihatan semasa slider digerakkan. */
 .km-view.km-kecil { max-height: calc(100svh - 510px); min-height: 220px; }
 .km-cantik { position: absolute; left: 10px; bottom: 10px; display: flex; min-height: 48px; align-items: center; gap: 7px; border-radius: 99px; background: rgb(15 9 7 / .6); padding: 0 17px 0 13px; font-size: 15px; font-weight: 600; }

@@ -26,6 +26,7 @@
             <div class="km-view" x-bind:class="panel && 'km-kecil'">
                 <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-label="{{ __('kamera.viewfinder') }}"></video>
                 <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-hidden="true"></canvas>
+                <div class="km-cap" x-ref="cap" x-show="live" aria-hidden="true"></div>
                 <i x-ref="flash"></i>
                 <button type="button" class="km-cantik" x-show="retouch && left" x-on:click="panel = ! panel" x-bind:aria-expanded="panel" aria-controls="cantik"><x-kamera.ikon name="cantik" />{{ __('kamera.retouch') }}</button>
                 <button type="button" class="km-flip" x-show="live" x-on:click="flip" aria-label="{{ __('kamera.flip') }}"><x-kamera.ikon name="flip" /></button>
@@ -60,7 +61,10 @@
 
         <dialog class="km-big" x-ref="besar" aria-label="{{ __('kamera.see') }}">
             <button type="button" class="km-x" x-on:click="$refs.besar.close()" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
-            <img x-bind:src="view?.url" x-bind:data-tone="view?.tone" alt="">
+            <div class="km-cetak" x-bind:style="view?.cap && `aspect-ratio:${view.ratio};width:min(100%, ${view.ratio * 100}dvh)`">
+                <img x-bind:src="view?.url" x-bind:data-tone="view?.tone" alt="">
+                <template x-if="view?.cap"><img class="km-cap-gambar" x-bind:src="view.cap" x-bind:style="view.place" alt=""></template>
+            </div>
         </dialog>
 
         @if ($event->camera_only)<dialog class="km-sheet" x-ref="siapa" aria-labelledby="tajuk-siapa">

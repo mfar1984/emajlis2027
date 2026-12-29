@@ -1042,6 +1042,8 @@
     "album.shots.n": ":n photos",
     "album.tone": "Film tone",
     "album.tone.choose": "Guests choose",
+    "album.stamp": "Name and date stamp",
+    "album.stamp.about": "The event name, date and time are printed along the edge of every new photo, like a film camera. The original is kept without it.",
     "album.view": "Who can see the album",
     "album.view.private": "Only me",
     "album.view.live": "Guests, right away",
