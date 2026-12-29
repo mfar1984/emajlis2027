@@ -101,6 +101,8 @@ php artisan admin:reset-2fa nama@contoh.my
 | Butang kongsi dengan frame acara dan logo skrin dewan (`events.photo_share`): rupa frame | `resources/js/kamera/kongsi.js`, `app/Support/ShareFrame.php` |
 | Skrin dewan (`/screen/...`) dan kawalannya | `app/Support/HallScreen.php`, `app/Http/Controllers/ScreenController.php`, `app/Http/Controllers/Customer/ScreenController.php`, `resources/js/skrin.js`, `resources/js/skrin/` (gaya, bar dan panel tetapan), `resources/js/papan.js`, `resources/css/skrin.css`, `resources/css/skrin-gaya.css` |
 | Acara kamera sahaja, tanpa kad (`/book/camera`, `events.camera_only`): pakej, jenis acara, borang dan tetapan permulaan. Nama, harga dan jualannya diubah dalam panel admin, Camera packages. Jenis `lain` ditaip sendiri (`events.type_name`, `Event::typeName()`) dan boleh dipilih untuk majlis berkad juga | `plans.camera` dan `camera_occasions` dalam `config/site.php`, `app/Support/EventForm.php`, `resources/views/customer/*camera*.blade.php` |
+| Video ringkasan (`/events/.../video`): susunan babak dan lukisan (`lukis.js`), pilihan automatik (`pilih.js`), rentak lagu (`lagu.js`) dan fail MP4 (`rakam.js`) | `app/Support/Recap.php`, `app/Http/Controllers/Customer/RecapController.php`, `resources/js/ringkasan.js`, `resources/js/video/` |
+| Nota suara tetamu, dan suisnya bagi setiap acara (`events.voice_on`) | `record()` dalam `resources/js/kamera.js`, `store()` dalam `app/Http/Controllers/CameraController.php` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
 | Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
 | Pengesahan e-mel pelanggan | `app/Support/EmailVerification.php`, `app/Notifications/VerifyEmail.php`, `resources/views/customer/verify.blade.php` |
@@ -131,6 +133,17 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Cabutan bertuah dimulakan oleh tuan rumah, pembantunya atau staf (`/screen/draw`, `app/Support/Draws.php`, `skrin/cabutan.js`). Pelayan memilih pemenang; skrin hanya memainkan animasinya. Setiap telefon mendapat satu peluang tanpa mengira jumlah gambar, dan telefon yang menang tidak dipilih lagi (`lucky_draws`). Hanya gambar yang boleh dipaparkan di skrin dikira. Nama pemenang dipadam bersama gambar album.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
 - Acara jenis Countdown tahun baru memaparkan kiraan detik ke tengah malam pada penghujung hari acara (`Event::countsTo()`). Sepuluh saat terakhir memenuhi skrin.
+
+## Video ringkasan
+
+- Dijual sebagai tambahan Recap video. Ubah harganya (cadangan RM39) dan hidupkannya dalam Camera packages, tab Add-ons. Sebelum itu, pelanggan tidak melihatnya. Staf boleh membukanya untuk satu majlis tanpa tempahan.
+- Tuan rumah (Tetapan kamera) dan staf (kad Kamera dan album) boleh menutupnya bagi satu acara dengan `events.recap_show`. Hak yang sudah dibeli kekal.
+- MP4 dibina dalam pelayar tuan rumah dengan WebCodecs (pustaka `mediabunny`), jadi pelayan tidak membina atau menyimpan video. Pelayan hanya menghantar gambar dan mengingati pilihan mereka (`events.recap`).
+- Sebelum membayar, tuan rumah melihat pratonton gambar mereka sendiri dengan tulisan "Contoh". Gambar penuh hanya dihantar selepas dibayar.
+- Kegemaran masuk dahulu, kemudian gambar yang tajam dan cukup cahaya dari seluruh majlis. Gambar yang disorok atau dipadam tidak pernah masuk, dan gambar yang dibuang dari skrin dewan hanya masuk jika tuan rumah memilihnya sendiri.
+- Hanya lagu dengan lesen yang masih sah ditawarkan. Tuan rumah menyimpan dan berkongsi video itu, jadi lesennya mesti membenarkan lagu dipakai dalam video.
+- Gambar R2 dihantar melalui pelayan sendiri, kerana pelayar mengunci kanvas yang melukis gambar dari domain lain.
+- Memerlukan pelayar yang boleh mengekod H.264: Chrome, Edge atau Safari terkini. Pelayar tanpa pengekod AAC memuat turun pengekod tambahan kira-kira 300 KB.
 
 ## Pelan dewan
 
@@ -163,6 +176,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 ## Belum siap
 
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
+- Video ringkasan diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar, dan belum dengan gambar dalam R2.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
 - Dashboard pelanggan: sebelum bayar, pelanggan boleh bertukar kepada kad yang sama harga atau lebih murah daripada tempahannya. Selepas bayar, rekaan dikunci (`Event::cardFixed()`) dan hanya staf boleh menukarnya dalam panel. Dengan pakej kamera, pelanggan bebas memilih semua rekaan pada bila-bila masa.
 - Gambar kongsi WhatsApp bagi kad masih menunjukkan rekaan asal, bukan rupa yang dipilih dalam Studio.

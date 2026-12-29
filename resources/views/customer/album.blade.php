@@ -44,6 +44,8 @@
             </div>
         @endif
 
+        @if ($any && App\Support\Recap::offered($event) && $event->may('video'))<a class="d-li d-tile d-vid" href="{{ lroute('urus.video', ['event' => $event]) }}"><x-customer.icon name="play" /><span><b>{{ __('video.title') }}</b><small>{{ __('video.more') }}</small></span><x-customer.icon name="go" /></a>@endif
+
         @if ($any || $counts['greetings'])
             <nav class="d-chips {{ $any ? '' : 'd-mt' }}" aria-label="{{ __('urus.tab.urus.album') }}">
                 @foreach ($counts as $name => $n)<a href="{{ lroute('urus.album', ['event' => $event, ...$name === 'photos' ? [] : ['show' => $name]]) }}" @if ($tab === $name) aria-current="page" @endif>{{ __("album.tab.$name") }} <span>{{ $n }}</span></a>@endforeach
@@ -68,7 +70,7 @@
 
         @if ($tab === 'greetings')
             <div class="d-pair">
-                <section class="d-box">
+                @if ($event->voice_on || $voices->total())<section class="d-box">
                     <h2 class="d-h2">{{ __('album.voices') }}</h2>
                     @forelse ($voices as $voice)
                         <div class="d-voice" x-show="of({{ $voice->id }})" x-bind:data-hidden="of({{ $voice->id }})?.hidden">
@@ -81,7 +83,7 @@
                         <p class="d-mu d-mt">{{ __('album.voices.none') }}</p>
                     @endforelse
                     <x-customer.pages :rows="$voices" />
-                </section>
+                </section>@endif
                 <section class="d-box">
                     <h2 class="d-h2">{{ __('album.wishes') }}</h2>
                     @forelse ($wishes as $wish)<div class="d-li"><span class="d-av">{{ Str::upper(Str::substr($wish->name, 0, 1)) }}</span><span><b>{{ $wish->name }}</b><small>{{ $wish->wish }}</small></span></div>@empty<p class="d-mu d-mt">{{ __('album.wishes.none') }}</p>@endforelse

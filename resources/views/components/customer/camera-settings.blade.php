@@ -3,7 +3,7 @@
 {{-- Tetapan kamera dan siapa yang melihat album. --}}
 <form method="post" action="{{ lroute('urus.album', ['event' => $event]) }}" x-data="{ view: @js(old('album_view', $event->album_view)) }" id="tetapan">
     @csrf
-    <input type="hidden" name="dulu" value="{{ old('dulu', json_encode(['shots' => $event->shots, 'film_tone' => $event->film_tone, 'photo_stamp' => (int) $event->photo_stamp, 'photo_share' => (int) $event->photo_share, 'album_view' => $event->album_view, 'album_at' => (string) $opens, 'album_review' => (int) $event->album_review])) }}">
+    <input type="hidden" name="dulu" value="{{ old('dulu', json_encode(['shots' => $event->shots, 'film_tone' => $event->film_tone, 'photo_stamp' => (int) $event->photo_stamp, 'photo_share' => (int) $event->photo_share, 'album_view' => $event->album_view, 'album_at' => (string) $opens, 'album_review' => (int) $event->album_review, 'recap_show' => (int) $event->recap_show, 'voice_on' => (int) $event->voice_on])) }}">
     <div class="d-fm">
         <label class="d-f">{{ __('album.shots') }}
             <select name="shots">@foreach (collect(config('site.camera.shots'))->push($event->shots)->unique()->sort() as $n)<option value="{{ $n }}" @selected((int) old('shots', $event->shots) === $n)>{{ __('album.shots.n', ['n' => $n]) }}</option>@endforeach</select>
@@ -21,6 +21,8 @@
         <div class="d-w"><x-customer.switch name="photo_stamp" :on="old('photo_stamp', $event->photo_stamp)" :title="__('album.stamp')" :about="__('album.stamp.about')" /></div>
         <div class="d-w"><x-customer.switch name="photo_share" :on="old('photo_share', $event->photo_share)" :title="__('album.share')" :about="__('album.share.about')" /></div>
         <div class="d-w"><x-customer.switch name="album_review" :on="old('album_review', $event->album_review)" :title="__('album.review')" :about="__('album.review.about')" /></div>
+        <div class="d-w"><x-customer.switch name="voice_on" :on="old('voice_on', $event->voice_on)" :title="__('album.voice')" :about="__('album.voice.about', ['n' => config('site.camera.seconds')])" /></div>
+        @if (App\Support\Recap::available($event))<div class="d-w"><x-customer.switch name="recap_show" :on="old('recap_show', $event->recap_show)" :title="__('album.video')" :about="__('album.video.about')" /></div>@endif
     </div>
     <button class="d-btn d-pri d-mt">{{ __('urus.save') }}</button>
 </form>

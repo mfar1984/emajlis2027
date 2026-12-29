@@ -203,6 +203,31 @@ class GuestCameraTest extends TestCase
         $this->send(1, phone: 'c')->assertStatus(409);
     }
 
+    public function test_the_host_can_turn_voice_notes_off_and_keep_the_old_ones(): void
+    {
+        $voice = fn (int $n) => $this->send($n, ['kind' => 'voice', 'tone' => null, 'seconds' => 12, 'file' => $this->sound()]);
+        $voice(1)->assertOk();
+        $this->get("$this->url/camera")->assertOk()->assertSee('x-ref="suara"', false);
+
+        $form = ['shots' => 3, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => 0];
+        $album = "/events/{$this->event->id}/album";
+        $this->actingAs($this->customer, 'customer')->post($album, [...$form, 'voice_on' => 0])->assertSessionHasNoErrors();
+        $this->assertFalse($this->event->refresh()->voice_on);
+
+        $this->get("$this->url/camera")->assertOk()->assertDontSee('x-ref="suara"', false)->assertDontSee('openVoice');
+        // Halaman yang sudah lama terbuka tidak boleh menghantar suara, tetapi gambar masih diterima.
+        $voice(2)->assertForbidden();
+        $this->send(3)->assertOk();
+        $this->assertSame(['voice', 'photo'], $this->event->media()->orderBy('id')->pluck('kind')->all());
+        $this->get("$album?show=greetings")->assertOk()->assertSee('d-voice');
+
+        $this->event->media()->where('kind', 'voice')->sole()->delete();
+        $this->get("$album?show=greetings")->assertOk()->assertDontSee(__('album.voices.none'));
+
+        $this->post($album, [...$form, 'voice_on' => 1]);
+        $voice(4)->assertOk();
+    }
+
     public function test_only_real_photos_and_sounds_are_taken(): void
     {
         $bad = [

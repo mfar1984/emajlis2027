@@ -225,6 +225,13 @@ class AdminEventsTest extends TestCase
         }
         $this->actingAs($this->admin, 'staff');
 
+        // Video ringkasan dibuka dan ditutup dengan cara yang sama.
+        $this->put($url, ['plan' => 'card', 'hall' => false, 'video' => true])->assertSessionHasErrors('video');
+        $this->put($url, ['plan' => 'basic', 'hall' => true, 'video' => true])->assertSessionHasNoErrors();
+        $this->assertTrue($event->refresh()->recap_on);
+        $this->put($url, ['plan' => 'basic', 'hall' => true, 'video' => false])->assertSessionHasNoErrors();
+        $this->assertFalse($event->refresh()->recap_on);
+
         // Tempoh yang sudah diberi tidak berubah bersama harga dan tempoh pakej, dan kekal selepas tempahan lain dibayar atau dipulangkan.
         config(['site.plans.basic.days' => 30]);
         $this->put($url, ['plan' => 'basic', 'hall' => true])->assertSessionHasNoErrors();
@@ -262,6 +269,8 @@ class AdminEventsTest extends TestCase
         $this->put("$url/camera", ['album_view' => 'later', 'album_at' => '2027-01-10T20:00', 'screen_review' => true])->assertSessionHasNoErrors();
         $event->refresh();
         $this->assertSame(['later', '2027-01-10 12:00', true, 10], [$event->album_view, $event->album_at->format('Y-m-d H:i'), $event->screen_review, $event->shots]);
+        $this->put("$url/camera", ['recap_show' => false, 'voice_on' => false])->assertSessionHasNoErrors();
+        $this->assertSame([false, false, 'later'], [$event->refresh()->recap_show, $event->voice_on, $event->album_view]);
         $this->put("$url/camera", ['screen_style' => 'album'])->assertSessionHasNoErrors();
         $this->put("$url/camera", ['screen_style' => 'lain'])->assertSessionHasErrors('screen_style');
         $this->assertSame('album', $event->refresh()->screen_style);

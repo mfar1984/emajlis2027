@@ -20,12 +20,12 @@ use Illuminate\Support\Str;
 /**
  * Satu majlis pelanggan.
  */
-#[Fillable(['customer_id', 'name', 'type', 'type_name', 'camera_only', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
+#[Fillable(['customer_id', 'voice_on', 'recap_show', 'name', 'type', 'type_name', 'camera_only', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
     'locale', 'hosts', 'address', 'pin', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
     'shots', 'film_tone', 'photo_stamp', 'photo_share', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
 class Event extends Model
 {
-    protected $attributes = ['active' => false, 'camera_only' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'given_hall' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
+    protected $attributes = ['voice_on' => true, 'recap_show' => true, 'active' => false, 'camera_only' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'given_hall' => false, 'recap_on' => false, 'given_recap' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
         'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
         'shots' => 15, 'film_tone' => 'choose', 'photo_stamp' => true, 'photo_share' => true, 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true, 'screen_style' => 'lampu'];
 
@@ -56,7 +56,7 @@ class Event extends Model
     protected function casts(): array
     {
         return [
-            'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'camera_only' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean',
+            'starts_at' => 'immutable_datetime', 'voice_on' => 'boolean', 'recap_show' => 'boolean', 'active' => 'boolean', 'camera_only' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean', 'recap_on' => 'boolean', 'given_recap' => 'boolean', 'recap' => 'array',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
             'programme' => 'array', 'look' => 'array', 'look_files' => 'array', 'screen_decor' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
             'shots' => 'integer', 'photo_stamp' => 'boolean', 'photo_share' => 'boolean', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
@@ -285,7 +285,7 @@ class Event extends Model
     /**
      * Apa yang majlis ini dapat daripada tempahan yang masih dibayar, tanpa apa yang dibuka oleh staf.
      *
-     * @return array{active: bool, plan: string|null, days: int, extra: int, hall: bool}
+     * @return array{active: bool, plan: string|null, days: int, extra: int, hall: bool, video: bool}
      */
     public function bought(): array
     {
@@ -295,7 +295,7 @@ class Event extends Model
 
         $plan = null;
         $days = $extra = 0;
-        $hall = false;
+        $hall = $video = false;
 
         foreach ($orders as $order) {
             foreach ($order->items as $item) {
@@ -308,11 +308,12 @@ class Event extends Model
                 if ($item->kind === OrderItem::ADDON && $order->event_id === $this->id) {
                     $extra += $item->terms['days'] ?? 0;
                     $hall = $hall || $item->item === 'hall';
+                    $video = $video || $item->item === 'video';
                 }
             }
         }
 
-        return ['active' => $orders->isNotEmpty(), 'plan' => $plan, 'days' => $days, 'extra' => $extra, 'hall' => $hall];
+        return ['active' => $orders->isNotEmpty(), 'plan' => $plan, 'days' => $days, 'extra' => $extra, 'hall' => $hall, 'video' => $video];
     }
 
     /**
@@ -320,9 +321,9 @@ class Event extends Model
      */
     public function refreshRights(): void
     {
-        ['active' => $active, 'plan' => $plan, 'days' => $days, 'extra' => $extra, 'hall' => $hall] = $this->bought();
+        ['active' => $active, 'plan' => $plan, 'days' => $days, 'extra' => $extra, 'hall' => $hall, 'video' => $video] = $this->bought();
         // Dibaca semula, kerana staf boleh mengubahnya semasa bayaran sedang diproses.
-        $given = self::query()->whereKey($this->id)->firstOrFail(['given_plan', 'given_days', 'given_hall']);
+        $given = self::query()->whereKey($this->id)->firstOrFail(['given_plan', 'given_days', 'given_hall', 'given_recap']);
 
         if ($given->given_days > $days) {
             [$plan, $days] = [$given->given_plan, $given->given_days];
@@ -333,6 +334,7 @@ class Event extends Model
             'plan' => $plan,
             'album_days' => $days ? $days + $extra : 0,
             'hall_display' => $hall || $given->given_hall,
+            'recap_on' => $video || $given->given_recap,
         ])->save();
     }
 

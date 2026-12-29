@@ -176,6 +176,12 @@ class Album
         return $response;
     }
 
+    /** @return resource|null */
+    public static function stream(Media $media, string $path)
+    {
+        return Storage::disk($media->disk)->readStream($path);
+    }
+
     /**
      * Alirkan album sebagai ZIP terus kepada pelayar, tanpa membina fail besar di pelayan.
      *

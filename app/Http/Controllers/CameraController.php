@@ -39,7 +39,7 @@ class CameraController extends Controller
                 'shots' => $event->shots,
                 'tones' => Album::tones($event),
                 'table' => $table,
-                'voices' => config('site.camera.voices'),
+                'voices' => $event->voice_on ? config('site.camera.voices') : 0,
                 'seconds' => config('site.camera.seconds'),
                 // Ruang untuk medan borang yang lain dalam permintaan yang sama.
                 'bytes' => $bytes = (int) (min(UploadedFile::getMaxFilesize(), 8 * 1024 * 1024) * .92),
@@ -83,6 +83,9 @@ class CameraController extends Controller
                 }
             }],
         ])->stopOnFirstFailure()->validate();
+
+        // Halaman yang dibuka sebelum tuan rumah menutup nota suara masih mempunyai butang rakam.
+        abort_if($data['kind'] === 'voice' && ! $event->voice_on, 403);
 
         // Tona yang dipilih tuan rumah mengatasi apa yang dihantar oleh telefon.
         $tone = in_array($data['tone'] ?? null, Album::tones($event), true) ? $data['tone'] : Album::tones($event)[0];

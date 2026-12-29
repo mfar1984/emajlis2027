@@ -43,15 +43,16 @@ export function useSettings<T extends object>(url: string, values: T, saved: (da
 export type Rights = {
     plan: string | null;
     hall: boolean;
+    video: boolean;
     given: boolean;
-    bought: { plan: string | null; hall: boolean };
+    bought: { plan: string | null; hall: boolean; video: boolean };
     plans: { key: string; days: number }[];
     order: { id: number; number: string } | null;
 };
 
 function RightsSheet({ event, rights, onClose }: { event: EventHead; rights: Rights; onClose: () => void }) {
     const { t } = useText();
-    const { data, setData, put, processing, errors } = useForm({ plan: rights.plan, hall: rights.hall });
+    const { data, setData, put, processing, errors } = useForm({ plan: rights.plan, hall: rights.hall, video: rights.video });
     const camera = data.plan !== null && data.plan !== 'card';
 
     return (
@@ -64,7 +65,7 @@ function RightsSheet({ event, rights, onClose }: { event: EventHead; rights: Rig
                     put(`/events/${event.id}/rights`, { preserveScroll: true, onSuccess: onClose });
                 }}
             >
-                <Select label={t('orders.package')} value={data.plan ?? ''} error={errors.plan} hint={rights.bought.plan ? t('events.plan_paid') : undefined} onChange={(plan) => setData({ plan: plan || null, hall: data.hall && plan !== '' && plan !== 'card' })}>
+                <Select label={t('orders.package')} value={data.plan ?? ''} error={errors.plan} hint={rights.bought.plan ? t('events.plan_paid') : undefined} onChange={(plan) => setData({ plan: plan || null, hall: data.hall && plan !== '' && plan !== 'card', video: data.video && plan !== '' && plan !== 'card' })}>
                     {!rights.bought.plan && <option value="">{t('events.not_open')}</option>}
                     {(!rights.bought.plan || rights.bought.plan === 'card') && <option value="card">{t('events.card_only')}</option>}
                     {rights.plans.map((plan) => <option key={plan.key} value={plan.key}>{t('events.plan_days', { name: t(`orders.plans.${plan.key}`), n: plan.days })}</option>)}
@@ -72,6 +73,10 @@ function RightsSheet({ event, rights, onClose }: { event: EventHead; rights: Rig
                 <div>
                     <Switch label={t('packages.hall.name')} about={t(rights.bought.hall ? 'events.hall_paid' : camera ? 'packages.hall.about' : 'events.hall_needs_camera')} disabled={rights.bought.hall || !camera} checked={data.hall} onChange={(hall) => setData('hall', hall)} />
                     {errors.hall && <p className="error">{errors.hall}</p>}
+                </div>
+                <div>
+                    <Switch label={t('packages.video.name')} about={t(rights.bought.video ? 'events.hall_paid' : camera ? 'packages.video.about' : 'events.video_needs_camera')} disabled={rights.bought.video || !camera} checked={data.video} onChange={(video) => setData('video', video)} />
+                    {errors.video && <p className="error">{errors.video}</p>}
                 </div>
                 <div className="row"><button className="button primary" disabled={processing}>{t('common.save')}</button></div>
             </form>
@@ -91,6 +96,7 @@ export function RightsCard({ event, rights, album }: { event: EventHead; rights:
                 <div><Chip icon="cam" /><span className="words"><small>{t('orders.package')}</small><b>{event.plan ? t(`orders.plans.${event.plan}`) : t(event.active ? 'events.card_only' : 'events.unpaid')}</b></span></div>
                 {!album && <div><Chip icon="cal" /><span className="words"><small>{t('events.album_until')}</small><b>{t('events.no_album')}</b></span></div>}
                 <div><Chip icon="eye" /><span className="words"><small>{t('packages.hall.name')}</small><b>{t(rights.hall ? 'events.included' : 'events.not_included')}</b></span></div>
+                <div><Chip icon="play" /><span className="words"><small>{t('packages.video.name')}</small><b>{t(rights.video ? 'events.included' : 'events.not_included')}</b></span></div>
             </div>
             {(rights.order || rights.given || mayChange) && (
                 <div className="box divided">
@@ -105,8 +111,8 @@ export function RightsCard({ event, rights, album }: { event: EventHead; rights:
 }
 
 /* Kamera, album dan skrin dewan */
-type CameraValues = { shots: number; film_tone: string; photo_stamp: boolean; photo_share: boolean; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
-export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[]; styles: string[] };
+type CameraValues = { shots: number; film_tone: string; photo_stamp: boolean; photo_share: boolean; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; recap_show: boolean; voice_on: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
+export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[]; styles: string[]; video: boolean };
 
 export function CameraCard({ event, camera, hall }: { event: EventHead; camera: CameraData; hall: boolean }) {
     const { t } = useText();
@@ -142,6 +148,8 @@ export function CameraCard({ event, camera, hall }: { event: EventHead; camera: 
                     <Switch label={t('events.photo_stamp')} about={t('events.photo_stamp_about')} disabled={locked} checked={data.photo_stamp} onChange={(photo_stamp) => set({ photo_stamp })} />
                     <Switch label={t('events.photo_share')} about={t('events.photo_share_about')} disabled={locked} checked={data.photo_share} onChange={(photo_share) => set({ photo_share })} />
                     <Switch label={t('events.album_review')} about={t('events.album_review_about')} disabled={locked} checked={data.album_review} onChange={(album_review) => set({ album_review })} />
+                    <Switch label={t('events.voice_on')} about={t('events.voice_on_about')} disabled={locked} checked={data.voice_on} onChange={(voice_on) => set({ voice_on })} />
+                    {camera.video && <Switch label={t('events.recap_show')} about={t('events.recap_show_about')} disabled={locked} checked={data.recap_show} onChange={(recap_show) => set({ recap_show })} />}
                     {hall && <Switch label={t('events.screen_review')} about={t('events.screen_review_about')} disabled={locked} checked={data.screen_review} onChange={(screen_review) => set({ screen_review })} />}
                     {hall && <Switch label={t('events.screen_wishes')} about={t('events.screen_wishes_about')} disabled={locked} checked={data.screen_wishes} onChange={(screen_wishes) => set({ screen_wishes })} />}
                 </div>

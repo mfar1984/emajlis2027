@@ -46,8 +46,8 @@
                 @foreach ($setup['tones'] as $tone)<button type="button" x-on:click="choose('{{ $tone }}')" x-bind:aria-pressed="tone === '{{ $tone }}'">{{ __("tone.$tone") }}</button>@endforeach
             </div>
             <div class="km-keys">
-                <button type="button" class="km-key" x-show="canRecord" x-on:click="openVoice" x-bind:disabled="! voiceLeft"><x-kamera.ikon name="mic" />{{ __('kamera.voice') }}</button>
-                <span x-show="! canRecord"></span>
+                @if ($event->voice_on)<button type="button" class="km-key" x-show="canRecord" x-on:click="openVoice" x-bind:disabled="! voiceLeft"><x-kamera.ikon name="mic" />{{ __('kamera.voice') }}</button>
+                <span x-show="! canRecord"></span>@else<span></span>@endif
                 <button type="button" class="km-shot" x-show="! blocked" x-on:click="shoot" x-bind:disabled="! live || busy || ! left" aria-label="{{ __('kamera.shoot') }}"></button>
                 <label class="km-shot" x-show="blocked" x-bind:aria-disabled="busy || ! left"><input type="file" accept="image/*" capture="environment" x-on:change="pick" x-bind:disabled="busy || ! left" aria-label="{{ __('kamera.shoot') }}"></label>
                 @if (! $preview && $event->guestsMayView())<a class="km-key" href="{{ route('kad.album', $event->slug) }}"><x-kamera.ikon name="album" />{{ __('urus.tab.urus.album') }}</a>@else<span></span>@endif
@@ -80,7 +80,7 @@
             </form>
         </dialog>@endif
 
-        <dialog class="km-sheet" x-ref="suara" x-on:close="recording && discard()" aria-labelledby="tajuk-suara">
+        @if ($event->voice_on)<dialog class="km-sheet" x-ref="suara" x-on:close="recording && discard()" aria-labelledby="tajuk-suara">
             <button type="button" class="km-x" x-on:click="discard(); $refs.suara.close()" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
             <h2 id="tajuk-suara">{{ __('kamera.voice.title') }}</h2>
             <p class="km-mu">{{ __('kamera.voice.about', ['n' => $setup['seconds']]) }}</p>
@@ -91,7 +91,7 @@
                 <button type="button" class="km-btn mt-4" x-on:click="sendVoice">{{ __('kamera.voice.send') }}</button>
                 <button type="button" class="km-btn km-line mt-3" x-on:click="discard">{{ __('kamera.voice.again') }}</button>
             </div></template>
-        </dialog>
+        </dialog>@endif
     @else
         <section class="km-gate">
             <h1>{{ $event->name }}</h1>
