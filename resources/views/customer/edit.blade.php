@@ -50,7 +50,7 @@
                         @foreach ($cards as $card)
                             <label>
                                 @unless ($fixed)<input type="radio" name="card" value="{{ $card['slug'] }}" x-model="card" @checked($card['slug'] === $event->card) @if ($fits($card)) x-bind:disabled="fixed" @else disabled @endif @if ($once) x-on:click="confirm(@js(__('urus.cards.confirm'))) || $event.preventDefault()" @endif>@endunless
-                                <x-marketing.kad-thumb :card="$card" :samples="collect([[...$catalog->personal($card, ['type' => $event->type, 'name' => $event->name, 'date' => $at?->toDateString(), 'venue' => $event->venue]), 'photo' => null]])" />
+                                <x-marketing.kad-thumb :card="$card" :samples="collect([[...$catalog->personal($card, ['type' => $event->type, 'type_name' => $event->type_name, 'name' => $event->name, 'date' => $at?->toDateString(), 'venue' => $event->venue]), 'photo' => null]])" />
                                 <b>{{ $catalog->name($card) }}</b>@unless ($fixed)<small>{{ $event->plan ? __('receipt.free') : "RM{$card['price']}" }}</small>@endunless
                             </label>
                         @endforeach
@@ -159,9 +159,10 @@
                 </x-customer.tool>
 
                 <x-customer.tool id="names">
-                    <div class="d-fm">
+                    <div class="d-fm" x-data="{ type: @js($event->type) }">
                         <x-customer.input name="name" :label="__('order.names')" :value="$event->name" maxlength="60" required wide />
-                        <label class="d-f d-w">{{ __('menu.events') }}<select name="type">@foreach (config('site.occasions') as $group => $of)<optgroup label="{{ __("occasions.$group") }}">@foreach (array_keys($of['items']) as $occasion)<option value="{{ $occasion }}" @selected($occasion === $event->type)>{{ __("occasions.$occasion") }}</option>@endforeach</optgroup>@endforeach</select></label>
+                        <label class="d-f d-w">{{ __('menu.events') }}<select name="type" x-model="type">@foreach (config('site.occasions') as $group => $of)<optgroup label="{{ __("occasions.$group") }}">@foreach (array_keys($of['items']) as $occasion)<option value="{{ $occasion }}" @selected($occasion === $event->type)>{{ __("occasions.$occasion") }}</option>@endforeach</optgroup>@endforeach @foreach (array_unique([...isset($catalog->occasions()[$event->type]) ? [] : [$event->type], 'lain']) as $other)<option value="{{ $other }}" @selected($other === $event->type)>{{ __("occasions.$other") }}</option>@endforeach</select></label>
+                        <div class="d-w" x-show="type === 'lain'" @if ($event->type !== 'lain') x-cloak @endif><x-customer.input name="type_name" :label="__('gambar.type.own')" :value="$event->type_name" maxlength="40" wide :placeholder="__('gambar.type.eg')" /></div>
                         <x-customer.look-text name="kind" :label="__('studio.kind')" :example="$content['kind']" />
                         <x-customer.input name="date" type="date" :label="__('order.date')" :value="$at?->format('Y-m-d')" wide />
                         <x-customer.input name="time" type="time" :label="__('tempah.time')" :value="$at?->format('H:i')" />

@@ -55,12 +55,13 @@ class CheckoutController extends Controller
         $this->find($card);
         $today = now(config('admin.timezone'))->toDateString();
         $data = $request->validate([
-            'type' => ['required', Rule::in(array_keys($this->catalog->occasions()))],
+            'type' => ['required', Rule::in(EventForm::cardTypes())],
+            'type_name' => EventForm::ownType(),
             'name' => ['required', 'string', 'max:60'],
             'date' => ['nullable', 'date_format:Y-m-d', "after_or_equal:$today", 'before:+10 years'],
             'time' => ['nullable', 'date_format:H:i'],
             'venue' => ['nullable', 'string', 'max:200'],
-        ], collect(['type', 'name', 'date', 'time', 'venue'])->mapWithKeys(fn (string $field) => [$field => __("tempah.error.$field")])->all());
+        ], collect(['type', 'type_name', 'name', 'date', 'time', 'venue'])->mapWithKeys(fn (string $field) => [$field => __("tempah.error.$field")])->all());
 
         Draft::save($request, ['card' => $card, 'date' => null, 'time' => null, 'venue' => null, ...$data]);
         $request->session()->forget('url.intended'); // Selepas mendaftar, sambung ke pakej dan bukan ke halaman yang dibuka sebelum ini.
@@ -127,7 +128,7 @@ class CheckoutController extends Controller
 
         $plan = $request->validate(['plan' => [$draft['card'] === null ? 'required' : 'nullable', Rule::in([...$this->plans($draft), self::COVERED])]], ['plan' => __('tempah.error.plan')])['plan'] ?? null;
         $values = [
-            'customer_id' => $customer->id, 'name' => $draft['name'], 'type' => $draft['type'], 'card' => $draft['card'], 'locale' => app()->getLocale(),
+            'customer_id' => $customer->id, 'name' => $draft['name'], 'type' => $draft['type'], 'type_name' => $draft['type'] === EventForm::OTHER ? $draft['type_name'] ?? null : null, 'card' => $draft['card'], 'locale' => app()->getLocale(),
             'venue' => $draft['venue'], 'starts_at' => People::moment($draft['date'], $draft['time']),
             ...$draft['card'] === null ? EventForm::CAMERA_ONLY : [],
         ];

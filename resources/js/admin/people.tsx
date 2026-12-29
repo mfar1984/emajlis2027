@@ -6,7 +6,7 @@ import type { PrivateLink } from './types';
 import { Avatar, Field, Icon, Select, Sheet } from './ui';
 
 export type NewCustomer = { name: string; email: string; phone: string; locale: string };
-export type NewEvent = { name: string; type: string; date: string; time: string; venue: string };
+export type NewEvent = { name: string; type: string; type_name: string; date: string; time: string; venue: string };
 export type EventType = { key: string; name: string; mood: string };
 
 export type OwnEvent = EventBrief & { card: string | null };
@@ -38,6 +38,11 @@ export function EventFields({ data, types, errors, prefix = '', disabled, dated,
             <Select label={t('events.type')} value={data.type} disabled={disabled} error={errors[`${prefix}type`]} onChange={(value) => onChange({ ...data, type: value })}>
                 {types.map((type) => <option key={type.key} value={type.key}>{type.name}</option>)}
             </Select>
+            {data.type === 'lain' && (
+                <div className="whole">
+                    <Field label={t('events.type_name')} required maxLength={40} disabled={disabled} placeholder={t('events.type_example')} value={data.type_name} error={errors[`${prefix}type_name`]} onChange={(event) => onChange({ ...data, type_name: event.target.value })} />
+                </div>
+            )}
             <Field label={t('events.date')} type="date" required={dated} disabled={disabled} value={data.date} error={errors[`${prefix}date`]} onChange={(event) => onChange({ ...data, date: event.target.value })} />
             <Field label={t('events.time')} type="time" disabled={disabled} value={data.time} error={errors[`${prefix}time`]} onChange={(event) => onChange({ ...data, time: event.target.value })} />
             <div className="whole">

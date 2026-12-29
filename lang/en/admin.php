@@ -1365,6 +1365,8 @@ return [
         'camera_only_about' => 'No card, RSVP or tables. The QR code opens the camera straight away.',
         'name_example' => 'Danial & Sofea',
         'type' => 'Type',
+        'type_name' => 'Name of the event type',
+        'type_example' => 'Example: Futsal tournament',
         'date' => 'Date',
         'time' => 'Time',
         'venue' => 'Venue',

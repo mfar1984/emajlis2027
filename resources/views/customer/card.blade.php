@@ -3,8 +3,8 @@
     $name = $catalog->name($card);
     $samples = collect($catalog->occasions())->map(fn ($event, $occasion) => $catalog->sample($event, $card, $occasion));
     $start = array_key_first($catalog->occasions($card));
-    $samples = $samples->only($start)->union($samples);
-    $own = collect(['type', 'name', 'date', 'time', 'venue'])->mapWithKeys(fn ($field) => [$field => (string) old($field, $draft[$field] ?? '')])->all();
+    $samples = $samples->only($start)->union($samples)->put('lain', $catalog->sample($catalog->types()['lain'], $card, 'lain'));
+    $own = collect(['type', 'type_name', 'name', 'date', 'time', 'venue'])->mapWithKeys(fn ($field) => [$field => (string) old($field, $draft[$field] ?? '')])->all();
     $own['type'] = isset($samples[$own['type']]) ? $own['type'] : '';
 @endphp
 <x-layouts.marketing :title="__('tempah.title')" :index="false">
@@ -21,8 +21,9 @@
                 @if ($errors->isNotEmpty())<p class="mt-4 font-semibold text-terra-deep" role="alert">{{ $errors->first('session') ?: __('ticket.check') }}</p>@endif
                 <div class="mt-7 grid gap-5">
                     <label class="field">{{ __('menu.events') }}
-                        <span class="shop-pick"><select name="type" x-model="at">@foreach (config('site.occasions') as $group => $of)<optgroup label="{{ __("occasions.$group") }}">@foreach (array_keys($of['items']) as $occasion)<option value="{{ $occasion }}" @selected($occasion === ($own['type'] ?: $start))>{{ __("occasions.$occasion") }}</option>@endforeach</optgroup>@endforeach</select><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></span>
+                        <span class="shop-pick"><select name="type" x-model="at">@foreach (config('site.occasions') as $group => $of)<optgroup label="{{ __("occasions.$group") }}">@foreach (array_keys($of['items']) as $occasion)<option value="{{ $occasion }}" @selected($occasion === ($own['type'] ?: $start))>{{ __("occasions.$occasion") }}</option>@endforeach</optgroup>@endforeach<option value="lain" @selected($own['type'] === 'lain')>{{ __('occasions.lain') }}</option></select><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></span>
                     </label>
+                    <div x-show="at === 'lain'" @if ($own['type'] !== 'lain') x-cloak @endif><x-customer.field name="type_name" :label="__('gambar.type.own')" :value="$own['type_name']" x-model="kind" x-bind:required="at === 'lain'" maxlength="40" autocomplete="off" :placeholder="__('gambar.type.eg')" /></div>
                     <x-customer.field name="name" :label="__('order.names')" :value="$own['name']" x-model="names" required maxlength="60" autocomplete="off" placeholder="{{ $samples->first()['name'] }}" x-bind:placeholder="cards[at].name" />
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-customer.field name="date" type="date" :label="__('order.date')" :value="$own['date']" :hint="__('tempah.date.hint')" x-model="day" min="{{ now(config('admin.timezone'))->toDateString() }}" />

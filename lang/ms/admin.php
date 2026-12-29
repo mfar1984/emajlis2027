@@ -1364,6 +1364,8 @@ return [
         'camera_only_about' => 'Tiada kad, RSVP atau meja. Kod QR terus membuka kamera.',
         'name_example' => 'Danial & Sofea',
         'type' => 'Jenis',
+        'type_name' => 'Nama jenis acara',
+        'type_example' => 'Contoh: Kejohanan futsal',
         'date' => 'Tarikh',
         'time' => 'Masa',
         'venue' => 'Tempat',

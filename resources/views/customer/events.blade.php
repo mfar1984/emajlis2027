@@ -23,7 +23,7 @@
                     <div>
                         <span class="event-state" data-state="{{ $state }}">{{ __("majlis.state.$state") }}</span>
                         <h2 class="d-h2 mt-3">{{ $event->name }}</h2>
-                        <p>{{ __("occasions.$event->type") }}<br>{{ $at ? $at->isoFormat('LL') : __('majlis.no.date') }}</p>
+                        <p>{{ $event->typeName() }}<br>{{ $at ? $at->isoFormat('LL') : __('majlis.no.date') }}</p>
                         <div class="d-row d-mt"><a href="{{ lroute('urus', ['event' => $event]) }}" @class(['d-btn', 'd-pri' => $event->active])>{{ __('majlis.manage') }}</a>@if ($state === 'pending' && $order)<a href="{{ $order->url() }}" class="d-btn d-pri">{{ __('majlis.pay') }}</a>@endif</div>
                     </div>
                 </article>
