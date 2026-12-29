@@ -41,6 +41,7 @@ class CameraController extends Controller
                 'bytes' => $bytes = (int) (min(UploadedFile::getMaxFilesize(), 8 * 1024 * 1024) * .92),
                 // Gambar dengan kesan dihantar bersama gambar asalnya, jadi kedua-duanya mesti muat dalam satu permintaan.
                 'pair' => (int) min($bytes, (ini_parse_quantity((string) ini_get('post_max_size')) ?: PHP_INT_MAX) * .46),
+                'stamp' => $event->photo_stamp ? ['name' => $event->name, 'zone' => config('admin.timezone')] : null,
                 'retouch' => (bool) config('site.camera.retouch'),
                 'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full', 'original', 'effectloading', 'effectslow', 'effectfailed'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")]),
             ],
@@ -86,7 +87,7 @@ class CameraController extends Controller
             'kind' => $data['kind'], 'guest' => trim($data['guest'] ?? '') ?: null, 'device' => $data['device'], 'key' => $data['key'],
             'tone' => $photo ? $tone : null, 'table' => $this->table($event, $data['table'] ?? null),
             'seconds' => $photo ? null : max(1, min((int) ($data['seconds'] ?? 1), config('site.camera.seconds'))),
-        ], $photo ? $this->original($request) : null);
+        ], $photo ? $this->original($request) : null, $photo && $event->photo_stamp && is_a($request->file('stamp'), UploadedFile::class) ? $request->file('stamp') : null);
 
         return response()->json(['left' => Album::left($event, $data['device'], $data['kind']), 'full' => ! $kept], $kept ? 200 : 409, ['Cache-Control' => 'no-store']);
     }

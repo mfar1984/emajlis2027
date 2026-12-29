@@ -1247,6 +1247,8 @@ return [
         'tone_choose' => 'Tetamu pilih sendiri',
         'album_view' => 'Siapa boleh melihat album',
         'album_at' => 'Dibuka kepada tetamu pada',
+        'photo_stamp' => 'Cap nama dan tarikh',
+        'photo_stamp_about' => 'Nama acara, tarikh dan masa dicetak di tepi setiap gambar baharu, seperti kamera filem. Gambar asal disimpan tanpa cap.',
         'album_review' => 'Semak gambar dahulu',
         'album_review_about' => 'Gambar baharu disorok daripada tetamu sehingga tuan rumah menunjukkannya.',
         'screen_review' => 'Luluskan sebelum skrin dewan',

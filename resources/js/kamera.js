@@ -1,5 +1,6 @@
 /** Kamera tetamu. Gambar disimpan dalam telefon dahulu, kemudian dihantar sendiri apabila ada talian. */
 
+import { drawStamp, loadStampFont, stampPlace, stampTime } from './kamera/cap';
 import { LEVELS, PARTS, createEffects } from './kamera/kesan';
 
 const EDGE = 2560;
@@ -77,7 +78,7 @@ export default (setup) => {
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
-    let effects = null;
+    let effects = null, clock = 0;
     const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
 
     return {
@@ -106,6 +107,7 @@ export default (setup) => {
             const tone = remember.get(`${slug}:tona`);
             if (setup.tones.includes(tone)) this.tone = tone;
             if (this.retouch) this.wake();
+            if (setup.stamp) loadStampFont();
             if (setup.open && setup.quick) {
                 this.step = 'kamera';
                 this.$nextTick(() => this.start());
@@ -155,6 +157,7 @@ export default (setup) => {
                 this.live = true;
                 this.blocked = false;
                 this.beautify();
+                this.showStamp();
             } catch {
                 if (mine === turn) this.blocked = true;
             }
@@ -165,6 +168,7 @@ export default (setup) => {
             stream?.getTracks().forEach((track) => track.stop());
             stream = null;
             this.live = false;
+            clearInterval(clock);
         },
         flip() {
             this.back = ! this.back;
@@ -216,6 +220,26 @@ export default (setup) => {
             });
         },
 
+        /** Cap pada pemidang tilik, supaya tetamu tahu rupanya sebelum gambar diambil. */
+        async showStamp() {
+            if (! setup.stamp) return;
+            const mine = turn, { cap } = this.$refs;
+            await loadStampFont();
+            let shown = '';
+            const draw = () => {
+                const { clientWidth: width, clientHeight: height } = cap.parentElement, time = stampTime(new Date(), setup.stamp.zone);
+                if (! width || shown === `${time}${width}x${height}`) return;
+                shown = `${time}${width}x${height}`;
+                const image = drawStamp(width * 2, height * 2, setup.stamp.name, time);
+                image.style.cssText = stampPlace(image, width * 2, height * 2);
+                cap.replaceChildren(image);
+            };
+            if (mine !== turn) return;
+            draw();
+            clearInterval(clock);
+            clock = setInterval(draw, 1000);
+        },
+
         async shoot() {
             const { video, flash } = this.$refs;
             if (! this.live || this.busy || ! this.left || ! video.videoWidth) return;
@@ -250,20 +274,33 @@ export default (setup) => {
             target.value = '';
         },
         async save(source, width, height) {
+            const at = new Date();
             try {
                 const made = await this.retouched(source, width, height);
                 // Dua fail berkongsi had satu permintaan. Gambar tanpa kesan disimpan sebagai salinan asal untuk tuan rumah.
-                const { blob } = await squeeze(made?.canvas ?? source, made?.canvas.width ?? width, made?.canvas.height ?? height, made ? setup.pair : setup.bytes);
+                const { blob, canvas } = await squeeze(made?.canvas ?? source, made?.canvas.width ?? width, made?.canvas.height ?? height, made ? setup.pair : setup.bytes);
                 const original = made && (await squeeze(made.base, made.base.width, made.base.height, setup.pair)).blob;
                 this.used++;
                 this.note = '';
-                await this.queue({ kind: 'photo', tone: this.tone, bytes: await blob.arrayBuffer(), original: original ? await original.arrayBuffer() : undefined, type: 'image/jpeg' });
+                await this.queue({ kind: 'photo', tone: this.tone, bytes: await blob.arrayBuffer(), ...await this.stamped(canvas, at), original: original ? await original.arrayBuffer() : undefined, type: 'image/jpeg' });
             } catch {
                 this.note = text.failed;
             }
             this.busy = false;
         },
 
+        /** Cap dihantar berasingan. Pelayan menampalnya selepas tona, dan gambar asal kekal tanpanya. */
+        async stamped({ width, height }, at) {
+            if (! setup.stamp) return {};
+            try {
+                await loadStampFont();
+                const canvas = drawStamp(width, height, setup.stamp.name, stampTime(at, setup.stamp.zone));
+                const png = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+                return { cap: await png.arrayBuffer(), place: stampPlace(canvas, width, height), ratio: width / height };
+            } catch {
+                return {};
+            }
+        },
         async retouched(source, width, height) {
             if (effects?.state !== 'ready' || ! effects.active(this.look)) return null;
             const scale = Math.min(1, EDGE / Math.max(width, height));
@@ -283,7 +320,7 @@ export default (setup) => {
             this.send();
         },
         keep(item, state) {
-            this.roll.unshift({ key: item.key, tone: item.tone, state, url: URL.createObjectURL(new Blob([item.bytes], { type: item.type })) });
+            this.roll.unshift({ key: item.key, tone: item.tone, state, url: URL.createObjectURL(new Blob([item.bytes], { type: item.type })), cap: item.cap ? URL.createObjectURL(new Blob([item.cap], { type: 'image/png' })) : '', place: item.place, ratio: item.ratio });
         },
         async send() {
             if (sending || setup.preview) return;
@@ -295,6 +332,7 @@ export default (setup) => {
                     .forEach(([field, value]) => { if (value !== undefined && value !== null) body.append(field, value); });
                 body.append('file', new Blob([item.bytes], { type: item.type }), item.kind === 'photo' ? 'gambar.jpg' : 'suara');
                 if (item.original) body.append('original', new Blob([item.original], { type: item.type }), 'asal.jpg');
+                if (item.cap) body.append('stamp', new Blob([item.cap], { type: 'image/png' }), 'cap.png');
                 let reply = null;
                 try {
                     reply = await fetch(setup.post, { method: 'POST', body, credentials: 'omit', headers: { Accept: 'application/json' } });
