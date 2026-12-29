@@ -1249,6 +1249,8 @@ return [
         'album_at' => 'Dibuka kepada tetamu pada',
         'photo_stamp' => 'Cap nama dan tarikh',
         'photo_stamp_about' => 'Nama acara, tarikh dan masa dicetak di tepi setiap gambar baharu, seperti kamera filem. Gambar asal disimpan tanpa cap.',
+        'photo_share' => 'Butang kongsi dengan frame',
+        'photo_share_about' => 'Tetamu boleh menyimpan atau berkongsi gambar dengan nama acara dan tarikh di bawahnya. Logo pada skrin dewan turut dimasukkan.',
         'album_review' => 'Semak gambar dahulu',
         'album_review_about' => 'Gambar baharu disorok daripada tetamu sehingga tuan rumah menunjukkannya.',
         'screen_review' => 'Luluskan sebelum skrin dewan',

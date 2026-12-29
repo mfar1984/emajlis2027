@@ -59,7 +59,7 @@ class AlbumController extends Controller
         // Hanya ubah apa yang ditukar dalam borang ini. Tab lama yang masih terbuka tidak boleh membuka semula album yang sudah ditutup.
         $before = json_decode((string) $request->string('dulu'), true) ?: [];
         $same = fn (string $field) => array_key_exists($field, $before) && (string) $before[$field] === (string) $request->input($field);
-        $kept = array_filter(['shots', 'film_tone', 'photo_stamp', 'album_review'], $same);
+        $kept = array_filter(['shots', 'film_tone', 'photo_stamp', 'photo_share', 'album_review'], $same);
         $event->update(Arr::except($data, [...$kept, ...$same('album_view') && $same('album_at') ? ['album_view', 'album_at'] : []]));
 
         return back()->with('done', __('urus.saved'));
@@ -133,6 +133,6 @@ class AlbumController extends Controller
         abort_unless((bool) $event->plan, 404);
         app()->setLocale($event->locale);
 
-        return $camera->camera($event, preview: true);
+        return $camera->camera($event, preview: true, logo: fn (string $id) => lroute('urus.skrin.fail', ['event' => $event, 'file' => $id]));
     }
 }

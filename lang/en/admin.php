@@ -1250,6 +1250,8 @@ return [
         'album_at' => 'Opens to guests on',
         'photo_stamp' => 'Name and date stamp',
         'photo_stamp_about' => 'The event name, date and time are printed along the edge of every new photo, like a film camera. The original is kept without it.',
+        'photo_share' => 'Share button with frame',
+        'photo_share_about' => 'Guests can save or share photos with the event name and date below them. Logos on the hall screen are included.',
         'album_review' => 'Review photos first',
         'album_review_about' => 'New photos stay hidden from guests until the host shows them.',
         'screen_review' => 'Approve before the hall display',

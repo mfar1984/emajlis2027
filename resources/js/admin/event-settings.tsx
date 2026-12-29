@@ -105,7 +105,7 @@ export function RightsCard({ event, rights, album }: { event: EventHead; rights:
 }
 
 /* Kamera, album dan skrin dewan */
-type CameraValues = { shots: number; film_tone: string; photo_stamp: boolean; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
+type CameraValues = { shots: number; film_tone: string; photo_stamp: boolean; photo_share: boolean; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
 export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[]; styles: string[] };
 
 export function CameraCard({ event, camera, hall }: { event: EventHead; camera: CameraData; hall: boolean }) {
@@ -140,6 +140,7 @@ export function CameraCard({ event, camera, hall }: { event: EventHead; camera: 
                 </div>
                 <div>
                     <Switch label={t('events.photo_stamp')} about={t('events.photo_stamp_about')} disabled={locked} checked={data.photo_stamp} onChange={(photo_stamp) => set({ photo_stamp })} />
+                    <Switch label={t('events.photo_share')} about={t('events.photo_share_about')} disabled={locked} checked={data.photo_share} onChange={(photo_share) => set({ photo_share })} />
                     <Switch label={t('events.album_review')} about={t('events.album_review_about')} disabled={locked} checked={data.album_review} onChange={(album_review) => set({ album_review })} />
                     {hall && <Switch label={t('events.screen_review')} about={t('events.screen_review_about')} disabled={locked} checked={data.screen_review} onChange={(screen_review) => set({ screen_review })} />}
                     {hall && <Switch label={t('events.screen_wishes')} about={t('events.screen_wishes_about')} disabled={locked} checked={data.screen_wishes} onChange={(screen_wishes) => set({ screen_wishes })} />}

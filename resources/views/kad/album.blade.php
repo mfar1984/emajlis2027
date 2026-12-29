@@ -13,10 +13,12 @@
             <div class="km-bar">
                 <button type="button" class="km-ib" x-on:click="go(at - 1)" aria-label="{{ __('album.previous') }}"><x-kamera.ikon name="back" /></button>
                 <p x-text="now?.guest"></p>
+                @if ($frame)<button type="button" class="km-ib" x-on:click="$dispatch('kongsi', { url: `${now.src}?share=1` })" aria-label="{{ __('kongsi.title') }}"><x-kamera.ikon name="share" /></button>@endif
                 <a class="km-ib" x-bind:href="`${now?.src}?download=1`" aria-label="{{ __('album.download.one') }}"><x-kamera.ikon name="down" /></a>
                 <button type="button" class="km-ib" x-on:click="go(at + 1)" aria-label="{{ __('album.next') }}"><x-kamera.ikon name="go" /></button>
             </div>
         </dialog>
+        @if ($frame)<x-kamera.kongsi :$frame />@endif
     </main>
 @else
     <main class="km-in">

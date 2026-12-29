@@ -53,6 +53,7 @@
                 @if (! $preview && $event->guestsMayView())<a class="km-key" href="{{ route('kad.album', $event->slug) }}"><x-kamera.ikon name="album" />{{ __('urus.tab.urus.album') }}</a>@else<span></span>@endif
             </div>
             <p class="km-say" role="status" x-bind:class="note && 'km-warn'" x-text="note || status"></p>
+            @if ($frame)<button type="button" class="km-kongsi-baru" x-show="roll.length" x-on:click="$dispatch('kongsi', { ...roll[0] })"><x-kamera.ikon name="share" />{{ __('kongsi.last') }}</button>@endif
             <div class="km-roll" x-show="roll.length">
                 <template x-for="shot in roll" :key="shot.key"><button type="button" x-bind:data-state="shot.state" x-on:click="view = shot; $refs.besar.showModal()" aria-label="{{ __('kamera.see') }}"><img x-bind:src="shot.url" x-bind:data-tone="shot.tone" alt=""></button></template>
             </div>
@@ -65,7 +66,10 @@
                 <img x-bind:src="view?.url" x-bind:data-tone="view?.tone" alt="">
                 <template x-if="view?.cap"><img class="km-cap-gambar" x-bind:src="view.cap" x-bind:style="view.place" alt=""></template>
             </div>
+            @if ($frame)<div class="km-bar"><button type="button" class="km-btn" x-on:click="$dispatch('kongsi', { ...view })"><x-kamera.ikon name="share" />{{ __('kongsi.title') }}</button></div>@endif
         </dialog>
+
+        @if ($frame)<x-kamera.kongsi :$frame />@endif
 
         @if ($event->camera_only)<dialog class="km-sheet" x-ref="siapa" aria-labelledby="tajuk-siapa">
             <h2 id="tajuk-siapa">{{ __('gambar.sign') }}</h2>
