@@ -289,11 +289,6 @@ class EventController extends Controller
         $before = "$rsvp->name ($rsvp->pax, $rsvp->reply)";
         $data = $this->rsvpData($request);
 
-        // Meja lama mungkin tidak lagi muat, atau tidak lagi diperlukan.
-        if ($data['pax'] > $rsvp->pax || ! in_array($data['reply'], Rsvp::SEATED, true)) {
-            $data['seat_table'] = null;
-        }
-
         // Tanda hadir bagi setiap nama tidak lagi sah apabila staf mengubah jawapan atau ahlinya.
         if ([$data['name'], $data['reply'], $data['pax'], $data['members']] !== [$rsvp->name, $rsvp->reply, $rsvp->pax, $rsvp->members ?? []]) {
             $data['people'] = null;
@@ -458,7 +453,7 @@ class EventController extends Controller
             'totals' => [
                 'yes' => $yes->sum('pax'), 'maybe' => $rows->where('reply', 'maybe')->sum('pax'), 'no' => $rows->where('reply', Rsvp::NO)->count(),
                 'wait' => $rows->where('reply', Rsvp::WAIT)->count(),
-                'unseated' => $yes->whereNull('seat_table')->sum('pax'),
+                'unseated' => $yes->sum(fn (Rsvp $rsvp) => $rsvp->unseated()),
             ],
         ];
     }

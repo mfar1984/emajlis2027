@@ -101,12 +101,14 @@ class GuestController extends Controller
 
             foreach ($event->rsvps()->orderBy('name')->lazy() as $rsvp) {
                 $people = $rsvp->everyone();
+                $seating = $rsvp->seating();
                 // Staf boleh merekod jumlah tanpa nama setiap orang.
                 $unnamed = in_array($rsvp->reply, Rsvp::SEATED, true) ? $rsvp->pax - count(array_filter($people, fn (array $person) => $person['coming'])) : 0;
 
                 foreach ([...$people, ...array_fill(0, max(0, $unnamed), ['name' => '', 'coming' => true])] as $i => $person) {
                     $state = in_array($rsvp->reply, Rsvp::SEATED, true) && ! $person['coming'] ? Rsvp::NO : Guests::state($rsvp);
-                    fputcsv($file, [$safe($rsvp->name), $safe($person['name']), __("urus.state.$state"), $safe(Seating::label($event, $rsvp)), $i ? '' : $rsvp->phone, $i ? '' : $safe($rsvp->wish)], escape: '');
+                    $place = in_array($rsvp->reply, Rsvp::SEATED, true) && $person['coming'] ? array_shift($seating) : null;
+                    fputcsv($file, [$safe($rsvp->name), $safe($person['name']), __("urus.state.$state"), $safe(Seating::name($event, $place['table'] ?? null)), $i ? '' : $rsvp->phone, $i ? '' : $safe($rsvp->wish)], escape: '');
                 }
             }
         }, "tetamu-$event->slug.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);

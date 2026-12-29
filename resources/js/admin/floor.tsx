@@ -19,7 +19,10 @@ const COLOURS = Object.keys(TONES) as Colour[];
 export const tableName = (table: Table, t: Translate) => (table.label.length > 5 ? table.label : t('halls.table_title', { name: table.label }));
 const markerName = (marker: Marker, t: Translate) => marker.name?.trim() || t(`halls.marker.${marker.what}`);
 
-function Seats({ table, taken, people, numbered }: { table: Table; taken: number; people?: string[]; numbered?: boolean }) {
+/** Nama di setiap kerusi. Kerusi kosong tiada nama. */
+export type Sitting = (string | undefined)[];
+
+function Seats({ table, taken, people, numbered, picked }: { table: Table; taken: number; people?: Sitting; numbered?: boolean; picked?: Set<number> }) {
     const [width, height] = bodyOf(table);
     const spots: [number, number][] = [];
 
@@ -49,10 +52,14 @@ function Seats({ table, taken, people, numbered }: { table: Table; taken: number
         }
     }
 
+    const filled = (i: number) => (people ? Boolean(people[i]) : i < taken);
+
     return spots.map(([x, y], i) => (
-        <g key={i}>
-            <circle className={i < taken ? 'seat taken' : 'seat'} cx={x} cy={y} r={numbered ? 9 : 6}>{people?.[i] && <title>{`${i + 1}. ${people[i]}`}</title>}</circle>
-            {numbered && <text className={i < taken ? 'seat-no taken' : 'seat-no'} transform={`rotate(${-table.turn} ${x} ${y})`} x={x} y={y + 3.5}>{i + 1}</text>}
+        <g key={i} data-seat={numbered ? i : undefined}>
+            {/* Sasaran jari yang lebih besar daripada kerusi yang dilukis. */}
+            {numbered && <circle className="reach" cx={x} cy={y} r="13" />}
+            <circle className={`seat ${filled(i) ? 'taken' : ''} ${picked?.has(i) ? 'picked' : ''}`} cx={x} cy={y} r={numbered ? 9 : 6}>{people?.[i] && <title>{`${i + 1}. ${people[i]}`}</title>}</circle>
+            {numbered && <text className={filled(i) ? 'seat-no taken' : 'seat-no'} transform={`rotate(${-table.turn} ${x} ${y})`} x={x} y={y + 3.5}>{i + 1}</text>}
         </g>
     ));
 }
@@ -86,7 +93,7 @@ function fits(table: Table, note: string) {
     return textWidth(inline ? `${table.label}  ${note}` : table.label, 18) <= room - 8;
 }
 
-export function Drawing({ item, bare, taken, tones, people, numbered }: { item: FloorItem; bare?: boolean; taken?: number; tones: Map<string, string>; people?: string[]; numbered?: boolean }) {
+export function Drawing({ item, bare, taken, tones, people, numbered, picked }: { item: FloorItem; bare?: boolean; taken?: number; tones: Map<string, string>; people?: Sitting; numbered?: boolean; picked?: Set<number> }) {
     const { t } = useText();
     const [width, height] = bodyOf(item);
 
@@ -113,7 +120,7 @@ export function Drawing({ item, bare, taken, tones, people, numbered }: { item: 
     return (
         <>
             <g className={tone && `tagged-top ${item.colour ? 'coloured' : ''}`} style={{ '--tag': tone } as CSSProperties} transform={`rotate(${item.turn})`}>
-                <Seats table={item} taken={taken ?? 0} people={people} numbered={numbered} />
+                <Seats table={item} taken={taken ?? 0} people={people} numbered={numbered} picked={picked} />
                 {item.shape === 'round' ? <circle className={look} r={width / 2} /> : item.shape === 'half' ? (
                     <path className={look} d={`M${-width / 2} ${-height / 2}h${width}a${width / 2} ${width / 2} 0 0 1 ${-width} 0z`} />
                 ) : <rect className={look} x={-width / 2} y={-height / 2} width={width} height={height} rx="5" />}
@@ -141,18 +148,28 @@ export const FloorSketch = ({ items, box }: { items: FloorItem[]; box?: string }
 );
 
 /** Pelan penuh dengan nama meja, untuk dicetak. */
-export const FloorPlan = ({ items, taken }: { items: FloorItem[]; taken: Record<string, number> }) => (
+export const FloorPlan = ({ items, taken, people }: { items: FloorItem[]; taken: Record<string, number>; people: Record<string, Sitting> }) => (
     <svg className="floor" viewBox={`0 0 ${sizeOf(items).join(' ')}`} role="img">
         {items.map((item) => (
             <g key={item.id} transform={`translate(${item.x} ${item.y})`}>
-                <Drawing item={item} tones={tonesOf(items)} taken={taken[item.id] ?? 0} />
+                <Drawing item={item} tones={tonesOf(items)} taken={taken[item.id] ?? 0} people={people[item.id] ?? []} />
             </g>
         ))}
     </svg>
 );
 
-/** Untuk majlis sebenar: tetamu di setiap meja, dan keluarga yang sedang dipilih untuk didudukkan. */
-export type Seating = { taken: Record<string, number>; people: Record<string, string[]>; picked: { pax: number } | null; onSeat: (table: Table) => void; panel: (table: Table) => ReactNode; found: Set<string> | null };
+/** Untuk majlis sebenar: tetamu di setiap kerusi, dan orang yang sedang dipilih untuk dipindahkan. */
+export type Seating = {
+    taken: Record<string, number>;
+    people: Record<string, Sitting>;
+    picked: { count: number; seats: Record<string, Set<number>> } | null;
+    onSeat: (table: Table, seat: number | null) => void;
+    onPick: (table: Table, seat: number) => void;
+    onDrag: (from: Table, seat: number, to: Table, target: number | null) => boolean;
+    onClear: () => void;
+    panel: (table: Table) => ReactNode;
+    found: Set<string> | null;
+};
 
 /** Jangkaan tetamu dan kerusi setiap meja, untuk mengira berapa meja diperlukan. */
 export type Need = { guests: number | null; seats: number | null };
@@ -174,9 +191,13 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
     const svg = useRef<SVGSVGElement>(null);
     const view = useRef<HTMLDivElement>(null);
     const held = useRef<{ id: string; dx: number; dy: number; before: FloorItem[]; moved: boolean } | null>(null);
+    const pulled = useRef<{ table: Table; seat: number; x: number; y: number; moved: boolean } | null>(null);
+    // Nama yang mengikut jari semasa seorang tetamu diseret ke kerusi lain.
+    const [ghost, setGhost] = useState<{ name: string; x: number; y: number } | null>(null);
     const typing = useRef<string | null>(null);
     const selected = items.find((item) => item.id === chosen) ?? null;
     const tables = items.filter(isTable);
+    const picking = Boolean(seating?.picked);
     const [width, height] = sizeOf(items);
     // Seluruh dewan jika masih jelas, jika tidak lebar penuh. Pada telefon pelan kekal boleh dibaca dan digerakkan dengan jari.
     const all = Math.min(1.6, room[0] / width, room[1] / height);
@@ -199,7 +220,7 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
     }, []);
 
     useEffect(() => {
-        if (!wide) return;
+        if (!wide || picking) return;
 
         const leave = (event: globalThis.KeyboardEvent) => event.key === 'Escape' && setWide(false);
         document.body.style.overflow = 'hidden';
@@ -209,7 +230,18 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
             document.body.style.overflow = '';
             window.removeEventListener('keydown', leave);
         };
-    }, [wide]);
+    }, [wide, picking]);
+
+    const clear = useRef(() => {});
+    clear.current = () => seating?.onClear();
+    useEffect(() => {
+        if (!picking) return;
+
+        const leave = (event: globalThis.KeyboardEvent) => event.key === 'Escape' && clear.current();
+        window.addEventListener('keydown', leave);
+
+        return () => window.removeEventListener('keydown', leave);
+    }, [picking]);
 
     const step = (way: 1 | -1) => setZoom((way > 0 ? ZOOMS.find((value) => value > scale + 0.01) : ZOOMS.findLast((value) => value < scale - 0.01)) ?? scale);
 
@@ -274,20 +306,37 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
 
     const point = (event: PointerEvent) => new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
 
-    const free = (item: FloorItem) => Boolean(seating?.picked && item.kind === 'table' && !item.reserved && item.seats - (seating.taken[item.id] ?? 0) >= seating.picked.pax);
+    const free = (item: FloorItem) => Boolean(seating?.picked && item.kind === 'table' && !item.reserved && item.seats - (seating.taken[item.id] ?? 0) >= seating.picked.count);
+    // Nombor kerusi ditunjukkan pada meja yang dipilih, dan pada semua meja semasa seorang tetamu dipindahkan.
+    const numbered = (item: FloorItem) => Boolean(seating) && item.kind === 'table' && (item.id === chosen || (!item.reserved && Boolean(ghost || seating?.picked)));
+    const seatUnder = (target: Element | null) => {
+        const spot = target?.closest('[data-seat]')?.getAttribute('data-seat');
 
-    // Apabila satu keluarga dipilih, ketikan pada meja mendudukkan mereka dan bukan menggerakkan meja.
-    const seat = (item: FloorItem) => {
+        return spot == null ? null : Number(spot);
+    };
+
+    // Apabila seseorang dipilih, ketikan pada meja mendudukkan mereka dan bukan menggerakkan meja.
+    const seat = (item: FloorItem, spot: number | null = null) => {
         if (!seating?.picked || item.kind !== 'table') return false;
 
         setChosen(item.id);
-        seating.onSeat(item);
+        seating.onSeat(item, spot);
 
         return true;
     };
 
     const grab = (event: PointerEvent<SVGGElement>, item: FloorItem) => {
-        if (!locked && seat(item)) return;
+        const spot = seatUnder(event.target as Element);
+
+        if (!locked && event.button === 0 && seating && item.kind === 'table' && spot !== null && seating.people[item.id]?.[spot]) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setFrozen(scale);
+            pulled.current = { table: item, seat: spot, x: event.clientX, y: event.clientY, moved: false };
+
+            return;
+        }
+
+        if (!locked && seat(item, spot)) return;
 
         setChosen(item.id);
         if (locked || event.button !== 0) return;
@@ -299,6 +348,15 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
     };
 
     const drag = (event: PointerEvent) => {
+        const pull = pulled.current;
+
+        if (pull) {
+            pull.moved ||= Math.hypot(event.clientX - pull.x, event.clientY - pull.y) > 6;
+            if (pull.moved) setGhost({ name: seating!.people[pull.table.id]![pull.seat]!, ...(({ x, y }) => ({ x, y }))(point(event)) });
+
+            return;
+        }
+
         const grip = held.current;
 
         if (!grip) return;
@@ -315,7 +373,31 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
     };
 
     // Satu seretan ialah satu langkah untuk dibuat asal.
-    const drop = () => {
+    const drop = (event: PointerEvent) => {
+        const pull = pulled.current;
+
+        if (pull) {
+            pulled.current = null;
+            setGhost(null);
+            setFrozen(null);
+            if (event.type === 'pointercancel') return;
+
+            if (!pull.moved) {
+                if (!seat(pull.table, pull.seat)) {
+                    setChosen(pull.table.id);
+                    seating!.onPick(pull.table, pull.seat);
+                }
+
+                return;
+            }
+
+            const under = document.elementFromPoint(event.clientX, event.clientY);
+            const to = items.find((item) => item.id === under?.closest('[data-item]')?.getAttribute('data-item'));
+            if (to?.kind === 'table' && seating!.onDrag(pull.table, pull.seat, to, seatUnder(under))) setChosen(to.id);
+
+            return;
+        }
+
         if (held.current?.moved) remember(held.current.before);
         held.current = null;
         typing.current = null;
@@ -385,10 +467,14 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                                 <circle cx="1" cy="1" r="1" fill="#dcdce0" />
                             </pattern>
                         </defs>
-                        <rect width={width} height={height} fill="url(#dots)" onPointerDown={() => setChosen(null)} />
+                        <rect width={width} height={height} fill="url(#dots)" onClick={() => {
+                            setChosen(null);
+                            seating?.onClear();
+                        }} />
                         {items.map((item) => (
                             <g
                                 key={item.id}
+                                data-item={item.id}
                                 className={`item ${item.id === chosen ? 'on' : ''} ${clashing.has(item.id) ? 'clash' : ''} ${free(item) ? 'free' : ''} ${seating?.found && !seating.found.has(item.id) ? 'dim' : ''}`}
                                 transform={`translate(${item.x} ${item.y})`}
                                 tabIndex={0}
@@ -401,9 +487,15 @@ export function FloorEditor({ items, defaults, locked, error, seating, need, onN
                                 onPointerCancel={drop}
                                 onKeyDown={(event) => keys(event, item)}
                             >
-                                <Drawing item={item} tones={tones} taken={seating && (seating.taken[item.id] ?? 0)} people={seating?.people[item.id]} numbered={Boolean(seating) && item.id === chosen} />
+                                <Drawing item={item} tones={tones} taken={seating && (seating.taken[item.id] ?? 0)} people={seating && (seating.people[item.id] ?? [])} numbered={numbered(item)} picked={seating?.picked?.seats[item.id]} />
                             </g>
                         ))}
+                        {ghost && (
+                            <g className="ghost" transform={`translate(${ghost.x} ${ghost.y - 26 / scale}) scale(${1 / scale})`}>
+                                <rect x={-textWidth(ghost.name, 14) / 2 - 12} y="-15" width={textWidth(ghost.name, 14) + 24} height="30" rx="15" />
+                                <text dy="5">{ghost.name}</text>
+                            </g>
+                        )}
                     </svg>
                 </div>
             </Card>

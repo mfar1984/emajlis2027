@@ -120,7 +120,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 
 - Percuma untuk setiap majlis, dengan atau tanpa kamera. Pelanggan dan orang yang dijemputnya menyusunnya. Staf dengan kebenaran `events.edit` boleh mengubah pelan yang sama dalam tab Seating, dan staf lain hanya melihatnya.
 - Meja, penanda dan tag boleh dinamakan apa sahaja, hingga 40 huruf. Warna meja disenaraikan dalam `FloorItems::COLOURS` dan `TONES` dalam `floor-plan.ts`; kedua-duanya mesti sama.
-- Satu keluarga duduk semeja. Giliran mereka di sekeliling meja disimpan dalam `rsvps.seat_order`.
+- Setiap orang dalam satu jemputan mempunyai kerusinya sendiri, dalam `rsvps.places`, dan boleh duduk di meja yang berlainan daripada keluarganya. Apabila jawapan RSVP berubah, setiap nama kekal di kerusinya dan nama baharu belum duduk.
 
 ## E-mel
 
