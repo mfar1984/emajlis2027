@@ -114,6 +114,26 @@ class CustomerController extends Controller
     }
 
     /**
+     * Staf mengesahkan e-mel bagi pihak pelanggan, contohnya selepas bertanya melalui WhatsApp.
+     */
+    public function verify(Request $request, Customer $customer): RedirectResponse
+    {
+        // Alamat yang dilihat oleh staf mesti masih sama, kerana pelanggan boleh menukarnya pada bila-bila masa.
+        if (! $customer->email || $request->input('email') !== $customer->email) {
+            throw ValidationException::withMessages(['verify' => __('admin.customers.verify_changed')]);
+        }
+
+        if (! $customer->email_verified_at) {
+            $customer->markEmailVerified();
+            Audit::activity('customer_verified', $customer->name, [['field' => 'email', 'old' => null, 'new' => $customer->email]]);
+        }
+
+        Inertia::flash('done', 'verified');
+
+        return back();
+    }
+
+    /**
      * Pelanggan yang disekat tidak boleh membuat tempahan baharu. Majlis yang sudah dibayar tidak terjejas.
      */
     public function block(Customer $customer): RedirectResponse

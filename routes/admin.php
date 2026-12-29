@@ -154,6 +154,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::get('/{customer}', 'show')->middleware('can.do:customers.view')->name('customers.show');
         Route::put('/{customer}', 'update')->middleware('can.do:customers.edit');
         Route::post('/{customer}/link', 'link')->middleware(['can.do:customers.edit', 'throttle:10,1'])->name('customers.link');
+        Route::post('/{customer}/verify', 'verify')->middleware('can.do:customers.edit')->name('customers.verify');
         Route::post('/{customer}/block', 'block')->middleware('can.do:customers.edit')->name('customers.block');
         Route::delete('/{customer}', 'destroy')->middleware('can.do:customers.delete');
     });
