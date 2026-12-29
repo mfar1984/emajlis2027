@@ -26,8 +26,10 @@ Setiap folder ialah satu kad. Tambah folder, dan kad itu terus muncul di katalog
 | `nama`, `cerita` | Teks dalam `ms`, `en` dan `zh` |
 | `tema` | Satu kunci daripada `tema.json`. Tema baharu ditambah di fail itu |
 | `majlis` | `wedding`, `engagement`, `aqiqah`, `graduation`, `party`, `corporate`, `gathering` (doa selamat, khatam Quran, rumah terbuka). Yang pertama dipaparkan di katalog |
-| `huruf` | `klasik`, `skrip`, `anggun` atau `moden` |
-| `bukaan` | `pintu` (berayun), `tirai` (diselak ke tepi) atau `sampul` (atas dan bawah) |
+| `huruf` | `klasik`, `skrip`, `anggun`, `moden`, atau satu kunci daripada `CardLook::FONTS` |
+| `bukaan` | Satu kunci daripada `CardLook::OPENINGS`, contohnya `pintu` (berayun), `tirai` (diselak ke tepi) atau `sampul` (atas dan bawah) |
+| `segel` | Pilihan: butang tengah. `bentuk` daripada `CardLook::SEALS` kecuali `gambar`, `ikon` daripada `CardLook::MARKS`, dan `warna` hex |
+| `corak` | Pilihan: slug kad lain untuk memakai coraknya, atau `none` |
 | `ruang_tulisan` | Peratus dari atas dan bawah yang dibiarkan untuk lukisan |
 | `bentuk_gambar` | Bentuk bingkai gambar bagi kad tanpa `depan.webp` |
 | `warna` | Sembilan warna hex, dan `muka` (pilihan) untuk tulisan di atas lukisan |

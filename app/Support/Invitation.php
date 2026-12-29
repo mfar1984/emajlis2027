@@ -18,12 +18,17 @@ class Invitation
 
     /**
      * Reka bentuk yang dipakai, termasuk kad yang sudah tidak dijual tetapi masih dimiliki.
+     * Kad yang aktif sebelum staf mengubah rekaannya kekal dengan rupa ketika itu.
      *
      * @return array<string, mixed>|null
      */
     public function design(Event $event): ?array
     {
-        return $event->card ? $this->catalog->everything()->get($event->card) : null;
+        return $event->draft ?? match (true) {
+            ! $event->card => null,
+            $event->card_version !== null => $this->catalog->kept($event->card, $event->card_version) ?? $this->catalog->everything()->get($event->card),
+            default => $this->catalog->everything()->get($event->card),
+        };
     }
 
     /**
@@ -112,14 +117,14 @@ class Invitation
     public function shareImage(Event $event): ?string
     {
         $card = $this->design($event);
-        $cover = $card ? $this->catalog->file($card['slug'], 'depan.webp') : null;
+        $cover = $card['cover'] ?? null;
 
         if (! $cover || ! function_exists('imagecreatefromwebp')) {
             return null;
         }
 
         $disk = Storage::disk('local');
-        $path = "kongsi/{$card['slug']}-".filemtime($cover).'.jpg';
+        $path = "kongsi/{$card['slug']}-".filemtime($cover).($event->card_version ? "-$event->card_version" : '').'.jpg';
 
         if (! $disk->exists($path)) {
             $art = imagecreatefromwebp($cover);

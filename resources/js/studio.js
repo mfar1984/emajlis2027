@@ -64,6 +64,9 @@ export default ({ now, look, blank, groups, designs, programme, gift, card, once
 
         get design() { return designs[this.card]; },
         get opening() { return this.look.opening ?? this.design?.opening; },
+        get seal() { return this.look.seal ?? this.design?.seal; },
+        get mark() { return this.look.mark === 'huruf' ? null : this.look.mark ?? this.design?.mark; },
+        get sealed() { return this.look.seal_colour ?? this.design?.seal_colour; },
         get pattern() { return this.look.motif === 'none' ? 'corak-tiada' : `corak-${this.look.motif ?? this.card}`; },
         plain() { return JSON.parse(JSON.stringify(this.look)); },
 

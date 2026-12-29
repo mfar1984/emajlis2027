@@ -190,6 +190,12 @@ export function CardTab({ event, data }: { event: EventHead; data: CardData }) {
             <div className="stack">
                 <Card title={chosen?.name ?? data.current?.name ?? t('events.no_card')} icon="card" aside={<Tagged icon="eye">{t('events.views', { n: data.views })}</Tagged>}>
                     <div className="box fields">
+                        {!locked && data.current && (
+                            <div className="row studio-link">
+                                <a className="button primary" href={`/events/${event.id}/studio`}><Icon name="pen" />{t('events.studio')}</a>
+                                <small>{t('events.studio_about')}</small>
+                            </div>
+                        )}
                         <div className="columns-2 fields">
                             <Select label={t('events.design')} value={values.card ?? ''} disabled={locked} error={errors.card} onChange={(value) => set({ card: value || null })}>
                                 <option value="">{t('events.no_card')}</option>

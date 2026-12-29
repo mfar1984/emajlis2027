@@ -25,6 +25,7 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-path span { color: var(--d-mute); }
 .d-shell { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .d-side, .d-btm, .d-facts { display: none; }
+.d-staf .d-path { margin-left: 8px; }
 .d-tag { display: grid; grid-template-columns: minmax(0, 1fr) 90px 56px; align-items: center; gap: 12px; padding: 8px 0; }
 .d-tag span { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .d-tag i { height: 6px; overflow: hidden; border-radius: 6px; background: #eee8e4; }
@@ -118,6 +119,7 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-hero h1[data-huruf='skrip'] { font-family: 'Great Vibes', cursive; font-size: 72px; font-weight: 400; }
 .d-hero h1[data-huruf='anggun'] { font-family: Marcellus, serif; font-weight: 400; }
 .d-hero h1[data-huruf='moden'] { font-family: inherit; letter-spacing: -.03em; }
+.d-hero :is(h1, .d-siapa)[data-huruf='sendiri'] { font-family: var(--h-nama); font-weight: var(--h-tebal); }
 .d-hero h1.d-long { font-size: 42px; }
 .d-hero .d-row { margin-top: 22px; }
 .d-hero .d-btn { border-color: color-mix(in srgb, var(--k-text) 40%, transparent); background: transparent; color: inherit; }
@@ -585,6 +587,10 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
     /* Studio memenuhi skrin telefon: kad di atas, pilihan di tengah, alat di bawah. */
     body:has(.d-studio) .d-top { display: none; }
     .d-main:has(.d-studio) { display: flex; flex: none; height: calc(100dvh - 60px - env(safe-area-inset-bottom)); }
+    /* Staf tiada tab di bawah, tetapi memerlukan jalan kembali ke panel. */
+    body:has(.d-staf) .d-top { display: block; }
+    .d-staf .d-path { display: flex; }
+    .d-staf .d-main { height: calc(100dvh - 57px); }
     .d-studio-hd { gap: 6px; padding: 6px 10px 6px 14px; }
     .d-studio-hd .d-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .d-studio-hd .d-save { margin-left: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }

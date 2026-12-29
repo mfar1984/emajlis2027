@@ -12,9 +12,9 @@ use App\Models\Song;
 use App\Support\Album;
 use App\Support\AlbumLife;
 use App\Support\Audit;
-use App\Support\CardCatalog;
 use App\Support\EventForm;
 use App\Support\HallScreen;
+use App\Support\Invitation;
 use App\Support\People;
 use App\Support\Seating;
 use Carbon\CarbonImmutable;
@@ -429,7 +429,7 @@ class EventController extends Controller
      */
     private function card(Event $event): array
     {
-        $card = $event->card ? app(CardCatalog::class)->everything()->get($event->card) : null;
+        $card = app(Invitation::class)->design($event);
 
         return [
             'values' => [...$event->only(self::CARD), 'programme' => $event->programme ?? []],

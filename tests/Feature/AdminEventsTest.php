@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Event;
 use App\Models\FloorPlan;
 use App\Models\Order;
 use App\Models\Rsvp;
+use App\Models\Song;
+use App\Models\SongCategory;
 use App\Models\Staff;
 use App\Support\Sales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -302,5 +305,42 @@ class AdminEventsTest extends TestCase
         $this->post("http://portal.localhost/events/$event->id/files/photo")->assertForbidden();
         $this->delete("http://portal.localhost/events/$event->id")->assertForbidden();
         $this->delete("http://portal.localhost/customers/$event->customer_id")->assertForbidden();
+    }
+
+    public function test_staff_open_the_same_studio_for_a_customer(): void
+    {
+        $event = $this->event([], null);
+        $this->assertTrue($event->cardFixed());
+        $url = "http://portal.localhost/events/$event->id";
+        $page = $this->get("$url/studio")->assertOk()->assertSee(['id="font"', 'cari-lokasi', 'name="card"', 'action="/events/'.$event->id.'/studio"'], false)->assertDontSee(['studio.', 'jemput.', 'admin.common'], true);
+        $this->assertStringNotContainsString("/events/$event->id/card\"", $page->getContent());
+        $this->get("$url/preview")->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertSee('id="isi-kad"', false);
+        $this->get("$url/studio")->assertHeader('X-Frame-Options', 'DENY');
+
+        $song = Song::query()->create(['title' => 'Selamat pengantin baru', 'song_category_id' => SongCategory::query()->create(['names' => ['ms' => 'Kahwin', 'en' => 'Wedding', 'zh' => '婚礼']])->id, 'path' => 'lagu/a.mp3', 'seconds' => 90, 'published' => true]);
+        $values = ['card' => 'wisteria', 'name' => $event->name, 'type' => $event->type, 'locale' => 'ms', 'rsvp_on' => 1, 'wishes_on' => 1, 'map_on' => 1, 'count_on' => 1, 'gift_on' => 0, 'pin' => '3.139003, 101.686855', 'look' => json_encode(['font' => 'cinzel'])];
+        // Rekaan yang dikunci bagi pelanggan masih boleh ditukar oleh staf.
+        $this->postJson("$url/studio", [...$values, 'changed' => ['', 'card', 'pin']])->assertOk()->assertJson(['fixed' => false]);
+        $event->refresh();
+        $this->assertSame(['wisteria', '3.139003,101.686855', ['font' => 'cinzel']], [$event->card, str_replace(' ', '', $event->pin), $event->look]);
+        $changes = collect(AuditLog::query()->where('event', 'event_updated')->latest('id')->first()->changes)->keyBy('field');
+        $this->assertSame('font: cinzel', $changes['look']['new']);
+        $this->assertSame('wisteria', $changes['card']['new']);
+        $this->postJson("$url/studio/place", ['text' => '3.1390, 101.6868'])->assertOk()->assertJsonPath('place.pin', fn ($pin) => str_starts_with($pin, '3.139'));
+
+        $wish = $event->rsvps()->create(['name' => 'Faiz', 'wish' => 'Tahniah', 'reply' => 'yes', 'pax' => 1]);
+        $this->postJson("$url/studio/wish", ['id' => $wish->id, 'hide' => 1])->assertOk();
+        $this->assertNotNull($wish->refresh()->wish_hidden_at);
+        // Lagu tanpa lesen tidak boleh didengar, kecuali ia sudah dipakai oleh majlis ini.
+        $this->get("$url/songs/$song->id")->assertNotFound();
+        Storage::disk('local')->put($song->path, 'lagu');
+        $event->update(['song_id' => $song->id]);
+        $this->get("$url/songs/$song->id")->assertOk();
+
+        $this->actingAs(Staff::factory()->can(['events.view'])->create(), 'staff');
+        foreach (['studio', 'preview', "songs/$song->id"] as $path) {
+            $this->get("$url/$path")->assertForbidden();
+        }
+        $this->postJson("$url/studio", $values)->assertForbidden();
     }
 }

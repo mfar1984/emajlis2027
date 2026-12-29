@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\Event;
 use GdImage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -42,8 +44,12 @@ class CardStudio
             'price' => $data['harga'],
             'theme' => $data['tema'],
             'events' => $data['majlis'],
-            'font' => $data['huruf'],
+            'font' => CardLook::ORIGINAL[$data['huruf']] ?? $data['huruf'],
             'opening' => $data['bukaan'],
+            'motif' => $data['corak'] ?? null,
+            'seal' => $data['segel']['bentuk'] ?? 'bulat',
+            'mark' => $data['segel']['ikon'] ?? null,
+            'seal_colour' => $data['segel']['warna'] ?? null,
             'top' => $data['ruang_tulisan']['atas'] ?? 30,
             'bottom' => $data['ruang_tulisan']['bawah'] ?? 30,
             'colours' => collect(CardCatalog::COLOURS)->map(fn (string $css, string $name) => $this->hex($data['warna'][$name] ?? $data['warna']['tulisan']))->all(),
@@ -61,8 +67,8 @@ class CardStudio
         $base = Str::slug($values['names']['en']) ?: 'card';
         $slug = $base;
 
-        // 'create' dan 'themes' ialah alamat dalam panel admin.
-        for ($n = 2; in_array($slug, ['create', 'themes'], true) || $this->catalog->file($slug, 'kad.json') || is_dir("{$this->folder}/$slug"); $n++) {
+        // 'create', 'themes' dan 'preview' ialah alamat dalam panel admin.
+        for ($n = 2; in_array($slug, ['create', 'themes', 'preview'], true) || $this->catalog->file($slug, 'kad.json') || is_dir("{$this->folder}/$slug"); $n++) {
             $slug = "$base-$n";
         }
 
@@ -91,11 +97,16 @@ class CardStudio
      */
     public function update(string $slug, array $values, ?UploadedFile $cover): void
     {
+        $data = $this->data($values);
+
+        if ($cover || Arr::only($data, CardCatalog::LOOK) != Arr::only($this->data($this->values($slug)), CardCatalog::LOOK)) {
+            $this->keep($slug);
+        }
+
         if ($cover) {
             $this->cover($slug, $cover);
         }
 
-        $data = $this->data($values);
         $shipped = $this->catalog->shipped($slug);
 
         if ($shipped !== null) {
@@ -106,6 +117,33 @@ class CardStudio
         }
 
         $this->write("$slug/kad.json", (object) $data);
+    }
+
+    /**
+     * Kad pelanggan yang sudah aktif tidak bertukar rupa: ia terus memakai salinan rupa sebelum perubahan ini.
+     */
+    private function keep(string $slug): void
+    {
+        $events = Event::query()->where('card', $slug)->where('active', true)->whereNull('card_version');
+
+        if ($events->exists()) {
+            $events->toBase()->update(['card_version' => $this->catalog->keep($slug)]);
+        }
+    }
+
+    /**
+     * Kad daripada nilai borang yang belum disimpan. Gambar yang baru dipilih masih berada dalam pelayar staf, jadi hanya alamatnya diterima.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    public function draft(array $values, string $slug, bool $new, ?string $cover): array
+    {
+        $raw = $this->catalog->raw($slug);
+        $look = Arr::only($this->data([...$this->form($raw), ...$values]), CardCatalog::LOOK);
+        $card = $this->catalog->draft($slug, [...$raw, ...$look], ! $new);
+
+        return $cover ? [...$card, 'art' => $cover, 'thumb' => $cover, 'motion' => null] : $card;
     }
 
     /**
@@ -187,8 +225,10 @@ class CardStudio
             'tema' => $values['theme'],
             'harga' => $values['price'],
             'majlis' => $values['events'],
-            'huruf' => $values['font'],
+            'huruf' => array_search($values['font'], CardLook::ORIGINAL, true) ?: $values['font'],
             'bukaan' => $values['opening'],
+            'corak' => $values['motif'],
+            'segel' => ['bentuk' => $values['seal'], 'ikon' => $values['mark'], 'warna' => $values['seal_colour']],
             'ruang_tulisan' => ['atas' => $values['top'], 'bawah' => $values['bottom']],
             'warna' => $values['colours'],
             'aktif' => $values['active'],

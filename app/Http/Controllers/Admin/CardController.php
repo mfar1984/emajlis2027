@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\CardPageController;
 use App\Http\Controllers\Controller;
+use App\Models\Event;
 use App\Support\Audit;
 use App\Support\CardCatalog;
+use App\Support\CardLook;
 use App\Support\CardStudio;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -174,14 +179,14 @@ class CardController extends Controller
             ] : null,
             'from' => $from,
             'values' => $values,
-            'cover' => $slug ? $card['art'] : null,
-            'fallback' => asset('images/'.config("site.cards.{$values['events'][0]}.image").'.webp'),
-            'sample' => ['name' => 'Aiman & Farah', 'kind' => __('kad.wedding.kind')],
             'starts' => $slug ? [] : $this->catalog->everything()->map(fn (array $other) => ['slug' => $other['slug'], 'name' => $this->catalog->name($other)])->values(),
             'themes' => $this->catalog->themes(),
             'events' => collect(config('site.events'))->map(fn (array $event, string $key) => __("events.$key")),
-            'fonts' => CardCatalog::FONTS,
-            'openings' => CardCatalog::OPENINGS,
+            'fonts' => array_map(fn (array $font) => str_replace(' Variable', '', $font[0]), CardLook::FONTS),
+            'openings' => $this->named('studio.open', CardLook::OPENINGS),
+            'seals' => $this->named('studio.seal', CardCatalog::seals()),
+            'marks' => $this->named('studio.mark', array_keys(CardLook::MARKS)),
+            'motifs' => $this->catalog->everything()->where('motif', '!=', 'none')->map(fn (array $other) => $this->catalog->name($other)),
             'locales' => $this->locales(),
         ]);
     }
@@ -192,7 +197,6 @@ class CardController extends Controller
     private function validated(Request $request, ?string $slug): array
     {
         $codes = $this->catalog->everything()->except($slug ?? [])->pluck('code')->map(fn (string $code) => mb_strtolower($code))->all();
-        $colours = array_keys(CardCatalog::COLOURS);
         $data = $request->validate([
             'code' => ['nullable', 'string', 'max:12', 'regex:/^[A-Za-z]{1,6}\d{1,6}$/', function (string $attribute, string $value, Closure $fail) use ($codes) {
                 if (in_array(mb_strtolower($value), $codes, true)) {
@@ -203,12 +207,7 @@ class CardController extends Controller
             'theme' => ['required', Rule::in(array_keys($this->catalog->themes()))],
             'events' => ['required', 'array', 'min:1'],
             'events.*' => ['distinct', Rule::in(array_keys(config('site.events')))],
-            'font' => ['required', Rule::in(CardCatalog::FONTS)],
-            'opening' => ['required', Rule::in(CardCatalog::OPENINGS)],
-            'top' => ['required', 'integer', 'between:0,80'],
-            'bottom' => ['required', 'integer', 'between:0,80'],
-            'colours' => ['required', 'array:'.implode(',', $colours), 'required_array_keys:'.implode(',', $colours)],
-            'colours.*' => ['required', 'regex:/^#[0-9a-f]{6}$/i'],
+            ...$this->looks(),
             'active' => ['required', 'boolean'],
             'cover' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240', Rule::dimensions()->minWidth(600)->minHeight(1000)->maxWidth(4000)->maxHeight(6000)],
             ...collect(array_keys(config('site.locales')))->flatMap(fn (string $locale) => [
@@ -227,15 +226,85 @@ class CardController extends Controller
             ...$data,
             'code' => $data['code'] ?? $this->studio->nextCode($data['theme']),
             'price' => (int) $data['price'],
-            'top' => (int) $data['top'],
-            'bottom' => (int) $data['bottom'],
             'active' => (bool) $data['active'],
+            ...$this->tidy($data),
             // Majlis pertama dipaparkan dalam katalog, jadi susunan pilihan staf dikekalkan.
             'events' => array_values($data['events']),
             'names' => $this->ordered($data['names']),
             'stories' => $this->ordered($data['stories']),
-            'colours' => array_map('strtolower', array_replace(array_fill_keys($colours, ''), $data['colours'])),
         ];
+    }
+
+    /**
+     * Peraturan bagi rupa asal, dikongsi oleh borang dan pratonton.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function looks(): array
+    {
+        $colours = implode(',', array_keys(CardCatalog::COLOURS));
+
+        return [
+            'font' => ['required', Rule::in(array_keys(CardLook::FONTS))],
+            'opening' => ['required', Rule::in(CardLook::OPENINGS)],
+            'motif' => ['present', 'nullable', Rule::in([...$this->catalog->everything()->keys()->all(), 'none'])],
+            'seal' => ['required', Rule::in(CardCatalog::seals())],
+            'mark' => ['present', 'nullable', Rule::in(array_keys(CardLook::MARKS))],
+            'seal_colour' => ['present', 'nullable', 'string', 'regex:/^#[0-9a-f]{6}$/iD'],
+            'top' => ['required', 'integer', 'between:0,80'],
+            'bottom' => ['required', 'integer', 'between:0,80'],
+            'colours' => ['required', "array:$colours", "required_array_keys:$colours"],
+            'colours.*' => ['required', 'string', 'regex:/^#[0-9a-f]{6}$/iD'],
+        ];
+    }
+
+    /**
+     * Borang yang membawa gambar menghantar semua nilai sebagai teks.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function tidy(array $data): array
+    {
+        return [
+            ...Arr::only($data, ['font', 'opening', 'seal', 'mark', 'motif']),
+            'seal_colour' => $data['seal_colour'] ? strtolower($data['seal_colour']) : null,
+            'top' => (int) $data['top'],
+            'bottom' => (int) $data['bottom'],
+            'colours' => array_map('strtolower', array_replace(array_fill_keys(array_keys(CardCatalog::COLOURS), ''), $data['colours'])),
+        ];
+    }
+
+    /**
+     * Kad tetamu yang sebenar dengan nilai borang yang belum disimpan.
+     */
+    public function preview(Request $request, CardPageController $page): HttpResponse
+    {
+        $data = $request->validate([
+            ...$this->looks(),
+            'card' => ['required', Rule::in($this->catalog->everything()->keys())],
+            'new' => ['required', 'boolean'],
+            'event' => ['required', Rule::in(array_keys(config('site.events')))],
+            // Gambar yang baru dipilih, dalam pelayar staf sendiri.
+            'cover' => ['nullable', 'string', 'regex:~^blob:https?://[\w.:-]+/[\w-]+$~D'],
+        ]);
+        $locale = isset(site_locales()[app()->getLocale()]) ? app()->getLocale() : config('site.default_locale');
+        $sample = $this->catalog->sample($data['event']);
+        $event = new Event(['name' => $sample['name'], 'type' => array_search($data['event'], $this->catalog->occasions(), true), 'hosts' => $sample['by'], 'locale' => $locale, 'venue' => $sample['venue'], 'address' => $sample['place'], 'starts_at' => now()->addMonths(2)->setTime(3, 0),
+            'programme' => array_map(fn (string $time, array $row) => ['time' => str_replace('.', ':', $time), 'what' => $row['what']], config("site.cards.{$data['event']}.times"), $sample['programme']), 'rsvp_on' => true, 'wishes_on' => true, 'map_on' => true, 'count_on' => true, 'gift_on' => false]);
+        $event->slug = 'contoh';
+        $event->draft = $this->studio->draft($this->tidy($data), $data['card'], (bool) $data['new'], $data['cover'] ?? null);
+
+        return $page->preview($event);
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return array<string, string>
+     */
+    private function named(string $group, array $keys): array
+    {
+        return collect($keys)->mapWithKeys(fn (string $key) => [$key => __("$group.$key")])->all();
     }
 
     /**

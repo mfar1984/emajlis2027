@@ -8,7 +8,6 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Rsvp;
 use App\Models\Song;
-use App\Support\CardCatalog;
 use App\Support\Guests;
 use App\Support\Invitation;
 use App\Support\Sales;
@@ -23,7 +22,7 @@ use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    public function index(Request $request, CardCatalog $catalog, Invitation $invitation): View
+    public function index(Request $request, Invitation $invitation): View
     {
         $customer = $request->user('customer');
         $events = $customer->events()->with(['coveredBy.customer', 'orders' => fn ($orders) => $orders->with('customer')->latest('id')])->latest('id')->get();
@@ -32,7 +31,7 @@ class EventController extends Controller
             'customer' => $customer,
             'draft' => Draft::read($request),
             'helping' => $customer->helping()->with('event.customer')->latest('joined_at')->get(),
-            'cards' => $catalog->everything(),
+            'cards' => $events->mapWithKeys(fn (Event $event) => [$event->id => $invitation->design($event)]),
             'events' => $events,
             'contents' => $events->mapWithKeys(fn (Event $event) => [$event->id => $invitation->content($event)]),
         ]);

@@ -4,10 +4,9 @@
 
     $at = $event->localStart();
     $locked = $cards->reject($fits);
-    // Pilihan pertama bagi majlis aktif tanpa kamera terus dikunci.
-    $once = $event->active && ! $event->plan && ! $fixed;
-    $preview = lroute('urus.pratonton', ['event' => $event]);
-    $all = $catalog->everything();
+    $preview = $urls['preview'];
+    // Kad yang aktif mungkin memakai rupa lama rekaannya, dan "asal" di sini bermaksud rupa itu.
+    $all = $catalog->everything()->merge($cards->only($event->card ?? ''));
     // Alat di sebelah kiri. Tab yang dibuka juga menentukan bahagian kad yang ditunjukkan.
     $tools = [
         ['design' => 'design', 'font' => 'font', 'back' => 'back-photo', 'colour' => 'colour', 'open' => 'open', 'seal' => 'seal'],
@@ -17,16 +16,16 @@
     $verses = collect($wedding ? CardLook::VERSES : ['couple', 'short'])->mapWithKeys(fn (string $verse) => [$verse => ['greeting' => $verse === 'short' ? null : __('jemput.greeting', locale: $event->locale), 'invite' => __("jemput.verse.$verse", locale: $event->locale)]]);
     $content = app(App\Support\Invitation::class)->content($event);
 @endphp
-<x-customer.dash :title="__('urus.tab.urus.kad')" :event="$event" at="urus.kad">
+<x-dynamic-component :component="$frame" :title="__('urus.tab.urus.kad')" :event="$event" at="urus.kad">
     <x-slot:head>
         @vite('resources/css/huruf.css')
         <style>{!! $catalog->css($cards) !!} @foreach ($all as $slug => $card)@if ($card['motif'] !== 'none').corak-{{ $slug }}{--corak:{!! $card['motif'] !!}}@endif @endforeach</style>
     </x-slot:head>
-    <form class="d-studio" method="post" action="{{ lroute('urus.kad', ['event' => $event]) }}" x-data="studio(@js([
+    <form class="d-studio" method="post" action="{{ $urls['save'] }}" x-data="studio(@js([
         'look' => (object) CardLook::all($event), 'blank' => CardLook::DEFAULTS, 'groups' => CardLook::GROUPS, 'now' => $state, 'most' => CardLook::PHOTOS,
-        'designs' => $cards->map(fn (array $card) => ['font' => CardLook::ORIGINAL[$card['font']], 'opening' => $card['opening'], 'art' => (bool) $card['art'], 'fall' => isset($card['motion']['jatuh']), 'thumb' => $card['thumb']]),
+        'designs' => $cards->map(fn (array $card) => ['font' => $card['face'], 'opening' => $card['opening'], 'seal' => $card['seal'], 'mark' => $card['mark'], 'seal_colour' => $card['seal_colour'], 'art' => (bool) $card['art'], 'fall' => isset($card['motion']['jatuh']), 'thumb' => $card['thumb']]),
         'verses' => $verses, 'initials' => $content['initials'], 'programme' => $event->programme ?? [], 'gift' => $event->gift_on, 'card' => $event->card, 'once' => $once,
-        'wishes' => $wishes->map(fn ($rsvp) => ['id' => $rsvp->id, 'name' => $rsvp->name, 'wish' => $rsvp->wish, 'hidden' => $rsvp->wish_hidden_at !== null]), 'wishUrl' => lroute('urus.kad.ucapan', ['event' => $event]),
+        'wishes' => $wishes->map(fn ($rsvp) => ['id' => $rsvp->id, 'name' => $rsvp->name, 'wish' => $rsvp->wish, 'hidden' => $rsvp->wish_hidden_at !== null]), 'wishUrl' => $urls['wish'],
         'text' => ['saving' => __('urus.saving'), 'saved' => __('urus.saved'), 'wrong' => __('urus.wrong'), 'lost' => __('urus.lost'), 'reset' => __('studio.reset.done'), 'full' => __('studio.gallery.full', ['n' => CardLook::PHOTOS]), 'unreadable' => __('studio.error.read')],
     ]))" x-bind:data-design="card" data-design="{{ $event->card }}" x-on:input="later" x-on:change="later" x-on:submit.prevent="save()" x-on:keydown.window="keys">
         @csrf
@@ -139,22 +138,22 @@
                 <x-customer.tool id="seal">
                     <div x-show="opening === 'terus'" x-cloak><p class="d-mu d-mb">{{ __('studio.seal.none') }}</p><button type="button" class="d-btn" x-on:click="opens(null)">{{ __('studio.seal.back') }}</button></div>
                     <div x-show="opening !== 'terus'">
-                        <div class="d-segel" x-bind:data-warna="look.seal_colour ? 'sendiri' : null" x-bind:style="look.seal_colour && { '--e-pilih': look.seal_colour, '--e-atas': dark(look.seal_colour) ? '#fff' : '#33211b' }">
-                            @foreach (CardLook::SEALS as $seal)<button type="button" x-on:click="set('seal', {{ $loop->first ? 'null' : "'$seal'" }})" x-bind:aria-pressed="(look.seal ?? 'bulat') === '{{ $seal }}' ? 'true' : 'false'"><span class="kad-seal" data-tenang data-bentuk="{{ $seal }}" aria-hidden="true">@if ($seal === 'gambar')<i class="kad-emb"><img x-show="seal_photo" x-bind:src="seal_photo" src="data:," alt=""><span x-show="! seal_photo"><x-customer.icon name="cam" /></span></i>@elseif ($seal === 'tulisan')<span x-text="look.label || @js(__('kad.open', locale: $event->locale))">{{ __('kad.open', locale: $event->locale) }}</span>@else<x-kad.segel :$seal :initials="$content['initials']" id="kilat-pilih" live />@endif</span>{{ __("studio.seal.$seal") }}</button>@endforeach
+                        <div class="d-segel" x-bind:data-warna="sealed ? 'sendiri' : null" x-bind:style="sealed && { '--e-pilih': sealed, '--e-atas': dark(sealed) ? '#fff' : '#33211b' }">
+                            @foreach (CardLook::SEALS as $seal)<button type="button" x-on:click="set('seal', design?.seal === '{{ $seal }}' ? null : '{{ $seal }}')" x-bind:aria-pressed="seal === '{{ $seal }}' ? 'true' : 'false'"><span class="kad-seal" data-tenang data-bentuk="{{ $seal }}" aria-hidden="true">@if ($seal === 'gambar')<i class="kad-emb"><img x-show="seal_photo" x-bind:src="seal_photo" src="data:," alt=""><span x-show="! seal_photo"><x-customer.icon name="cam" /></span></i>@elseif ($seal === 'tulisan')<span x-text="look.label || @js(__('kad.open', locale: $event->locale))">{{ __('kad.open', locale: $event->locale) }}</span>@else<x-kad.segel :$seal :initials="$content['initials']" id="kilat-pilih" live="look.initials || initials" />@endif</span>{{ __("studio.seal.$seal") }}</button>@endforeach
                         </div>
-                        <div class="d-mt" x-show="look.seal === 'gambar'" x-cloak><x-customer.look-file name="seal_file" :title="__('studio.photo.own')" :about="__('studio.photo.round')" /><button type="button" class="d-lk d-rd" x-show="has.seal" x-on:click="set('seal', null); save({ seal_remove: 1 })">{{ __('urus.remove') }}</button></div>
-                        <div x-show="! ['gambar', 'tulisan'].includes(look.seal)">
+                        <div class="d-mt" x-show="seal === 'gambar'" x-cloak><x-customer.look-file name="seal_file" :title="__('studio.photo.own')" :about="__('studio.photo.round')" /><button type="button" class="d-lk d-rd" x-show="has.seal" x-on:click="set('seal', null); save({ seal_remove: 1 })">{{ __('urus.remove') }}</button></div>
+                        <div x-show="! ['gambar', 'tulisan'].includes(seal)">
                             <h3>{{ __('studio.mark') }}</h3>
                             <div class="d-ikon">
-                                <button type="button" x-on:click="set('mark', null)" x-bind:aria-pressed="! look.mark ? 'true' : 'false'"><b x-text="look.initials || initials">{{ $content['initials'] }}</b></button>
-                                @foreach (CardLook::MARKS as $mark => $path)<button type="button" x-on:click="set('mark', '{{ $mark }}')" x-bind:aria-pressed="look.mark === '{{ $mark }}' ? 'true' : 'false'" aria-label="{{ __("studio.mark.$mark") }}"><svg class="d-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $path }}"/></svg></button>@endforeach
+                                <button type="button" x-on:click="set('mark', design?.mark ? 'huruf' : null)" x-bind:aria-pressed="! mark ? 'true' : 'false'"><b x-text="look.initials || initials">{{ $content['initials'] }}</b></button>
+                                @foreach (CardLook::MARKS as $mark => $path)<button type="button" x-on:click="set('mark', design?.mark === '{{ $mark }}' ? null : '{{ $mark }}')" x-bind:aria-pressed="mark === '{{ $mark }}' ? 'true' : 'false'" aria-label="{{ __("studio.mark.$mark") }}"><svg class="d-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $path }}"/></svg></button>@endforeach
                             </div>
                         </div>
                         <div class="d-fm d-mt">
-                            <div class="d-w" x-show="! look.mark && ! ['gambar', 'tulisan'].includes(look.seal)"><x-customer.look-text name="initials" :label="__('studio.initials')" :example="$content['initials']" /></div>
+                            <div class="d-w" x-show="! mark && ! ['gambar', 'tulisan'].includes(seal)"><x-customer.look-text name="initials" :label="__('studio.initials')" :example="$content['initials']" /></div>
                             <x-customer.look-text name="label" :label="__('studio.label')" :example="__('kad.open', locale: $event->locale)" />
                         </div>
-                        <div class="d-warnas" x-show="! ['gambar', 'tulisan'].includes(look.seal)"><x-customer.look-colour name="seal_colour" :label="__('studio.seal.colour')" now="(look.seal === 'lilin' ? colours.button : colours.paper)" /></div>
+                        <div class="d-warnas" x-show="! ['gambar', 'tulisan'].includes(seal)"><x-customer.look-colour name="seal_colour" :label="__('studio.seal.colour')" now="(design?.seal_colour ?? (seal === 'lilin' ? colours.button : colours.paper))" /></div>
                         <div class="d-mt"><x-customer.look-switch name="pulse" :title="__('studio.pulse')" :about="__('studio.pulse.about')" /></div>
                     </div>
                 </x-customer.tool>
@@ -227,7 +226,7 @@
                     @if ($songs->isEmpty())<p class="d-mu">{{ __('urus.song.empty') }}</p>@else
                         <div class="d-li"><span class="d-play" aria-hidden="true"><x-customer.icon name="x" /></span><span><b>{{ __('urus.song.none') }}</b></span><label class="d-btn d-pick"><input type="radio" name="song_id" value="" @checked(! $event->song_id) aria-label="{{ __('urus.song.none') }}">{{ __('urus.pick') }}</label></div>
                         @foreach ($songs as $song)
-                            <div class="d-li"><button type="button" class="d-play" x-on:click="listen(@js(lroute('lagu', ['song' => $song])))" x-bind:aria-pressed="heard === @js(lroute('lagu', ['song' => $song])) ? 'true' : 'false'" aria-label="{{ __('urus.song.listen', ['title' => $song->title]) }}"><x-customer.icon name="play" /></button><span><b>{{ $song->title }}</b><small>{{ implode(', ', array_filter([$song->category->names[app()->getLocale()] ?? null, $song->style, sprintf('%d:%02d', intdiv($song->seconds, 60), $song->seconds % 60)])) }}</small></span><label class="d-btn d-pick"><input type="radio" name="song_id" value="{{ $song->id }}" @checked($song->id === $event->song_id) aria-label="{{ $song->title }}">{{ __('urus.pick') }}</label></div>
+                            <div class="d-li"><button type="button" class="d-play" x-on:click="listen(@js($listen($event, $song)))" x-bind:aria-pressed="heard === @js($listen($event, $song)) ? 'true' : 'false'" aria-label="{{ __('urus.song.listen', ['title' => $song->title]) }}"><x-customer.icon name="play" /></button><span><b>{{ $song->title }}</b><small>{{ implode(', ', array_filter([$song->category->names[app()->getLocale()] ?? null, $song->style, sprintf('%d:%02d', intdiv($song->seconds, 60), $song->seconds % 60)])) }}</small></span><label class="d-btn d-pick"><input type="radio" name="song_id" value="{{ $song->id }}" @checked($song->id === $event->song_id) aria-label="{{ $song->title }}">{{ __('urus.pick') }}</label></div>
                         @endforeach
                         <p class="d-mu d-mt">{{ __('urus.song.about') }}</p>
                     @endif
@@ -238,7 +237,7 @@
                     <div class="d-fm">
                         <x-customer.input name="venue" :label="__('tempah.venue')" :value="$event->venue" maxlength="200" wide />
                         <x-customer.input name="address" :label="__('urus.address')" :value="$event->address" maxlength="300" wide />
-                        <x-customer.place :$event />
+                        <x-customer.place :$event :url="$urls['place']" />
                     </div>
                 </x-customer.tool>
 
@@ -265,4 +264,4 @@
             </div>
         </div>
     </form>
-</x-customer.dash>
+</x-dynamic-component>

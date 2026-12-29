@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\CardController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\EventStudioController;
 use App\Http\Controllers\Admin\HallController;
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\InvitationController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\TwoFactorController;
+use App\Http\Controllers\Customer\PlaceController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -119,6 +121,15 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
             Route::put('/', 'update')->middleware('can.do:events.edit');
             Route::delete('/', 'destroy')->middleware('can.do:events.delete');
             Route::put('/card', 'updateCard')->middleware('can.do:events.edit')->name('events.card');
+            // Studio kad yang sama seperti dalam dashboard pelanggan.
+            Route::controller(EventStudioController::class)->middleware('can.do:events.edit')->group(function () {
+                Route::get('/studio', 'edit')->name('events.studio');
+                Route::post('/studio', 'update');
+                Route::post('/studio/place', PlaceController::class)->middleware('throttle:30,1,tempat')->name('events.place');
+                Route::post('/studio/wish', 'wish')->name('events.wish');
+                Route::get('/preview', 'preview')->name('events.preview');
+                Route::get('/songs/{song}', 'listen')->withoutScopedBindings()->name('events.song');
+            });
             Route::put('/camera', 'updateCamera')->middleware('can.do:events.edit')->name('events.camera');
             // Membuka pakej tanpa bayaran sama kuasanya dengan membuat tempahan percuma.
             Route::put('/rights', 'updateRights')->middleware('can.do:events.edit,orders.add')->name('events.rights');
@@ -161,6 +172,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::get('/', 'index')->middleware('can.do:cards.view')->name('cards');
         Route::get('/create', 'create')->middleware('can.do:cards.add')->name('cards.create');
         Route::post('/', 'store')->middleware('can.do:cards.add');
+        Route::post('/preview', 'preview')->middleware('can.do:cards.view')->name('cards.preview');
         Route::post('/themes', 'storeTheme')->middleware('can.do:cards.add')->name('cards.themes');
         Route::put('/themes/{theme}', 'updateTheme')->middleware('can.do:cards.edit')->name('cards.theme');
         Route::delete('/themes/{theme}', 'destroyTheme')->middleware('can.do:cards.delete');

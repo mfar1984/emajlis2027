@@ -80,9 +80,11 @@
             <nav class="kad-dock" aria-label="{{ __('kad.sections') }}" x-bind:inert="! open">
                 @foreach ($icons as $part => $path)<button type="button" x-on:click="jump('{{ $part }}')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>{{ __("kad.dock.$part") }}</button>@endforeach
             </nav>
+            @unless (($card['opening'] ?? null) === 'terus')
             <div class="kad-door" aria-hidden="true"><i></i></div>
             <div class="kad-door kad-door-right" aria-hidden="true"><i></i></div>
-            <button type="button" class="kad-seal" x-on:click="unseal" x-bind:tabindex="open ? -1 : 0"><b x-text="card.initials" aria-hidden="true">{{ $first['initials'] }}</b><span>{{ __('kad.open') }}</span></button>
+            <button type="button" class="kad-seal" x-on:click="unseal" x-bind:tabindex="open ? -1 : 0">@if ($card)<x-kad.segel :seal="$card['seal']" :mark="$card['mark']" :initials="$first['initials']" live="card.initials" />@else<b x-text="card.initials" aria-hidden="true">{{ $first['initials'] }}</b>@endif<span>{{ __('kad.open') }}</span></button>
+            @endunless
         </div>
     </div>
 </div>

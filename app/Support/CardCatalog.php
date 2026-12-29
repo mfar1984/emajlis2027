@@ -3,9 +3,12 @@
 namespace App\Support;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -19,9 +22,11 @@ use Throwable;
  */
 class CardCatalog
 {
-    public const FONTS = ['klasik', 'skrip', 'anggun', 'moden'];
+    /** Medan kad.json yang menentukan rupa. Kad yang sudah aktif mengekalkan nilai lamanya apabila staf mengubahnya. */
+    public const LOOK = ['huruf', 'bukaan', 'ruang_tulisan', 'bentuk_gambar', 'warna', 'segel', 'corak'];
 
-    public const OPENINGS = ['pintu', 'tirai', 'sampul'];
+    /** Folder rupa lama dalam folder panel. Nama ini tidak boleh menjadi slug. */
+    private const KEPT = '_lama';
 
     public const ENTRANCES = ['mekar', 'tumbuh', 'turun', 'naik', 'kiri', 'kanan', 'pudar', 'lukis', 'pusing', 'lambung', 'diam'];
 
@@ -35,6 +40,8 @@ class CardCatalog
     private ?Collection $cards = null;
 
     private ?array $themes = null;
+
+    private array $kept = [];
 
     public function __construct(private readonly string $path, private readonly ?string $own = null) {}
 
@@ -123,6 +130,7 @@ class CardCatalog
     public function refresh(): void
     {
         $this->cards = $this->themes = null;
+        $this->kept = [];
     }
 
     /**
@@ -150,13 +158,29 @@ class CardCatalog
      */
     public function file(string $slug, string $name): ?string
     {
-        foreach (array_filter([$this->own, $this->path]) as $path) {
-            if (file_exists("$path/$slug/$name")) {
-                return "$path/$slug/$name";
+        return $this->first(array_map(fn (string $path) => "$path/$slug", array_filter([$this->own, $this->path])), $name);
+    }
+
+    /** @param  list<string>  $folders */
+    private function first(array $folders, string $name): ?string
+    {
+        foreach ($folders as $folder) {
+            if (file_exists("$folder/$name")) {
+                return "$folder/$name";
             }
         }
 
         return null;
+    }
+
+    /**
+     * Bentuk butang tengah yang boleh menjadi rupa asal. Butang bergambar hanya untuk gambar tuan rumah.
+     *
+     * @return list<string>
+     */
+    public static function seals(): array
+    {
+        return array_values(array_diff(CardLook::SEALS, ['gambar']));
     }
 
     private function json(string $file): array
@@ -264,18 +288,98 @@ class CardCatalog
      */
     public function css(iterable $cards): string
     {
-        return collect($cards)->map(function (array $card) {
-            $rules = collect($card['colours'])->map(fn ($value, $name) => "--k-$name:$value")->values()
-                ->push("--k-motif:{$card['motif']}", "--k-cut:{$card['cut']}", "--k-top:{$card['space'][0]}%", "--k-bottom:{$card['space'][1]}%")
-                ->implode(';');
+        $cards = collect($cards);
+        // Fail fon tambahan hanya dimuat apabila ada kad yang memakainya. @import mesti berada di baris pertama.
+        $fonts = $cards->contains('font', 'sendiri') ? '@import url("'.Vite::asset('resources/css/huruf.css')."\");\n" : '';
 
-            return "[data-design='{$card['slug']}']{{$rules}}{$card['css']}";
+        return $fonts.$cards->map(function (array $card) {
+            // Tajuk kecil dalam kad mengikut fon nama, kecuali tuan rumah sudah memilih fonnya sendiri.
+            $heads = $card['font'] === 'sendiri' ? "[data-design='{$card['slug']}']:not([style*='--font-serif']) .kad-screen{--font-serif:".CardLook::heading($card['face']).'}' : '';
+
+            return "[data-design='{$card['slug']}']{{$this->vars($card)}}$heads{$card['css']}";
         })->implode("\n");
+    }
+
+    /**
+     * Pemboleh ubah CSS satu kad.
+     *
+     * @param  array<string, mixed>  $card
+     */
+    public function vars(array $card): string
+    {
+        return collect($card['colours'])->map(fn ($value, $name) => "--k-$name:$value")->values()
+            ->push("--k-motif:{$card['motif']}", "--k-cut:{$card['cut']}", "--k-top:{$card['space'][0]}%", "--k-bottom:{$card['space'][1]}%", ...CardLook::extras($card))
+            ->implode(';');
+    }
+
+    /**
+     * Simpan rupa semasa satu kad sebelum ia diubah, dan pulangkan namanya untuk events.card_version.
+     */
+    public function keep(string $slug): string
+    {
+        $version = Str::lower(Str::random(12));
+        $folder = "{$this->own}/".self::KEPT."/$version";
+        File::ensureDirectoryExists($folder);
+
+        if (is_dir("{$this->own}/$slug")) {
+            File::copyDirectory("{$this->own}/$slug", $folder);
+        }
+
+        $data = $this->raw($slug);
+
+        // Corak yang dipinjam disalin, kerana kad asalnya boleh dipadam kemudian.
+        if (! in_array($data['corak'] ?? null, [null, 'none'], true)) {
+            if ($motif = $this->file($data['corak'], 'corak.svg')) {
+                File::copy($motif, "$folder/corak.svg");
+            }
+
+            $data['corak'] = null;
+        }
+
+        File::put("$folder/kad.json", json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+        return $version;
+    }
+
+    /**
+     * Kad dengan rupa lamanya. Nama, harga dan tema tetap yang semasa.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function kept(string $slug, string $version): ?array
+    {
+        return $this->kept["$slug/$version"] ??= rescue(function () use ($slug, $version) {
+            $folder = "{$this->own}/".self::KEPT."/$version";
+            $old = $this->json("$folder/kad.json");
+            $now = array_diff_key($this->raw($slug), array_flip(self::LOOK));
+
+            return $this->build($slug, [...$old, ...$now], fn (string $name) => $this->first([$folder, "{$this->path}/$slug"], $name));
+        });
+    }
+
+    /**
+     * Kad daripada nilai yang belum disimpan, untuk pratonton dalam panel admin.
+     *
+     * @param  array<string, mixed>  $data  Isi kad.json
+     * @return array<string, mixed>
+     */
+    public function draft(string $slug, array $data, bool $cover): array
+    {
+        return $this->build($slug, $data, fn (string $name) => $cover || in_array($name, ['corak.svg', 'gaya.css'], true) ? $this->file($slug, $name) : null);
     }
 
     private function read(string $slug): array
     {
-        $data = $this->raw($slug);
+        return $this->build($slug, $this->raw($slug), fn (string $name) => $this->file($slug, $name));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  Isi kad.json
+     * @param  Closure(string): ?string  $file  Lokasi satu fail kad ini
+     * @return array<string, mixed>
+     */
+    private function build(string $slug, array $data, Closure $file): array
+    {
         $locales = array_keys(config('site.locales'));
 
         Validator::make([...$data, 'folder' => $slug], [
@@ -286,8 +390,13 @@ class CardCatalog
             'majlis' => 'required|array|min:1',
             'aktif' => 'nullable|boolean:strict',
             'majlis.*' => 'in:'.implode(',', array_keys(config('site.events'))),
-            'huruf' => 'required|in:'.implode(',', self::FONTS),
-            'bukaan' => 'required|in:'.implode(',', self::OPENINGS),
+            'huruf' => 'required|in:'.implode(',', [...array_keys(CardLook::ORIGINAL), ...array_keys(CardLook::FONTS)]),
+            'bukaan' => 'required|in:'.implode(',', CardLook::OPENINGS),
+            'segel' => 'nullable|array:bentuk,ikon,warna',
+            'segel.bentuk' => 'nullable|in:'.implode(',', self::seals()),
+            'segel.ikon' => 'nullable|in:'.implode(',', array_keys(CardLook::MARKS)),
+            'segel.warna' => ['nullable', 'regex:/^#[0-9a-f]{6}$/iD'],
+            'corak' => 'nullable|string|regex:/^[a-z0-9-]+$/D',
             'bentuk_gambar' => 'nullable|regex:/^[\d.%rem ]+$/',
             'ruang_tulisan.atas' => 'nullable|integer|between:0,80',
             'ruang_tulisan.bawah' => 'nullable|integer|between:0,80',
@@ -296,11 +405,16 @@ class CardCatalog
             ...collect($locales)->flatMap(fn ($locale) => ["nama.$locale" => 'required|string', "cerita.$locale" => 'required|string']),
         ])->validate();
 
-        $cover = $this->file($slug, 'depan.webp');
-        $thumb = $this->file($slug, 'kecil.webp');
-        $motif = $this->file($slug, 'corak.svg');
-        $style = $this->file($slug, 'gaya.css');
-        $motion = $this->file($slug, 'gerak');
+        $cover = $file('depan.webp');
+        $thumb = $file('kecil.webp');
+        $motif = match ($data['corak'] ?? null) {
+            null => $file('corak.svg'),
+            'none' => null,
+            default => $this->file($data['corak'], 'corak.svg'),
+        };
+        $style = $file('gaya.css');
+        $motion = $file('gerak');
+        $face = CardLook::ORIGINAL[$data['huruf']] ?? $data['huruf'];
 
         // Lapisan gerakan dilukis untuk muka depan asal, jadi muka depan yang diganti dipaparkan tanpa gerakan.
         if ($motion && $cover && dirname($motion) !== dirname($cover)) {
@@ -316,8 +430,14 @@ class CardCatalog
             'stories' => $data['cerita'],
             'theme' => $data['tema'],
             'events' => $data['majlis'],
-            'font' => $data['huruf'],
+            // 'face' ialah kunci dalam CardLook::FONTS. Fon di luar empat gaya asal dilukis dengan pemboleh ubah --h-*.
+            'face' => $face,
+            'font' => array_search($face, CardLook::ORIGINAL, true) ?: 'sendiri',
             'opening' => $data['bukaan'],
+            'seal' => $data['segel']['bentuk'] ?? 'bulat',
+            'mark' => $data['segel']['ikon'] ?? null,
+            'seal_colour' => $data['segel']['warna'] ?? null,
+            'cover' => $cover,
             'art' => $cover ? $this->asset($cover) : null,
             'thumb' => $thumb ? $this->asset($thumb) : null,
             'motion' => $motion ? $this->motion($motion, $slug) : null,

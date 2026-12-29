@@ -412,11 +412,11 @@ article + .day { border-top: 1px solid var(--line); }
 .cover .tag { position: absolute; left: 8px; bottom: 8px; background: rgb(255 255 255 / .92); }
 .thumb { flex: none; width: 34px; height: 34px; border-radius: 6px; object-fit: cover; }
 .sticky { position: sticky; top: 0; }
-.sample { width: min(100%, 260px); margin: 0 auto; aspect-ratio: 800 / 1480; container-type: size; }
-.sample .face { position: absolute; inset: var(--top) 8% var(--bottom); display: grid; place-content: center; gap: 2cqh; text-align: center; white-space: pre-line; font: 500 9cqw/1.2 Georgia, serif; }
-.sample .face small { color: inherit; font: 500 4.6cqw/1.3 'Inter Variable', sans-serif; }
-.sample .photo { position: absolute; inset: 9% 12% 44%; background-size: cover; background-position: center; border-radius: .5rem; }
-.sample.framed .face { inset: 58% 8% 10%; }
+.live-card { position: relative; width: min(100%, 300px); margin: 0 auto; aspect-ratio: 390 / 800; overflow: hidden; border: 5px solid var(--ink); border-radius: 26px; background: #f4f4f5; }
+.live-card iframe { position: absolute; top: 0; left: 0; width: 390px; height: 800px; border: 0; transform-origin: 0 0; }
+.live-tools { flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+.live-tools [aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--ink); border-color: var(--ink); }
+.studio-link small { flex: 1; min-width: 200px; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
 .swatches label { font-weight: 400; display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .swatches input { flex: none; width: 36px; height: 32px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; }

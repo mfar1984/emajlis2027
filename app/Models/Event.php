@@ -30,10 +30,18 @@ class Event extends Model
     /** Pembantu yang sedang membuka majlis ini, atau null jika pemiliknya. Ditetapkan oleh OwnEvent. */
     public ?EventHelper $viewer = null;
 
+    /** @var array<string, mixed>|null Rekaan yang belum disimpan, untuk pratonton dalam panel admin */
+    public ?array $draft = null;
+
     protected static function booted(): void
     {
         // Tarikh pemadaman yang diberitahu kepada tuan rumah hanya benar bagi tempoh album yang lama, jadi amaran bermula semula.
         static::updating(function (self $event) {
+            // Rekaan yang baru dipilih bermula dengan rupanya yang semasa.
+            if ($event->isDirty('card')) {
+                $event->card_version = null;
+            }
+
             if ($event->isDirty(['starts_at', 'album_days', 'album_extra', 'album_keep'])) {
                 $event->forceFill(AlbumLife::PROMISE);
             }

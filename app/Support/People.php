@@ -110,7 +110,7 @@ class People
      */
     public static function brief(Event $event): array
     {
-        $card = $event->card ? app(CardCatalog::class)->everything()->get($event->card) : null;
+        $card = app(Invitation::class)->design($event);
 
         return [
             'id' => $event->id,

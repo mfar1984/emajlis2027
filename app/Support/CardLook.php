@@ -50,7 +50,7 @@ class CardLook
     /** Huruf ayat lain pada kad. Yang pertama ialah huruf asal. */
     public const TEXTS = ['jakarta' => 'Plus Jakarta Sans Variable', 'lora' => 'Lora', 'cormorant' => 'Cormorant Garamond', 'josefin' => 'Josefin Sans'];
 
-    /** Huruf asal setiap rekaan, mengikut CardCatalog::FONTS. */
+    /** Empat gaya huruf yang asal dalam kad.json, dan fonnya. Rekaan lain menulis kunci FONTS terus. */
     public const ORIGINAL = ['skrip' => 'great-vibes', 'klasik' => 'playfair', 'anggun' => 'marcellus', 'moden' => 'jakarta'];
 
     private const SIZES = ['small' => .82, 'large' => 1.18];
@@ -120,7 +120,8 @@ class CardLook
             'look.opening' => $among(self::OPENINGS),
             'look.motif' => $among([...$catalog->everything()->keys()->all(), 'none']),
             'look.seal' => $among(self::SEALS),
-            'look.mark' => $among(array_keys(self::MARKS)),
+            // 'huruf' ialah singkatan nama pada rekaan yang asalnya memakai ikon.
+            'look.mark' => $among([...array_keys(self::MARKS), 'huruf']),
             'look.hijri_shift' => ['integer', 'between:-1,1'],
             'look.reply_by' => ['nullable', 'date_format:Y-m-d', 'after:2020-01-01', 'before:+10 years'],
             ...array_fill_keys(array_map(fn (string $name) => "look.$name", self::COLOURS), ['nullable', 'string', function (string $field, mixed $value, Closure $fail) {
@@ -175,9 +176,8 @@ class CardLook
         $back = $look['back'] === 'photo' && empty($files['back']) ? null : $look['back'];
         $colours = self::colours($look, $design, $back, $files['back_tone'] ?? null);
         $was = $design['colours'];
-        $font = $look['font'] ?? self::ORIGINAL[$design['font']];
+        $font = $look['font'] ?? $design['face'];
         $named = $look['font'] || $look['size'] || ($look['text'] && $font === 'jakarta');
-        [$family, $group, $scale, $weight] = self::FONTS[$font];
         $under = self::under($look, $colours, $back, $files['back_tone'] ?? null);
         $vars = [];
 
@@ -191,7 +191,7 @@ class CardLook
         $palette = $vars;
 
         if ($look['font']) {
-            $vars['--font-serif'] = self::family($group === 'hand' ? 'Playfair Display' : $family);
+            $vars['--font-serif'] = self::heading($font);
         }
 
         if ($look['text']) {
@@ -199,8 +199,7 @@ class CardLook
         }
 
         if ($named) {
-            $size = $scale * ($design['art'] || $group === 'hand' ? 1 : .85) * (self::SIZES[$look['size']] ?? 1);
-            $vars += ['--h-nama' => self::family($family), '--h-saiz' => round($size, 3), '--h-tebal' => $weight];
+            $vars += self::named($font, (bool) $design['art'], self::SIZES[$look['size']] ?? 1);
         }
 
         if ($look['place'] && $design['art']) {
@@ -212,11 +211,10 @@ class CardLook
             $vars += ['--l-y' => "{$look['back_y']}%", '--l-besar' => $look['back_zoom'], '--l-tirai' => self::veil($colours['cover']), '--l-pudar' => $back === 'photo' ? $look['back_fade'] / 100 : 0];
         }
 
-        $wax = $look['seal'] === 'lilin';
-        $sealed = $look['seal_colour'];
-        // Tulisan pada butang dipilih mengikut warnanya sendiri, supaya ia sentiasa boleh dibaca.
-        $vars['--e-isi'] = $palette['--e-isi'] = $sealed ?? $colours[$wax ? 'button' : 'paper'];
-        $vars['--e-tulis'] = $palette['--e-tulis'] = $sealed ? self::on($sealed, $colours['ink']) : $colours[$wax ? 'on' : 'ink'];
+        $seal = $look['seal'] ?? $design['seal'];
+        $sealed = self::sealed($seal, $look['seal_colour'] ?? $design['seal_colour'], $colours);
+        $vars = [...$vars, ...$sealed];
+        $palette = [...$palette, ...$sealed];
 
         $motif = match ($look['motif']) {
             null => null,
@@ -236,7 +234,8 @@ class CardLook
             'motif' => $motif,
             'back' => $back,
             'photo' => $back === 'photo' ? self::url($event, 'back') : null,
-            'seal' => $look['seal'] === 'gambar' && empty($files['seal']) ? null : $look['seal'],
+            'seal' => $seal === 'gambar' && empty($files['seal']) ? $design['seal'] : $seal,
+            'mark' => $look['mark'] === 'huruf' ? null : $look['mark'] ?? $design['mark'],
             'seal_photo' => empty($files['seal']) ? null : self::url($event, 'seal'),
             'gallery' => $look['gallery'] ? self::gallery($event) : [],
             // Nama pada rekaan asal sudah disemak semasa ia dilukis.
@@ -244,6 +243,49 @@ class CardLook
             'legible' => self::contrast($colours['ink'], $colours['paper']) >= 4,
             'fix' => $under ? self::fix($look, $colours, $back, $files['back_tone'] ?? null) : null,
         ];
+    }
+
+    /**
+     * Pemboleh ubah bagi rekaan yang fon atau butangnya berbeza daripada empat gaya dan bulatan asal.
+     *
+     * @param  array<string, mixed>  $design
+     * @return list<string>
+     */
+    public static function extras(array $design): array
+    {
+        $vars = [
+            ...$design['font'] === 'sendiri' ? self::named($design['face'], (bool) $design['art']) : [],
+            ...$design['seal'] !== 'bulat' || $design['seal_colour'] ? self::sealed($design['seal'], $design['seal_colour'], $design['colours']) : [],
+        ];
+
+        return array_map(fn (string $name, string|int|float $value) => "$name:$value", array_keys($vars), $vars);
+    }
+
+    /** Fon untuk tajuk dalam isi kad. Tulisan tangan sukar dibaca pada tajuk kecil, jadi ia berpasangan dengan Playfair. */
+    public static function heading(string $font): string
+    {
+        return self::family(self::FONTS[$font][1] === 'hand' ? 'Playfair Display' : self::FONTS[$font][0]);
+    }
+
+    /** @return array<string, string|int|float> */
+    private static function named(string $font, bool $art, float $times = 1): array
+    {
+        [$family, $group, $scale, $weight] = self::FONTS[$font];
+
+        return ['--h-nama' => self::family($family), '--h-saiz' => round($scale * ($art || $group === 'hand' ? 1 : .85) * $times, 3), '--h-tebal' => $weight];
+    }
+
+    /**
+     * Warna butang tengah. Tulisannya dipilih mengikut warna itu sendiri, supaya ia sentiasa boleh dibaca.
+     *
+     * @param  array<string, string>  $colours
+     * @return array<string, string>
+     */
+    private static function sealed(string $seal, ?string $own, array $colours): array
+    {
+        $wax = $seal === 'lilin';
+
+        return ['--e-isi' => $own ?? $colours[$wax ? 'button' : 'paper'], '--e-tulis' => $own ? self::on($own, $colours['ink']) : $colours[$wax ? 'on' : 'ink']];
     }
 
     /**

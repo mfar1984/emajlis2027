@@ -29,6 +29,9 @@ class CardController extends Controller
 {
     private const SWITCHES = ['rsvp_on', 'wishes_on', 'map_on', 'count_on', 'gift_on'];
 
+    /** Rangka halaman di sekeliling Studio. */
+    protected const FRAME = 'customer.dash';
+
     private const FILES = ['photo', 'gift_qr'];
 
     /** Gambar untuk rupa kad, disimpan dalam events.look_files. */
@@ -38,7 +41,7 @@ class CardController extends Controller
 
     public function edit(Event $event): View
     {
-        $ceiling = $event->cardCeiling();
+        $ceiling = $this->ceiling($event);
         $current = $this->invitation->design($event);
         $fixed = $this->fixed($event);
         $cards = $fixed ? collect() : $this->catalog->all();
@@ -46,8 +49,13 @@ class CardController extends Controller
         return view('customer.edit', [
             'event' => $event,
             'fixed' => $fixed,
+            'frame' => static::FRAME,
+            'urls' => $this->urls($event),
+            'listen' => $this->songUrl(...),
+            // Pilihan pertama bagi majlis aktif tanpa kamera terus dikunci.
+            'once' => $event->active && ! $event->plan && ! $fixed && static::FRAME === self::FRAME,
             // Kad semasa sentiasa ada, walaupun ia sudah tidak dijual.
-            'cards' => ($current ? $cards->union([$current['slug'] => $current]) : $cards)->sortByDesc(fn (array $card) => $card['slug'] === $event->card),
+            'cards' => ($current ? $cards->merge([$current['slug'] => $current]) : $cards)->sortByDesc(fn (array $card) => $card['slug'] === $event->card),
             'fits' => fn (array $card) => $card['slug'] === $event->card || $ceiling === null || $ceiling >= $card['price'] * 100,
             'songs' => $this->songs($event)->with('category')->orderBy('title')->get(),
             'wishes' => $event->rsvps()->whereNotNull('wish')->latest('answered_at')->latest('id')->limit(200)->get(['id', 'name', 'wish', 'wish_hidden_at']),
@@ -76,7 +84,7 @@ class CardController extends Controller
                 }
 
                 $card = $this->catalog->find($value);
-                $ceiling = $event->cardCeiling();
+                $ceiling = $this->ceiling($event);
 
                 if ($value !== $event->card && (! $card || ($ceiling !== null && $ceiling < $card['price'] * 100))) {
                     $fail(__('urus.error.card'));
@@ -253,9 +261,29 @@ class CardController extends Controller
     /**
      * Jika rekaan yang dibeli sudah dipadam daripada katalog, pelanggan boleh memilih yang lain.
      */
-    private function fixed(Event $event): bool
+    protected function fixed(Event $event): bool
     {
         return $event->cardFixed() && $this->invitation->design($event);
+    }
+
+    protected function ceiling(Event $event): ?int
+    {
+        return $event->cardCeiling();
+    }
+
+    /**
+     * Alamat yang dipakai oleh Studio. Panel admin memakai Studio yang sama dengan alamatnya sendiri.
+     *
+     * @return array{save: string, wish: string, place: string, preview: string}
+     */
+    protected function urls(Event $event): array
+    {
+        return array_map(fn (string $name) => lroute($name, ['event' => $event]), ['save' => 'urus.kad', 'wish' => 'urus.kad.ucapan', 'place' => 'urus.kad.tempat', 'preview' => 'urus.pratonton']);
+    }
+
+    protected function songUrl(Event $event, Song $song): string
+    {
+        return lroute('lagu', ['song' => $song]);
     }
 
     private function songs(Event $event)

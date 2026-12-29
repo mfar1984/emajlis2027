@@ -154,7 +154,7 @@
             <div class="kad-door" data-p="pintu" aria-hidden="true" @if ($drawn['motif']) style="--k-motif:{{ $drawn['motif'] }}" @endif><i></i></div>
             <div class="kad-door kad-door-right" data-p="pintu-kanan" aria-hidden="true" @if ($drawn['motif']) style="--k-motif:{{ $drawn['motif'] }}" @endif><i></i></div>
             <button type="button" class="kad-seal" data-p="segel" data-edit="seal" x-on:click="unseal" x-bind:tabindex="open ? -1 : 0" @unless ($look['pulse']) data-tenang @endunless @if ($look['label'] === '') aria-label="{{ __('kad.open') }}" @endif>
-                <x-kad.segel :seal="$drawn['seal']" :mark="$look['mark']" :initials="$content['initials']" :photo="$drawn['seal_photo']" />
+                <x-kad.segel :seal="$drawn['seal']" :mark="$drawn['mark']" :initials="$content['initials']" :photo="$drawn['seal_photo']" />
                 @if ($look['label'] !== '' || $drawn['seal'] === 'tulisan')<span>{{ $look['label'] ?: __('kad.open') }}</span>@endif
             </button>
         @endunless
