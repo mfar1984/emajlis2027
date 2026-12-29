@@ -154,7 +154,7 @@ class HelperTest extends TestCase
         $look = ['GET ', 'GET more', 'GET preview', 'GET guests', 'GET guests/list.csv', 'GET tables', 'GET tables/print', 'POST leave'];
         $guests = ['POST guests', 'POST guests/limits', 'PUT guests/{rsvp}', 'DELETE guests/{rsvp}', 'POST guests/{rsvp}/send', 'PUT tables'];
         $album = ['GET album', 'GET album/all.zip', 'GET album/{media}', 'GET qr-cards', 'GET try-camera'];
-        $rest = ['GET card', 'POST card', 'POST album', 'POST album/{media}', 'DELETE album/{media}', 'GET screen', 'POST screen', 'GET screen/items', 'POST screen/items', 'GET screen/try'];
+        $rest = ['GET card', 'POST card', 'POST card/place', 'POST album', 'POST album/{media}', 'DELETE album/{media}', 'GET screen', 'POST screen', 'GET screen/items', 'POST screen/items', 'GET screen/try'];
         $open = ['all' => [...$look, ...$guests, ...$album, ...$rest], 'guests' => [...$look, ...$guests], 'view' => [...$look, ...$album]];
         $closed = ['GET payments', 'GET camera', 'POST camera', 'POST screen/buy', 'POST screen/link', 'GET helpers', 'POST helpers', 'PUT helpers/{helper}', 'DELETE helpers/{helper}', 'POST helpers/{helper}/link'];
 

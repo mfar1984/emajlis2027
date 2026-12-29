@@ -71,9 +71,21 @@ class Invitation
      */
     public function maps(Event $event): array
     {
+        if (! $event->map_on) {
+            return [];
+        }
+
+        if ($event->pin) {
+            return [
+                'Google Maps' => 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($event->pin),
+                'Waze' => 'https://waze.com/ul?ll='.rawurlencode($event->pin).'&navigate=yes',
+            ];
+        }
+
+        // Majlis tanpa pin, termasuk yang dibuat sebelum pin wujud, dicari dengan nama dan alamatnya.
         $place = rawurlencode(implode(', ', array_filter([$event->venue, $event->address])));
 
-        return $place && $event->map_on ? [
+        return $place ? [
             'Google Maps' => "https://www.google.com/maps/search/?api=1&query=$place",
             'Waze' => "https://waze.com/ul?q=$place&navigate=yes",
         ] : [];

@@ -52,6 +52,7 @@ return [
                     '**Penyedia teknikal** mengehos laman ini, menyimpan fail album (seperti Cloudflare R2) dan menghantar e-mel kami.',
                     '**Pihak berkuasa**, apabila dikehendaki oleh undang-undang.',
                 ],
+                'Peta yang digunakan tuan rumah untuk memilih lokasi majlis datang daripada **OpenStreetMap**. Ia menerima alamat IP peranti tuan rumah dan kawasan yang dilihat, dan nama tempat yang dicari dihantar daripada pelayan kami.',
                 'WhatsApp, Google Maps dan Waze hanya dibuka apabila anda menekan pautannya. Selepas itu, polisi mereka sendiri terpakai.',
             ],
             'abroad' => ['Penyimpanan di luar Malaysia',

@@ -185,6 +185,27 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-pick:has(:focus-visible) { outline: 2px solid var(--d-acc); outline-offset: 2px; }
 .d-fab { display: none; }
 
+/* Pemilih lokasi */
+.d-pin-cari { display: flex; gap: 8px; margin-top: 8px; }
+.d-pin-cari .d-q { min-width: 0; flex: 1; text-overflow: ellipsis; }
+.d-pin-cari .d-btn { min-height: 46px; flex: none; }
+.d-pin-hasil button { display: block; width: 100%; min-height: 44px; border-top: 1px solid var(--d-line); padding: 9px 4px; text-align: left; }
+.d-pin-hasil .d-hint + template + button { border-top: 0; }
+.d-pin-hasil b, .d-pin-hasil small { display: block; overflow-wrap: anywhere; }
+.d-pin-hasil b { font-weight: 600; }
+.d-pin-hasil small { font-size: 13px; color: var(--d-mute); }
+@media (hover: hover) { .d-pin-hasil button:hover { background: var(--d-soft); } }
+.d-pin-peta { position: relative; z-index: 0; height: 300px; margin-top: 12px; overflow: hidden; border: 1px solid var(--d-line2); border-radius: 12px; background: var(--d-soft); font: inherit; }
+.d-pin-peta:focus-visible { outline: 2px solid var(--d-acc); outline-offset: 2px; }
+.d-pin-peta .leaflet-control-attribution { font-size: 11px; }
+.d-pin-tanda path { fill: var(--d-acc); stroke: #fff; stroke-width: 2; }
+.d-pin-tanda circle { fill: #fff; }
+.d-pin-tanda svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
+.d-pin-tanda.d-draf { opacity: .6; filter: grayscale(1); }
+.d-pin-nota { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 18px; margin-top: 6px; }
+.d-pin-nota p { min-width: 0; flex: 1 1 260px; font-size: 13px; color: var(--d-mute); }
+.d-pin-nota p[data-semak='true'] { font-weight: 600; color: #8a5a00; }
+
 /* Tetamu: jalur atas memakai warna kad, seperti Utama */
 .d-hero.d-ramai > div { grid-template: auto / minmax(0, 1fr) 150px minmax(0, 1.15fr); height: auto; min-height: 262px; gap: 0; padding-block: 0; }
 .d-hero.d-ramai > div > div { margin-block: 18px; }

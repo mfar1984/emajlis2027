@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Support\AlbumLife;
+use App\Support\MapPlace;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,7 +18,7 @@ use Illuminate\Support\Str;
  * Satu majlis pelanggan.
  */
 #[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
-    'locale', 'hosts', 'address', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
+    'locale', 'hosts', 'address', 'pin', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
     'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
 class Event extends Model
 {
@@ -48,6 +50,24 @@ class Event extends Model
             'programme' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
             'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
         ];
+    }
+
+    /**
+     * Titik tepat pada peta sebagai "latitud,longitud", dalam satu bentuk walau bagaimana pun ia ditaip.
+     */
+    protected function pin(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => MapPlace::point($value));
+    }
+
+    protected function venue(): Attribute
+    {
+        return Attribute::get(MapPlace::words(...));
+    }
+
+    protected function address(): Attribute
+    {
+        return Attribute::get(MapPlace::words(...));
     }
 
     public function customer(): BelongsTo
