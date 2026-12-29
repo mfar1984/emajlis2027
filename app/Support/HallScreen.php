@@ -24,9 +24,10 @@ class HallScreen
 
     /**
      * Gaya tayangan: gambar pada tali lampu, satu gambar di sebalik songket, album yang diselak,
-     * dua baris Polaroid, roll filem, bingkai bunga, atau tanglung di langit malam.
+     * dua baris Polaroid, roll filem, bingkai bunga, tanglung di langit malam,
+     * atau Polaroid dengan bunga api atau di stadium.
      */
-    public const STYLES = ['lampu', 'songket', 'album', 'dinding', 'filem', 'taman', 'langit'];
+    public const STYLES = ['lampu', 'songket', 'album', 'dinding', 'filem', 'taman', 'langit', 'mercun', 'sukan'];
 
     /** Had keselamatan sahaja: semua gambar majlis biasa berputar di skrin, bukan yang terbaharu sahaja. */
     private const PHOTOS = 5000;

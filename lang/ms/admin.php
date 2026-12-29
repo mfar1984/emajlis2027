@@ -1258,7 +1258,7 @@ return [
         'screen_decor_about' => 'Pilih latar dan susun logo. Skrin yang sedang dibuka berubah dalam beberapa saat.',
         'screen_back' => 'Latar skrin dewan',
         'screen_logos' => 'Logo skrin dewan',
-        'screen_styles' => ['lampu' => 'Tali lampu', 'songket' => 'Tirai songket', 'album' => 'Album pengantin', 'dinding' => 'Dinding Polaroid', 'filem' => 'Roll filem', 'taman' => 'Taman bunga', 'langit' => 'Langit malam'],
+        'screen_styles' => ['lampu' => 'Tali lampu', 'songket' => 'Tirai songket', 'album' => 'Album pengantin', 'dinding' => 'Dinding Polaroid', 'filem' => 'Roll filem', 'taman' => 'Taman bunga', 'langit' => 'Langit malam', 'mercun' => 'Bunga api', 'sukan' => 'Lampu stadium'],
         'card' => 'Reka bentuk',
         'hosts' => 'Tuan rumah',
         'locale' => 'Bahasa kad',

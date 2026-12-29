@@ -24,7 +24,7 @@ class ScreenController extends Controller
     /** Teks yang ditulis oleh skrin.js. */
     private const TEXT = [
         'photos', 'guests', 'count', 'count.year', 'count.done', 'scan', 'scan.about', 'fresh', 'prev', 'next', 'pause', 'play', 'mute', 'sound', 'full', 'exit', 'set', 'set.about', 'close',
-        'g.style', 'g.music', 'g.show', 'g.qr', 'g.lang', 'lampu', 'lampu.about', 'songket', 'songket.about', 'album', 'album.about', 'dinding', 'dinding.about', 'filem', 'filem.about', 'taman', 'taman.about', 'langit', 'langit.about', 'sample', 'sample.on', 'sample.off',
+        'g.style', 'g.music', 'g.show', 'g.qr', 'g.lang', 'lampu', 'lampu.about', 'songket', 'songket.about', 'album', 'album.about', 'dinding', 'dinding.about', 'filem', 'filem.about', 'taman', 'taman.about', 'langit', 'langit.about', 'mercun', 'mercun.about', 'sukan', 'sukan.about', 'sample', 'sample.on', 'sample.off',
         'bg', 'bg.gelap', 'bg.cerah', 'bg.kad', 'secs', 'secs.about', 'seconds', 'cap', 'cap.about', 'wishes', 'wishes.about', 'move', 'move.about',
         'song', 'song.none', 'song.own', 'song.own.about', 'song.error', 'volume', 'qr', 'qr.about', 'size', 'smaller', 'bigger', 'line', 'back', 'logo', 'logo.about', 'logo.off', 'lang', 'reset',
     ];

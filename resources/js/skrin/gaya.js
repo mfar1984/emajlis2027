@@ -4,6 +4,8 @@
  | show() memulangkan berapa item yang digunakan, kerana album menunjukkan beberapa sekali gus.
  | Item: { id, url, small, r (lebar dibahagi tinggi), name, table, fresh } atau { id, wish, name }.
  */
+import { fireworks, stadium } from './kilau';
+
 export const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const who = (item) => [item.name, item.table].filter(Boolean).join(', ');
 const image = (item, kind = '') => `<img ${kind} src="${esc(item.url)}" alt="">`;
@@ -18,7 +20,7 @@ const fit = (text, most) => {
 
 /**
  * @param {HTMLElement} stage
- * @param {{ cap: () => boolean, move: () => boolean, t: (key: string) => string, name: string }} view
+ * @param {{ cap: () => boolean, move: () => boolean, moment: () => string|undefined, t: (key: string) => string, name: string }} view
  */
 export default function styles(stage, view) {
     const tag = (item) => item.fresh ? `<span class="sk-tag">${esc(view.t('fresh'))}</span>` : '';
@@ -237,8 +239,8 @@ export default function styles(stage, view) {
             spot.children[1].replaceChildren();
             spot.children[2].textContent = '';
         },
-        show([item], back) {
-            const old = this.hero;
+        /** Satu Polaroid besar: gambar, atau ucapan yang ditulis di atasnya. */
+        piece(item) {
             const el = document.createElement('article');
             if (item.wish) {
                 el.className = 'sk-besar sk-surat sk-hand';
@@ -249,8 +251,13 @@ export default function styles(stage, view) {
                 el.className = 'sk-besar';
                 el.style.cssText = `--h:calc(${h} * var(--u));--w:calc(${h * item.r} * var(--u))`;
                 el.innerHTML = `${tape}${tag(item)}<div>${image(item)}</div><footer>${view.cap() ? `<p class="sk-hand">${esc(item.name)}</p><p>${esc(item.table)}</p>` : ''}</footer>`;
-                this.hang(item);
             }
+            return el;
+        },
+        show([item], back) {
+            const old = this.hero;
+            const el = this.piece(item);
+            if (! item.wish) this.hang(item);
             stage.append(el);
             if (item.wish) fit(el.querySelector('blockquote'), innerHeight * .5);
             this.hero = el;
@@ -442,5 +449,70 @@ export default function styles(stage, view) {
         },
     };
 
-    return { lampu, songket, album, dinding, filem, taman, langit };
+    /* ---------- 8. Bunga api ---------- */
+    const mercun = {
+        ...dinding,
+        slots: 5, // Satu baris sepuluh keping di bawah, supaya langit kosong untuk bunga api
+        open(list) {
+            const row = Array.from({ length: 10 }, (_, i) => `<div class="sk-keping" data-slot="${i}" style="rotate:${[-2.2, 1.4, -.8, 2.3, -1.6][i % 5]}deg;translate:0 ${[0, 1.1, -.5, .8, .2][i * 3 % 5]}vh"><i></i><div></div><p class="sk-hand"></p></div>`).join('');
+            // Bandar di kaki langit: menara yang tingginya berbeza, dengan tingkap yang bercahaya.
+            const towers = Array.from({ length: 34 }, (_, i) => [i * 30, 60 + (i * 53 % 97) + (i % 9 === 4 ? 60 : 0), 24 + i * 7 % 9]);
+            const city = towers.map(([x, h, w]) => `<path d="M${x} 240V${240 - h}h${w}V240z"/>`).join('');
+            const lights = towers.flatMap(([x, h, w], i) => Array.from({ length: Math.floor(h / 13) }, (_, k) => (i * 7 + k * 5) % 3 ? `<rect x="${x + 4 + (i + k) % 2 * (w - 13)}" y="${248 - h + k * 13}" width="4" height="4"/>` : '')).join('');
+            stage.innerHTML = `<div class="sk-malam"><svg class="sk-kota" viewBox="0 0 1000 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${city}<g>${lights}</g></svg></div><canvas class="sk-kilau"></canvas><div class="sk-tali sk-baris-bawah">${`<div class="sk-deret">${row}</div>`.repeat(3)}</div>`;
+            this.sky = fireworks(stage.querySelector('canvas'), view);
+            this.fillUp(list);
+        },
+        show([item], back) {
+            const old = this.hero;
+            const el = this.piece(item);
+            if (! item.wish) this.hang(item);
+            stage.append(el);
+            if (item.wish) fit(el.querySelector('blockquote'), innerHeight * .46);
+            this.hero = el;
+            this.tilt = this.tilt === 1.4 ? -1.4 : 1.4;
+            el.dataset.turn = this.tilt;
+            const [at, side] = ['translate(-50%, -50%)', back ? -1 : 1];
+            // Polaroid dilancarkan dari bawah seperti roket, dan bunga api meletup di kiri dan kanannya sebaik ia tiba.
+            go(el, [{ transform: `${at} translate(${-6 * side}vw, 105vh) rotate(${-9 * side}deg) scale(.72)` }, { transform: `${at} translate(0, -3vh) rotate(${1.5 * this.tilt}deg) scale(1.03)`, offset: .72 }, { transform: `${at} rotate(${this.tilt}deg)` }], 1500, { easing: 'cubic-bezier(.2,.7,.25,1)' });
+            this.sky.greet(item.fresh);
+            if (old) after(go(old, [{ transform: `${at} rotate(${old.dataset.turn}deg)`, opacity: 1 }, { transform: `${at} translate(${8 * side}vw, -46vh) rotate(${8 * side}deg) scale(.5)`, opacity: 0 }], 900, { easing: 'cubic-bezier(.5,0,.7,.4)' }), () => old.remove());
+            return 1;
+        },
+    };
+
+    /* ---------- 9. Lampu stadium ---------- */
+    const sukan = {
+        ...dinding,
+        slots: 2, // Empat keping di tepi: dua di kiri dan dua di kanan
+        open(list) {
+            const lamps = `<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M0 0h120v60H0z"/>${Array.from({ length: 18 }, (_, i) => `<circle cx="${11 + i % 6 * 19.6}" cy="${11 + Math.floor(i / 6) * 19}" r="7"/>`).join('')}</svg>`;
+            // Lorong trek menumpu ke satu titik di kaki langit, dengan nombor lorong di garisan mula.
+            const lanes = Array.from({ length: 9 }, (_, i) => `<path d="M${500 + (i - 4) * 26} 0L${500 + (i - 4) * 230} 300"/>`).join('');
+            const numbers = Array.from({ length: 8 }, (_, i) => `<text x="${500 + (i - 3.5) * 176}" y="236">${i + 1}</text>`).join('');
+            stage.innerHTML = `<div class="sk-arena"><div class="sk-penonton"></div><svg class="sk-trek" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><path class="sk-tanah" d="M396 0H604L1420 300H-420z"/><g>${lanes}</g></svg><svg class="sk-nombor" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">${numbers}</svg></div>`
+                + `<div class="sk-sorot">${'<i></i>'.repeat(4)}</div><div class="sk-menara sk-kiri">${lamps}</div><div class="sk-menara sk-kanan">${lamps}</div><canvas class="sk-kilau"></canvas>`
+                + Array.from({ length: 4 }, (_, i) => `<div class="sk-keping sk-tepi-${i + 1}" data-slot="${i}">${tape}<div></div><p class="sk-hand"></p></div>`).join('');
+            this.sky = stadium(stage.querySelector('canvas'), view);
+            this.fillUp(list);
+        },
+        show([item], back) {
+            const old = this.hero;
+            const el = this.piece(item);
+            if (! item.wish) this.hang(item);
+            stage.append(el);
+            if (item.wish) fit(el.querySelector('blockquote'), innerHeight * .5);
+            this.hero = el;
+            this.tilt = this.tilt === 1.8 ? -1.8 : 1.8;
+            el.dataset.turn = this.tilt;
+            const [at, side] = ['translate(-50%, -50%)', back ? -1 : 1];
+            // Berpusing masuk dari jauh di hujung trek, kemudian mendarat di hadapan.
+            go(el, [{ transform: `${at} translate(0, 4vh) rotate(${-14 * side}deg) scale(.05)`, opacity: 0 }, { transform: `${at} translate(0, 2vh) rotate(${-8 * side}deg) scale(.5)`, opacity: 1, offset: .35 }, { transform: `${at} rotate(${1.6 * this.tilt}deg) scale(1.05)`, opacity: 1, offset: .75 }, { transform: `${at} rotate(${this.tilt}deg)`, opacity: 1 }], 1150, { easing: 'cubic-bezier(.3,.6,.3,1)', delay: old && view.move() ? 250 : 0 });
+            this.sky.greet(item.fresh);
+            if (old) after(go(old, [{ transform: `${at} rotate(${old.dataset.turn}deg)`, opacity: 1 }, { transform: `${at} translate(${-72 * side}vw, 6vh) rotate(${-16 * side}deg)`, opacity: 1 }], 750, { easing: 'cubic-bezier(.6,0,.9,.5)' }), () => old.remove());
+            return 1;
+        },
+    };
+
+    return { lampu, songket, album, dinding, filem, taman, langit, mercun, sukan };
 }

@@ -1,6 +1,6 @@
 /*
  | Gaya skrin dewan: tali lampu, tirai songket, album pengantin, dinding Polaroid,
- | roll filem, taman bunga dan langit malam. Dimuatkan bersama skrin.css.
+ | roll filem, taman bunga, langit malam, bunga api dan lampu stadium. Dimuatkan bersama skrin.css.
  | Warna gaya ialah --bg, --ink, --acc, --card dan --hot. Latar "kad" menggantikannya dengan warna kad (--k-*).
  */
 @import '@fontsource/kalam/latin-400.css';
@@ -290,6 +290,70 @@
 [data-style='langit'] .sk-nama p { font-size: calc(1.35 * var(--u)); text-wrap: balance; }
 [data-style='langit'] .sk-kod { z-index: 6; }
 
+/* ---------- 8. Bunga api ---------- */
+.sk[data-style='mercun'] { --bg: #0b1036; --ink: #fff; --acc: #ffd36b; --card: #fff; --card-ink: #141a4a; --hot: #e0304e; }
+.sk[data-style='mercun'][data-bg='cerah'] { --bg: #43256e; }
+.sk-malam, .sk-arena { position: absolute; inset: 0; overflow: hidden; }
+.sk-malam { background: radial-gradient(80% 50% at 50% 100%, #7a3f86, transparent 75%), linear-gradient(#060922, #131b56 60%, #3c2c74); }
+[data-bg='cerah'] .sk-malam { background: radial-gradient(90% 55% at 50% 100%, #ff9d5c, transparent 78%), linear-gradient(#241a5c, #7a3585 60%, #e0647a); }
+[data-bg='kad'] .sk-malam { background: radial-gradient(80% 50% at 50% 100%, var(--k-wall), transparent 80%), linear-gradient(color-mix(in srgb, var(--k-wall) 22%, #05060f), color-mix(in srgb, var(--k-wall) 60%, #05060f)); }
+.sk-kota { position: absolute; bottom: 0; left: 0; width: 100%; height: 44vh; fill: #070a24; }
+.sk-kota g { fill: #ffd98a; opacity: .5; }
+.sk-kilau { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-style='mercun'] .sk-tali { --u: calc(var(--sk-u) * .74); bottom: 1.6vh; }
+[data-style='mercun'] .sk-besar { --u: calc(var(--sk-u) * .9); top: 45%; }
+:is([data-style='mercun'], [data-style='sukan']) .sk-besar { box-shadow: 0 1.4vw 4vw rgb(0 0 0 / .55), 0 0 5vw rgb(255 220 150 / .28); }
+[data-style='mercun'] .sk-besar .sk-pita { display: none; }
+:is([data-style='mercun'], [data-style='sukan']) .sk-nama { --lebar: calc(50vw - 29 * var(--u)); top: calc(3 * var(--u)); left: calc(3 * var(--u)); width: var(--lebar); text-shadow: 0 .1em .5em rgb(0 0 0 / .6); }
+:is([data-style='mercun'], [data-style='sukan']) .sk-nama h2, :is([data-style='mercun'], [data-style='sukan']) .sk-nama h2.sk-panjang { margin-block: calc(.5 * var(--u)); font: 800 4rem/1.04 var(--font-sans); font-size: min(3.8 * var(--u), var(--lebar) / (var(--huruf) * .66)) !important; letter-spacing: -.02em; }
+:is([data-style='mercun'], [data-style='sukan']) .sk-nama h2.sk-panjang { font-size: min(2.9 * var(--u), var(--lebar) / (var(--huruf) * .66)) !important; }
+:is([data-style='mercun'], [data-style='sukan']) .sk-nama p { font-size: calc(1.4 * var(--u)); text-wrap: balance; }
+:is([data-style='mercun'], [data-style='sukan']) .sk-nama p:first-child { color: var(--acc); }
+[data-style='mercun'] .sk-kod { bottom: calc(18 * var(--u)); border-radius: calc(.8 * var(--u)); }
+
+/* ---------- 9. Lampu stadium ---------- */
+.sk[data-style='sukan'] { --bg: #0d2347; --ink: #fff; --acc: #ffd23f; --card: #fff; --card-ink: #0d2347; --hot: #e2412a; }
+.sk[data-style='sukan'][data-bg='cerah'] { --cs: light; --bg: #7cc7f2; --ink: #0c2446; --acc: #a32714; }
+.sk-arena { background: linear-gradient(#071530, #163f7a 46%, #0a1c3a 46%); }
+[data-bg='cerah'] .sk-arena { background: linear-gradient(#3f9fe0, #c3e8fb 46%, #2c5f92 46%); }
+[data-bg='kad'] .sk-arena { background: linear-gradient(color-mix(in srgb, var(--k-wall) 35%, #05060f), var(--k-wall) 46%, color-mix(in srgb, var(--k-wall) 40%, #05060f) 46%); }
+/* Penonton: titik berwarna yang disusun berlapis, supaya barisnya tidak kelihatan berulang. */
+.sk-penonton { position: absolute; inset: 44% 0 36%; background: radial-gradient(circle at 30% 40%, #ffd23f 0 .16vw, transparent .2vw) 0 0 / 1.9vw 1.3vw, radial-gradient(circle at 70% 60%, #ff7a5c 0 .17vw, transparent .21vw) .5vw .4vw / 2.3vw 1.7vw, radial-gradient(circle at 50% 30%, #8fd0ff 0 .16vw, transparent .2vw) .9vw .2vw / 1.7vw 1.5vw, radial-gradient(circle at 20% 80%, #fff 0 .15vw, transparent .19vw) 1.2vw .7vw / 2.9vw 1.9vw, linear-gradient(#050f22, #15335f); opacity: .85; border-top: .3vw solid rgb(255 255 255 / .35); }
+.sk-trek { position: absolute; inset: 64% 0 0; width: 100%; height: 36%; background: linear-gradient(#1f7a43, #2f9d57); }
+.sk-tanah { fill: #c1432a; }
+.sk-trek g { fill: none; stroke: rgb(255 255 255 / .85); stroke-width: 3; }
+.sk-nombor { position: absolute; inset: 64% 0 0; width: 100%; height: 36%; fill: rgb(255 255 255 / .8); font: 800 78px var(--font-sans); text-anchor: middle; }
+.sk-sorot i { position: absolute; top: -8vh; left: 7vw; width: 34vw; height: 135vh; margin-left: -17vw; background: linear-gradient(rgb(255 248 214 / .5), transparent 78%); clip-path: polygon(48.5% 0, 51.5% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: sk-sorot 13s ease-in-out infinite alternate; --dari: -62deg; --ke: -14deg; }
+.sk-sorot i:nth-child(2) { animation-duration: 17s; animation-delay: -6s; --dari: -44deg; --ke: -72deg; opacity: .7; }
+.sk-sorot i:nth-child(3) { left: 93vw; animation-duration: 15s; animation-delay: -9s; --dari: 62deg; --ke: 14deg; }
+.sk-sorot i:nth-child(4) { left: 93vw; animation-duration: 19s; animation-delay: -3s; --dari: 40deg; --ke: 72deg; opacity: .7; }
+[data-bg='cerah'] .sk-sorot { opacity: .55; }
+@keyframes sk-sorot { from { transform: rotate(var(--dari)); } to { transform: rotate(var(--ke)); } }
+.sk-menara { position: absolute; top: calc(-1.5 * var(--u)); left: calc(-1 * var(--u)); width: calc(13.5 * var(--u)); rotate: -9deg; filter: drop-shadow(0 0 2.4vw rgb(255 244 200 / .75)); }
+.sk-menara.sk-kanan { right: calc(-1 * var(--u)); left: auto; rotate: 9deg; }
+.sk-menara path { fill: #16243d; }
+.sk-menara circle { fill: #fffbe6; }
+.sk[data-style='sukan'] .sk-nama { top: calc(8.4 * var(--u)); }
+[data-style='sukan'] .sk-nama h2 { font-size: min(3.3 * var(--u), var(--lebar) / (var(--huruf) * .66)) !important; }
+[data-style='sukan'][data-bg='cerah'] .sk-nama { text-shadow: 0 0 .6em rgb(255 255 255 / .8); }
+[data-style='sukan'] .sk-kod { border-radius: calc(.8 * var(--u)); }
+[data-style='sukan'] .sk-keping { position: absolute; z-index: 1; --u: calc(var(--sk-u) * .86); }
+/* Majlis yang baru bermula: keping tanpa gambar tidak ditunjukkan. */
+:is([data-style='mercun'], [data-style='sukan']) .sk-keping:not(:has(img)) { visibility: hidden; }
+.sk-tepi-1 { top: 51%; left: 2.5%; rotate: -5deg; }
+.sk-tepi-2 { top: 67%; left: 14%; rotate: 4deg; }
+.sk-tepi-3 { top: 14%; right: 3%; rotate: 5deg; }
+.sk-tepi-4 { top: 31%; right: 14%; rotate: -4deg; }
+
+/* Kiraan detik di sudut kanan, supaya ia tidak menutup gambar. */
+[data-style='mercun']:not([data-empty]) .sk-detik[data-state='wait'] { top: calc(2.4 * var(--sk-u)); right: calc(2.4 * var(--sk-u)); left: auto; translate: none; border: calc(.12 * var(--sk-u)) solid rgb(255 211 107 / .7); background: rgb(6 9 34 / .72); }
+[data-style='mercun']:not([data-empty]) .sk-detik[data-state='wait'] b { color: var(--acc); }
+
+/* Kiraan detik: sepuluh saat terakhir dan ucapan selepasnya berada di langit, bersama bunga api atau konfeti. */
+:is([data-style='mercun'], [data-style='sukan']):is([data-detik='last'], [data-detik='done']) :is(.sk-besar, .sk-tali, .sk-keping, .sk-nama, .sk-kod, .sk-logo) { visibility: hidden; }
+:is([data-style='mercun'], [data-style='sukan']):not([data-empty]) .sk-detik:not([data-state='wait']) { background: none; text-shadow: 0 .02em .1em rgb(0 0 0 / .75), 0 0 .3em rgb(6 9 34 / .7); }
+:is([data-style='mercun'], [data-style='sukan']):not([data-empty]) .sk-detik[data-state='done'] b { color: #fff; font: 800 min(12vw, 28vh)/1.02 var(--font-sans); letter-spacing: -.03em; }
+
 /* ---------- Latar mengikut warna kad ---------- */
 .sk[data-bg='kad'][data-style] { --bg: var(--k-wall); --ink: var(--k-text); --acc: var(--k-text); --card: #fff; --card-ink: #1c1917; }
 [data-bg='kad'] .sk-taman { background: radial-gradient(90% 70% at 50% 45%, color-mix(in srgb, var(--k-wall) 80%, #fff), transparent 75%), var(--k-wall); }
@@ -324,8 +388,8 @@
 .sk[data-latar][data-empty] { color: var(--ink); }
 .sk[data-latar] .sk-side { position: relative; }
 /* Pemandangan gaya disorok, tetapi bingkai, lampu dan kelopaknya kekal. */
-[data-latar] :is(.sk-taman, .sk-kain, .sk-dinding, .sk-wayang, .sk-laman, .sk-langit) { background: none; }
-[data-latar] :is(.sk-daun, .sk-bukit, .sk-bintang, .sk-bulan, .sk-wayang svg, .sk-kabur) { display: none; }
+[data-latar] :is(.sk-taman, .sk-kain, .sk-dinding, .sk-wayang, .sk-laman, .sk-langit, .sk-malam, .sk-arena) { background: none; }
+[data-latar] :is(.sk-daun, .sk-bukit, .sk-bintang, .sk-bulan, .sk-wayang svg, .sk-kabur, .sk-kota, .sk-arena > *) { display: none; }
 [data-latar] .sk-syot:is(.sk-tegak, .sk-ucap) { background: var(--latar); }
 [data-latar] .sk-syot:is(.sk-tegak, .sk-ucap)::after { background: none; }
 [data-latar]:not([data-style='lampu']) .sk-nama, [data-latar] .sk-syot:is(.sk-tegak, .sk-ucap) .sk-kata { text-shadow: 0 0 .35em rgb(0 0 0 / .55), 0 0 1.2em rgb(0 0 0 / .4); }
@@ -387,7 +451,7 @@
 .sk-set > footer { border-top: 1.5px solid var(--garis); padding: 12px 22px; }
 .sk-set > footer button { width: 100%; }
 
-.sk-tenang :is(.sk-tag, .sk-wayang svg, .sk-karangan, .sk-karangan *, .sk-bintang circle, .sk-tanglung > i, .sk-reben, .sk-bingkai footer, .sk-keping img, .sk-tali, .sk-gantung, .sk-mentol, .sk-taman i, .sk-kelopak, .sk-dekat, .sk-ucap::before), .sk-tenang .sk-nama { animation: none !important; }
+.sk-tenang :is(.sk-tag, .sk-wayang svg, .sk-karangan, .sk-karangan *, .sk-bintang circle, .sk-tanglung > i, .sk-reben, .sk-bingkai footer, .sk-keping img, .sk-tali, .sk-gantung, .sk-mentol, .sk-taman i, .sk-kelopak, .sk-dekat, .sk-sorot i, .sk-ucap::before), .sk-tenang .sk-nama { animation: none !important; }
 .sk-tenang .sk-kelopak { display: none; }
 /* Tanpa gerakan, tanglung kecil berhenti pada ketinggian yang berbeza, bukan di luar skrin. */
 .sk-tenang .sk-kecil { animation-play-state: paused; }
@@ -422,5 +486,12 @@
   [data-style='filem'] .sk-nama img { margin: 0 auto; }
   [data-style='taman'] .sk-nama { --lebar: 60vw; top: 6vh; }
   [data-style='langit'] .sk-nama { --lebar: 60vw; }
+  :is([data-style='mercun'], [data-style='sukan']) .sk-nama { --lebar: 66vw; }
+  [data-style='mercun']:has(.sk-detik:not([hidden])) .sk-nama { --lebar: 50vw; }
+  :is([data-style='mercun'], [data-style='sukan']) .sk-besar { --u: min(1.36vw, .85vh); top: 46%; }
+  .sk-tepi-1 { top: 72%; left: 4%; }
+  .sk-tepi-2 { top: 80%; left: 32%; }
+  .sk-tepi-3 { top: 10%; right: 4%; }
+  .sk-tepi-4 { display: none; }
   .sk-kata, .sk-tegak .sk-kata { max-width: 60vw; }
 }

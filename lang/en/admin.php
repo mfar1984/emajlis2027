@@ -1259,7 +1259,7 @@ return [
         'screen_decor_about' => 'Pick a background and place the logos. The open screen follows within a few seconds.',
         'screen_back' => 'Hall screen background',
         'screen_logos' => 'Hall screen logos',
-        'screen_styles' => ['lampu' => 'String of lights', 'songket' => 'Songket curtain', 'album' => 'Wedding album', 'dinding' => 'Polaroid wall', 'filem' => 'Film reel', 'taman' => 'Flower garden', 'langit' => 'Night sky'],
+        'screen_styles' => ['lampu' => 'String of lights', 'songket' => 'Songket curtain', 'album' => 'Wedding album', 'dinding' => 'Polaroid wall', 'filem' => 'Film reel', 'taman' => 'Flower garden', 'langit' => 'Night sky', 'mercun' => 'Fireworks', 'sukan' => 'Stadium lights'],
         'card' => 'Design',
         'hosts' => 'Hosts',
         'locale' => 'Card language',
