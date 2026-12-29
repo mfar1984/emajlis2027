@@ -688,3 +688,19 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 }
 @page helaian { size: A4 portrait; margin: 0; }
 .d-sheets { page: helaian; }
+
+/* Cabutan bertuah */
+.d-cabut { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 20px; }
+.d-cabut > .d-box { min-width: 0; margin: 0; }
+.d-bil { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 4px; font-weight: 600; }
+.d-bil b { font-size: 44px; line-height: 1; }
+.d-besar { min-height: 56px; font-size: 17px; }
+.d-menang { margin: 0; padding: 0; list-style: none; }
+.d-menang li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--d-line); padding: 12px 0; }
+.d-menang :is(img, i) { display: grid; width: 64px; height: 64px; flex: none; place-items: center; border-radius: 10px; background: var(--d-soft); object-fit: cover; }
+.d-menang p { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.d-menang :is(b, span) { display: block; }
+.d-menang b { font-weight: 600; }
+.d-menang span { font-size: 14px; color: var(--d-mute); }
+.d-menang [data-missed='true'] :is(img, i, p) { opacity: .5; }
+.d-menang [data-missed='true'] b { text-decoration: line-through; }

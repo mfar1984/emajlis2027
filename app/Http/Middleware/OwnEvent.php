@@ -19,7 +19,7 @@ class OwnEvent
     private const ACTIVITY = [
         'POST card' => 'card', 'POST details' => 'details', 'POST album' => 'camera', 'POST album/{media}' => 'photos', 'DELETE album/{media}' => 'photo_gone',
         'POST guests' => 'guest_new', 'PUT guests/{rsvp}' => 'guest', 'DELETE guests/{rsvp}' => 'guest_gone', 'POST guests/{rsvp}/send' => 'sent', 'POST guests/limits' => 'limits',
-        'PUT tables' => 'tables', 'POST screen' => 'screen', 'POST screen/items' => 'screen', 'POST screen/design' => 'screen', 'POST screen/link' => 'screen_link',
+        'PUT tables' => 'tables', 'POST screen' => 'screen', 'POST screen/items' => 'screen', 'POST screen/design' => 'screen', 'POST screen/draw' => 'draw', 'POST screen/link' => 'screen_link',
     ];
 
     /** Halaman kad, tetamu dan meja, yang tidak wujud bagi acara kamera sahaja. */
