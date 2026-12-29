@@ -56,6 +56,7 @@ class ScreenController extends Controller
             'qr' => QrSvg::make($event->cameraUrl()),
             'setup' => [
                 'feed' => $feed,
+                'photo' => $feed ? route('skrin.gambar', [$event->screen_token, ':id']) : null,
                 'version' => self::version($items),
                 'items' => $items,
                 // Tetapan disimpan dalam pelayar komputer dewan, berasingan bagi setiap majlis.

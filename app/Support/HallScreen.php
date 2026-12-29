@@ -25,8 +25,8 @@ class HallScreen
     /** Gaya tayangan: gambar pada tali lampu, satu gambar di sebalik songket, atau album yang diselak. */
     public const STYLES = ['lampu', 'songket', 'album'];
 
-    /** Gambar dan ucapan terbaharu yang berputar di skrin. */
-    private const PHOTOS = 300;
+    /** Had keselamatan sahaja: semua gambar majlis biasa berputar di skrin, bukan yang terbaharu sahaja. */
+    private const PHOTOS = 5000;
 
     private const WISHES = 150;
 
@@ -96,7 +96,7 @@ class HallScreen
 
     /**
      * Apa yang dipaparkan sekarang, yang terbaharu dahulu. Tanpa tarikh, skrin tidak tahu bila ia patut ditutup,
-     * jadi ia hanya memaparkan nama majlis dan kod QR.
+     * jadi ia hanya memaparkan nama majlis dan kod QR. Alamat gambar dibina oleh skrin daripada id, supaya jawapan kekal kecil.
      *
      * @return array{style: string, photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>, count: array{int, int}}
      */
@@ -111,7 +111,7 @@ class HallScreen
             // Jumlah gambar, dan berapa telefon yang menghantarnya.
             'count' => [self::photos($event)->count(), self::photos($event)->distinct()->count('device')],
             'photos' => self::photos($event)->latest('id')->limit(self::PHOTOS)->get(['id', 'guest', 'table_label'])
-                ->map(fn (Media $photo) => ['id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'url' => $url = route('skrin.gambar', [$event->screen_token, $photo->id]), 'small' => "$url?small=1"])->all(),
+                ->map(fn (Media $photo) => ['id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label])->all(),
             'wishes' => self::wishes($event)->latest('answered_at')->latest('id')->limit(self::WISHES)->get(['id', 'name', 'wish'])
                 // Ucapan yang disunting ialah ucapan baharu bagi skrin.
                 ->map(fn (Rsvp $rsvp) => ['id' => $rsvp->id.'-'.self::stamp($rsvp->wish), 'name' => $rsvp->name, 'text' => $rsvp->wish])->all(),

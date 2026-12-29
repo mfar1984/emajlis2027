@@ -3,12 +3,13 @@ import styles from './skrin/gaya';
 import { bar, panel } from './skrin/tetapan';
 
 /*
- | Skrin dewan. Gambar baharu didahulukan, kemudian semua gambar dan ucapan berputar mengikut giliran.
+ | Skrin dewan. Gambar baharu memintas yang sedang dipaparkan, kemudian semua gambar dan ucapan bersambung mengikut giliran.
  | Rupanya dilukis oleh skrin/gaya.js. Tetapan disimpan dalam pelayar komputer dewan sahaja.
  */
-const ASK = 6000; // Jarak antara pertanyaan kepada pelayan
+const ASK = 4000; // Jarak antara pertanyaan kepada pelayan
 const AHEAD = 12; // Item yang disediakan, supaya jalur kecil pada gaya songket penuh
 const WISH = 4; // Satu ucapan selepas setiap beberapa gambar
+const YIELD = 2000; // Yang dipintas oleh gambar baharu kekal sekurang-kurangnya selama ini, supaya peralihannya selesai
 
 const $ = (id) => document.getElementById(id);
 const body = document.body;
@@ -18,6 +19,7 @@ const setup = JSON.parse($('tetapan')?.textContent ?? 'null');
 const turns = () => {
     const last = new Map();
     let items = [];
+    let ids = new Set();
     let turn = 0;
     let begun = false;
     return {
@@ -26,10 +28,12 @@ const turns = () => {
             if (! begun) next.forEach((item, at) => last.set(item.id, at - next.length));
             begun = true;
             items = next;
-            const ids = new Set(next.map((item) => item.id));
+            ids = new Set(next.map((item) => item.id));
             [...last.keys()].forEach((id) => ids.has(id) || last.delete(id));
         },
-        has: (id) => items.some((item) => item.id === id),
+        /** Gagal dimuatkan: ambil giliran biasa yang pertama. */
+        retry(id) { last.set(id, -1e9); },
+        has: (id) => ids.has(id),
         size: () => items.length,
         /** Yang belum pernah kelihatan, mengikut turutan ia dihantar. Senarai bermula dengan yang terbaharu. */
         fresh() {
@@ -86,6 +90,7 @@ const start = () => {
         try { await image.decode(); } catch { return null; }
         return image;
     };
+    const address = (item) => item.url ? item : { ...item, url: setup.photo.replace(':id', item.id), small: `${setup.photo.replace(':id', item.id)}?small=1` };
     const measure = async (item) => {
         if (! known.has(item.id)) {
             const image = await fetchImage(item.small);
@@ -114,7 +119,7 @@ const start = () => {
         }
         const photo = photos.next(waiting);
         since++;
-        return photo ? { ...photo } : wish();
+        return photo ? { ...address(photo) } : wish();
     };
     /** Sediakan barisan. Gambar yang gagal dimuatkan dilangkau, dan dicuba semula pada giliran seterusnya. */
     let filling = null;
@@ -135,13 +140,16 @@ const start = () => {
     const dwell = () => {
         const waiting = queue.slice(used).filter((item) => item.fresh).length;
         const base = S.secs * 1000 * (style() === 'album' ? 1.4 : 1); // Album memuatkan lebih banyak gambar sekali gus
-        if (waiting > 5) return Math.min(base, 5000);
+        // Semakin panjang barisan gambar baharu, semakin cepat ia bergerak, supaya setiap tetamu segera nampak gambarnya.
+        if (waiting) return Math.min(base, waiting > 10 ? 3000 : waiting > 3 ? 4000 : 5000);
         const words = Math.max(0, ...queue.slice(0, used).map((item) => item.wish ? 3000 + item.wish.length * 45 : 0));
         return Math.max(words, queue.slice(0, used).some((item) => item.fresh) ? base * 1.5 : base);
     };
-    const plan = (ms = dwell()) => {
+    let due = 0; // Bila yang sedang dipaparkan patut bertukar
+    const plan = (ms = dwell(), cut = false) => {
         clearTimeout(timer);
-        if (playing && ! empty()) timer = setTimeout(() => step(), ms);
+        due = Date.now() + ms;
+        if (playing && ! empty()) timer = setTimeout(() => step(false, cut), ms);
     };
     const present = (back = false) => {
         const was = body.hasAttribute('data-empty');
@@ -170,8 +178,11 @@ const start = () => {
     };
 
     let stepping = false;
-    /** Ke hadapan atau ke belakang. Gambar penuh dimuatkan dahulu, jadi tiada petak kosong pada projektor. */
-    const step = async (back = false) => {
+    /**
+     * Ke hadapan atau ke belakang. Gambar penuh dimuatkan dahulu, jadi tiada petak kosong pada projektor.
+     * Yang dipintas (cut) kembali selepas semua gambar baharu, sekali sahaja, supaya tayangan tidak berulang apabila gambar masuk bertalu-talu.
+     */
+    const step = async (back = false, cut = false) => {
         if (stepping) return;
         stepping = true;
         const mine = run;
@@ -179,22 +190,27 @@ const start = () => {
             if (back) {
                 const before = past.pop();
                 if (! before) return plan();
-                queue.unshift(...before.filter(alive));
+                queue.unshift(...before.filter(alive).map((item) => ({ ...item, cut: true })));
             } else {
                 await fill();
                 if (mine !== run) return;
                 if (total() <= used && ! queue.slice(used).length) return plan();
-                if (used) past.push(queue.splice(0, used).map((item) => ({ ...item, fresh: false })));
+                const out = queue.splice(0, used).map((item) => ({ ...item, fresh: false }));
+                const again = cut ? out.filter((item) => ! item.cut) : [];
+                const done = out.filter((item) => ! again.includes(item));
+                if (done.length) past.push(done);
+                queue.splice(queue.findLastIndex((each) => each.fresh) + 1, 0, ...again.map((item) => ({ ...item, cut: true })));
                 past = past.slice(-20);
                 used = 0;
                 await fill();
             }
             const need = style() === 'album' ? 4 : 1;
-            for (let tries = 0; tries < 6; tries++) {
+            for (let tries = 0; tries < 12; tries++) {
                 const next = queue.slice(0, need);
                 const ok = await Promise.all(next.map(whole));
                 if (mine !== run) return;
-                if (ok.every(Boolean)) break;
+                // Gambar baharu mungkin tiba di hadapan barisan semasa menunggu, dan ia juga mesti dimuatkan dahulu.
+                if (ok.every(Boolean) && next.every((each, i) => each === queue[i])) break;
                 queue = queue.filter((item) => ! next.some((each, i) => each === item && ! ok[i]));
             }
             // Talian terputus: gambar terakhir yang berjaya dimuatkan kekal di skrin.
@@ -205,26 +221,38 @@ const start = () => {
         } finally {
             stepping = false;
         }
+        if (! empty() && queue.slice(used).some((item) => item.fresh)) yieldNow();
     };
 
-    /** Gambar yang baru tiba dimasukkan betul-betul selepas yang sedang dipaparkan. */
+    /** Beri laluan kepada gambar baharu. Gambar baharu yang lain tidak dipintas, cuma dipercepat. */
+    const yieldNow = () => {
+        if (! playing || stepping) return;
+        const [left, shown] = [due - Date.now(), Date.now() - shownAt];
+        if (queue.slice(0, used).some((item) => item.fresh)) {
+            if (dwell() - shown < left) plan(Math.max(0, dwell() - shown));
+            return;
+        }
+        const soon = Math.max(0, YIELD - shown);
+        if (left > soon) plan(soon, left - soon > 1500);
+    };
+
+    /** Gambar yang baru tiba dimasukkan di hadapan barisan, mengikut turutan ia dihantar. */
     const welcome = async () => {
         const mine = run;
         let some = false;
         for (let item; (item = photos.fresh());) {
-            const next = { ...item, fresh: true };
-            if (! await measure(next) || mine !== run || ! alive(next)) continue;
-            const at = Math.max(used, queue.findLastIndex((each) => each.fresh) + 1);
-            queue.splice(at, 0, next);
+            const next = { ...address(item), fresh: true };
+            const ok = await measure(next);
+            if (mine !== run) return;
+            if (! alive(next)) continue;
+            if (! ok) { photos.retry(item.id); continue; }
+            queue.splice(Math.max(used, queue.findLastIndex((each) => each.fresh) + 1), 0, next);
             some = true;
+            if (body.hasAttribute('data-empty')) await step();
+            else { whole(next); yieldNow(); }
         }
-        for (let item; (item = wishes.fresh());) if (S.wish) queue.splice(Math.min(queue.length, used + 2), 0, wishOf(item));
-        if (! some) return;
-        queue.length = Math.min(queue.length, 60);
-        if (body.hasAttribute('data-empty')) return step();
-        // Yang sedang dipaparkan diberi sekurang-kurangnya tiga saat.
-        if (playing && ! queue.slice(0, used).some((item) => item.fresh)) plan(Math.max(300, 3000 - (Date.now() - shownAt)));
-        if (style() === 'songket') look.strip(queue);
+        for (let item; (item = wishes.fresh());) if (S.wish) queue.splice(Math.min(queue.length, Math.max(used + 2, queue.findLastIndex((each) => each.fresh) + 1)), 0, wishOf(item));
+        if (some && ! body.hasAttribute('data-empty') && style() === 'songket') look.strip(queue);
     };
 
     const take = (items) => {

@@ -293,6 +293,19 @@ class HallScreenTest extends TestCase
         $this->assertSame('gambar', $this->get("$url/photos/$photo->id")->assertOk()->streamedContent());
     }
 
+    public function test_every_photo_of_a_big_event_is_on_the_screen(): void
+    {
+        $first = $this->photo();
+        $row = $first->getAttributes();
+        unset($row['id']);
+        Media::query()->insert(array_map(fn (int $i) => [...$row, 'upload_key' => "gambar-$i"], range(1, 310)));
+        $url = $this->screen();
+        $photos = $this->get("$url/items")->assertOk()->json('items.photos');
+        $this->assertCount(311, $photos);
+        $this->assertSame($first->id, end($photos)['id']);
+        $this->get($url)->assertOk()->assertSee('photos\/:id', false);
+    }
+
     public function test_the_hall_only_plays_songs_with_a_valid_licence(): void
     {
         $category = SongCategory::query()->first();
