@@ -1,4 +1,3 @@
-@php($day = $event->localStart()?->locale(app()->getLocale()))
 <x-kamera.laman :$event :title="__('camera.name')">
 <main class="km-in" x-data="kamera(@js($setup))">
     @if ($open)
@@ -52,11 +51,20 @@
                 <label class="km-shot" x-show="blocked" x-bind:aria-disabled="busy || ! left"><input type="file" accept="image/*" capture="environment" x-on:change="pick" x-bind:disabled="busy || ! left" aria-label="{{ __('kamera.shoot') }}"></label>
                 @if (! $preview && $event->guestsMayView())<a class="km-key" href="{{ route('kad.album', $event->slug) }}"><x-kamera.ikon name="album" />{{ __('urus.tab.urus.album') }}</a>@else<span></span>@endif
             </div>
+            <p class="km-say km-warn" role="status" x-show="closing" x-text="closing"></p>
             <p class="km-say" role="status" x-bind:class="note && 'km-warn'" x-text="note || status"></p>
             <div class="km-roll" x-show="roll.length">
                 <template x-for="shot in roll" :key="shot.key"><button type="button" x-bind:data-state="shot.state" x-on:click="view = shot; $refs.besar.showModal()" aria-label="{{ __('kamera.see') }}"><img x-bind:src="shot.url" x-bind:data-tone="shot.tone" alt=""></button></template>
             </div>
             @if ($event->camera_only)<p class="km-sm km-mu km-nota">{{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif <a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>@endif
+        </section>
+
+        <section class="km-tamat" x-show="step === 'tutup'" x-cloak>
+            <h1>{{ $event->name }}</h1>
+            <p>{{ __('kamera.after') }}</p>
+            <p class="km-say" role="status" x-text="note || status"></p>
+            @if (! $preview && $event->guestsMayView())<a class="km-btn" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
+            @unless ($event->camera_only)<a class="km-btn km-line" href="{{ $event->url() }}">{{ __('kamera.card') }}</a>@endunless
         </section>
 
         <dialog class="km-big" x-ref="besar" aria-label="{{ __('kamera.see') }}">
@@ -91,9 +99,9 @@
     @else
         <section class="km-gate">
             <h1>{{ $event->name }}</h1>
-            <p>{{ match (true) {
-                ! $day => __('kamera.undated'),
-                now()->lt($day->startOfDay()) => __('kamera.before', ['date' => $day->isoFormat('dddd, LL')]),
+            <p>{{ match ($event->cameraState()) {
+                'undated' => __('kamera.undated'),
+                'before' => __('kamera.before', ['date' => $event->cameraTime('opens')]),
                 default => __('kamera.after'),
             } }}</p>
             <p class="km-say" role="status" x-text="note || status"></p>

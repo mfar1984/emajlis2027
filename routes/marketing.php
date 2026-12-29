@@ -69,6 +69,7 @@ Route::controller(CardPageController::class)->prefix('k/{slug}')->name('kad.')->
     Route::controller(CameraController::class)->group(function () {
         Route::get('/camera', 'show')->name('kamera');
         Route::post('/camera', 'store')->middleware('throttle:kamera');
+        Route::get('/camera/state', 'state')->name('waktu');
         Route::get('/album', 'album')->name('album');
         Route::get('/album/{media}', 'photo')->whereNumber('media')->name('gambar');
     });

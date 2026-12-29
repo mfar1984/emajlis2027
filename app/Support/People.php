@@ -127,6 +127,7 @@ class People
             'plan' => $event->plan,
             'camera_only' => $event->camera_only,
             'active' => $event->active,
+            'camera' => $event->cameraOpen(),
         ];
     }
 

@@ -103,6 +103,7 @@ php artisan admin:reset-2fa nama@contoh.my
 | Video ringkasan (`/events/.../video`): susunan babak dan lukisan (`lukis.js`), pilihan automatik (`pilih.js`), rentak lagu (`lagu.js`) dan fail MP4 (`rakam.js`) | `app/Support/Recap.php`, `app/Http/Controllers/Customer/RecapController.php`, `resources/js/ringkasan.js`, `resources/js/video/` |
 | Nota suara tetamu, dan suisnya bagi setiap acara (`events.voice_on`) | `record()` dalam `resources/js/kamera.js`, `store()` dalam `app/Http/Controllers/CameraController.php` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
+| Masa kamera dibuka dan ditutup bagi setiap acara (`events.camera_from`, `camera_until`, `camera_closed_at`), dan butang tutup, buka semula dan lanjutkan. Kosong bermaksud 12 pagi hari acara hingga 12 tengah hari esoknya | `app/Support/CameraHours.php`, `Event::cameraState()`, `resources/views/components/customer/camera-hours.blade.php`, `HoursCard` dalam `resources/js/admin/event-settings.tsx` |
 | Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
 | Pengesahan e-mel pelanggan | `app/Support/EmailVerification.php`, `app/Notifications/VerifyEmail.php`, `resources/views/customer/verify.blade.php` |
 | Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
@@ -130,7 +131,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Panel Tetapan di sebelah kanan sama bagi setiap gaya. Ia menukar gaya, latar, masa, muzik, kod QR, bahasa dan logo untuk komputer itu sahaja. Nilainya disimpan dalam pelayar, tidak dihantar ke pelayan. Gaya yang dipilih di skrin kekal sehingga tuan rumah memilih gaya lain.
 - Muzik datang daripada menu Songs, dengan lesen yang masih sah, atau fail daripada komputer dewan itu sendiri.
 - Cabutan bertuah dimulakan oleh tuan rumah, pembantunya atau staf (`/screen/draw`, `app/Support/Draws.php`, `skrin/cabutan.js`). Pelayan memilih pemenang; skrin hanya memainkan animasinya. Setiap telefon mendapat satu peluang tanpa mengira jumlah gambar, dan telefon yang menang tidak dipilih lagi (`lucky_draws`). Hanya gambar yang boleh dipaparkan di skrin dikira. Nama pemenang dipadam bersama gambar album.
-- Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
+- Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis, atau bersama kamera jika kamera dijadualkan terbuka lebih lama.
 - Acara jenis Countdown tahun baru memaparkan kiraan detik ke tengah malam pada penghujung hari acara (`Event::countsTo()`). Sepuluh saat terakhir memenuhi skrin.
 
 ## Video ringkasan

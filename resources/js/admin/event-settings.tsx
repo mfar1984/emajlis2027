@@ -110,6 +110,76 @@ export function RightsCard({ event, rights, album }: { event: EventHead; rights:
     );
 }
 
+/* Masa kamera */
+export type Hours = { state: 'undated' | 'before' | 'open' | 'closed'; from: string; until: string; custom: boolean; resume: boolean; note: string; steps: number[] };
+
+export function HoursCard({ event, hours }: { event: EventHead; hours: Hours }) {
+    const { t } = useText();
+    const locked = !useMe().may('events.edit');
+    const [editing, setEditing] = useState(false);
+    const [closing, setClosing] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+    const [data, setData] = useState({ from: hours.from, until: hours.until });
+    const send = (values: Record<string, FormDataConvertible>) => router.post(`/events/${event.id}/hours`, values, {
+        preserveScroll: true,
+        preserveState: true,
+        onStart: () => setBusy(true),
+        onFinish: () => setBusy(false),
+        onError: (failed) => { setErrors(failed); setClosing(false); },
+        onSuccess: () => { setErrors({}); setEditing(false); setClosing(false); },
+    });
+    const again = (n: number, what: 'extend' | 'open') => <button key={n} type="button" className="button" disabled={busy} onClick={() => send({ do: what, hours: n })}>{t(what === 'extend' ? 'events.hours.extend' : 'events.hours.reopen', { n })}</button>;
+
+    return (
+        <Card title={t('events.camera_hours')} icon="cam">
+            <div className="box">
+                <b>{t(`events.hours.${hours.state}`)}</b>
+                <p className="note">{hours.note}</p>
+                {!locked && hours.state !== 'undated' && (
+                    <div className="row after-field">
+                        {hours.state === 'open' && hours.steps.map((n) => again(n, 'extend'))}
+                        {hours.state === 'open' && <button type="button" className="button danger" onClick={() => setClosing(true)}>{t('events.hours.close')}</button>}
+                        {hours.state === 'before' && <button type="button" className="button" disabled={busy} onClick={() => send({ do: 'open' })}>{t('events.hours.open_now')}</button>}
+                        {hours.resume && <button type="button" className="button" disabled={busy} onClick={() => send({ do: 'open' })}>{t('events.hours.resume')}</button>}
+                        {hours.state === 'closed' && !hours.resume && hours.steps.map((n) => again(n, 'open'))}
+                        <button type="button" className="button" onClick={() => setEditing(true)}><Icon name="pen" />{t('events.hours.set')}</button>
+                    </div>
+                )}
+                {!editing && Object.values(errors).map((error) => <p key={error} className="error" role="alert">{error}</p>)}
+            </div>
+            {closing && (
+                <Sheet title={t('events.hours.close')} onClose={() => setClosing(false)}>
+                    <p>{t('events.hours.close_about')}</p>
+                    <div className="row after">
+                        <button type="button" className="button danger primary" disabled={busy} onClick={() => send({ do: 'close' })}>{t('events.hours.close')}</button>
+                        <button type="button" className="button" onClick={() => setClosing(false)}>{t('common.cancel')}</button>
+                    </div>
+                </Sheet>
+            )}
+            {editing && (
+                <Sheet title={t('events.camera_hours')} onClose={() => { setEditing(false); setErrors({}); }}>
+                    <p>{t('events.hours.about')}</p>
+                    <form
+                        className="fields"
+                        onSubmit={(submit) => {
+                            submit.preventDefault();
+                            send({ do: 'set', ...data });
+                        }}
+                    >
+                        <Field label={t('events.camera_from')} type="datetime-local" required value={data.from} error={errors.from} onChange={(change) => setData({ ...data, from: change.target.value })} />
+                        <Field label={t('events.camera_until')} type="datetime-local" required value={data.until} error={errors.until} onChange={(change) => setData({ ...data, until: change.target.value })} />
+                        <div className="row">
+                            <button className="button primary" disabled={busy}>{t('common.save')}</button>
+                            {hours.custom && <button type="button" className="button" disabled={busy} onClick={() => send({ do: 'reset' })}>{t('events.hours.reset')}</button>}
+                        </div>
+                    </form>
+                </Sheet>
+            )}
+        </Card>
+    );
+}
+
 /* Kamera, album dan skrin dewan */
 type CameraValues = { shots: number; film_tone: string; photo_stamp: boolean; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; recap_show: boolean; voice_on: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
 export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[]; styles: string[]; video: boolean };

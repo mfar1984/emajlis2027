@@ -12,6 +12,7 @@ use App\Models\Song;
 use App\Support\Album;
 use App\Support\AlbumLife;
 use App\Support\Audit;
+use App\Support\CameraHours;
 use App\Support\EventForm;
 use App\Support\HallScreen;
 use App\Support\Invitation;
@@ -215,6 +216,25 @@ class EventController extends Controller
         return back();
     }
 
+    /**
+     * Masa kamera dibuka dan ditutup, atau tutup, buka semula dan lanjutkan sekarang.
+     */
+    public function updateHours(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless((bool) $event->plan, 404);
+        $read = fn () => ['camera_from' => $event->cameraOpensAt()?->format('Y-m-d H:i'), 'camera_until' => $event->cameraClosesAt()?->format('Y-m-d H:i'), 'camera_closed_at' => $event->camera_closed_at?->setTimezone(config('admin.timezone'))->format('Y-m-d H:i')];
+        $before = $read();
+        CameraHours::change($request, $event);
+
+        if ($changes = Audit::diff($before, $read())) {
+            Audit::activity('event_updated', $event->name, $changes);
+        }
+
+        Inertia::flash('done', 'saved');
+
+        return back();
+    }
+
     public function updateCard(Request $request, Event $event): RedirectResponse
     {
         $switch = ['sometimes', 'required', 'boolean:strict'];
@@ -413,6 +433,7 @@ class EventController extends Controller
                 'styles' => HallScreen::STYLES,
                 'video' => Recap::available($event),
             ] : null,
+            'hours' => $event->plan ? [...CameraHours::of($event), 'note' => $event->cameraNote(), 'steps' => CameraHours::HOURS] : null,
             'album' => $event->album_days ? [
                 'first' => $this->paidAlbumEnd($event)?->toDateString(),
                 'until' => $event->albumUntil()?->toDateString(),

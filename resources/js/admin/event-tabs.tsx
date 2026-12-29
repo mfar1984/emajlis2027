@@ -4,8 +4,8 @@ import type { CSSProperties } from 'react';
 import { FloorEditor, FloorSketch, tableName } from './floor';
 import type { FloorDefaults, FloorItem, Table } from './floor';
 import type { IconName } from './icons';
-import { CameraCard, CardDetails, EventImage, Gift, Programme, RightsCard, useSettings } from './event-settings';
-import type { CameraData, CardText, Rights } from './event-settings';
+import { CameraCard, CardDetails, EventImage, Gift, HoursCard, Programme, RightsCard, useSettings } from './event-settings';
+import type { CameraData, CardText, Hours, Rights } from './event-settings';
 import { useMe, useText } from './lib';
 import { EventFields } from './people';
 import type { EventType, NewEvent } from './people';
@@ -29,6 +29,7 @@ export type DetailsData = {
     types: EventType[];
     rights: Rights;
     camera: CameraData | null;
+    hours: Hours | null;
     album: AlbumPeriod | null;
     deletable: boolean;
 };
@@ -124,6 +125,7 @@ export function Details({ event, customer, data }: { event: EventHead; customer:
             </div>
             <div className="stack">
                 <RightsCard event={event} rights={rights} album={data.album !== null} />
+                {data.hours && <HoursCard key={`${data.hours.from}${data.hours.until}${data.hours.state}`} event={event} hours={data.hours} />}
                 {data.album && <AlbumPeriodCard key={`${data.album.until}${data.album.keep}`} event={event} album={data.album} />}
                 <Card title={t('orders.customer')} icon="user">
                     <div className="box">
