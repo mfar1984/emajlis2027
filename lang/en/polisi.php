@@ -56,6 +56,7 @@ return [
                     '**Technical providers** host this website, store the album files (such as Cloudflare R2) and send our emails.',
                     '**Authorities**, when the law requires it.',
                 ],
+                'The map hosts use to choose the event location comes from **OpenStreetMap**. It receives the IP address of the host\'s device and the area being viewed, and the place names they search for are sent from our server.',
                 'WhatsApp, Google Maps and Waze open only when you tap their links. After that, their own policies apply.',
             ],
             'abroad' => ['Storage outside Malaysia',

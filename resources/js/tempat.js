@@ -1,0 +1,81 @@
+/**
+ * Pemilih lokasi majlis. Setiap perubahan pin menghantar "change" pada medannya, jadi borang di sekelilingnya
+ * (contohnya simpanan automatik editor kad) tidak perlu mengenal komponen ini.
+ */
+export default ({ pin, url, tiles, text }) => {
+    // Objek Leaflet tidak boleh dibungkus oleh Alpine, jadi ia berada di luar data.
+    let map = null;
+
+    return {
+        pin, sought: '', busy: false, wrong: '', places: [], doubt: false, note: pin ? text.set : text.tap,
+        init() {
+            // Peta hanya dimuatkan apabila bahagian ini dibuka, kerana pelayan petanya percuma dan dikongsi ramai.
+            const seen = new IntersectionObserver(async ([entry]) => {
+                if (! entry.isIntersecting) return;
+                seen.disconnect();
+                try {
+                    const { peta } = await import('./peta');
+                    if (! this.$root.isConnected) return;
+                    map = peta(this.$refs.map, { tiles, title: text.pin, pin: this.pin, moved: (at) => this.set(at) });
+                } catch {
+                    this.wrong = text.map;
+                }
+            });
+            seen.observe(this.$refs.map);
+            // Pin lama boleh membawa tetamu ke tempat yang salah selepas nama tempat ditukar.
+            this.$root.closest('form')?.addEventListener('input', ({ target, isTrusted }) => {
+                if (isTrusted && this.pin && ['venue', 'address'].includes(target.name)) this.say(text.moved, true);
+            });
+        },
+        say(note, doubt = false) {
+            Object.assign(this, { note, doubt });
+        },
+        set(at, sure = true) {
+            this.pin = at;
+            this.wrong = '';
+            this.places = [];
+            this.say(at ? (sure ? text.set : text.near) : text.tap, Boolean(at) && ! sure);
+            this.$refs.pin.value = at ?? '';
+            this.$refs.pin.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+        clear() {
+            this.set(null);
+            map?.show(null);
+        },
+        choose({ name, about, pin: at, sure = true }) {
+            this.fill('venue', name);
+            this.fill('address', about);
+            this.sought = '';
+            this.set(at, sure);
+            map?.show(at);
+        },
+        /** Apa yang sudah ditulis oleh tuan rumah tidak pernah diganti. */
+        fill(name, value) {
+            const field = this.$root.closest('form')?.elements[name];
+            if (! field || ! value || field.value.trim()) return;
+            field.value = field.maxLength > 0 ? value.slice(0, field.maxLength) : value;
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+        pasted() {
+            // Pautan yang ditampal terus dibaca, tanpa menekan Cari.
+            setTimeout(() => { if (/https?:\/\/|goo\.gl\//i.test(this.sought)) this.find(); });
+        },
+        async find() {
+            if (this.busy || ! this.sought.trim()) return;
+            this.busy = true;
+            this.wrong = '';
+            this.places = [];
+            try {
+                const token = this.$root.closest('form').elements._token.value;
+                const reply = await fetch(url, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ text: this.sought }) });
+                const answer = await reply.json().catch(() => ({}));
+                if (answer.place) this.choose(answer.place);
+                else if (answer.places) this.places = answer.places;
+                else this.wrong = answer.errors?.text?.[0] ?? text.busy;
+            } catch {
+                this.wrong = text.busy;
+            }
+            this.busy = false;
+        },
+    };
+};

@@ -151,7 +151,7 @@ export function CameraCard({ event, camera, hall }: { event: EventHead; camera: 
 
 /* Isi kad */
 export type Line = { time: string; what: string };
-export type CardText = { hosts: string | null; locale: string; ends: string | null; address: string | null; programme: Line[]; gift_bank: string | null; gift_name: string | null; gift_account: string | null };
+export type CardText = { hosts: string | null; locale: string; ends: string | null; address: string | null; pin: string | null; programme: Line[]; gift_bank: string | null; gift_name: string | null; gift_account: string | null };
 type Part = { data: CardText; errors: Record<string, string | undefined>; locked: boolean; set: (changes: Partial<CardText>) => void };
 
 export function CardDetails({ data, errors, locked, set, locales }: Part & { locales: Record<string, string> }) {
@@ -164,6 +164,7 @@ export function CardDetails({ data, errors, locked, set, locales }: Part & { loc
                 {Object.entries(locales).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
             </Select>
             <Field label={t('events.address')} maxLength={300} disabled={locked} hint={t('events.address_hint')} value={data.address ?? ''} error={errors.address} onChange={(change) => set({ address: change.target.value || null })} />
+            <Field label={t('events.pin')} maxLength={60} disabled={locked} placeholder="3.139003, 101.686855" hint={t('events.pin_hint')} value={data.pin ?? ''} error={errors.pin} onChange={(change) => set({ pin: change.target.value || null })} />
             <Field label={t('events.ends')} type="time" disabled={locked} value={data.ends ?? ''} error={errors.ends} onChange={(change) => set({ ends: change.target.value || null })} />
         </div>
     );

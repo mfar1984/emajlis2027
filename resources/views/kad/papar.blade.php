@@ -5,7 +5,7 @@
     $over = $event->isOver();
     $parts = array_filter([
         'date' => 'M3 5h14v12H3zM3 9h14M7 3v4M13 3v4',
-        'map' => $event->venue || $event->address ? 'M10 18s6-5.2 6-10A6 6 0 0 0 4 8c0 4.8 6 10 6 10zM10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z' : null,
+        'map' => $event->venue || $event->address || $maps ? 'M10 18s6-5.2 6-10A6 6 0 0 0 4 8c0 4.8 6 10 6 10zM10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z' : null,
         'rsvp' => $event->rsvp_on ? 'M3 5h14v10H3zM3 5l7 6 7-6' : null,
         'wishes' => $event->wishes_on ? 'M3 4h14v10H9l-4 3.5V14H3zM7 8h6M7 11h3' : null,
         'gift' => $event->gift_on ? 'M3 8h14v9H3zM2 5h16v3H2zM10 5v12M10 5C8 1 4 3 6 5M10 5c2-4 6-2 4 0' : null,
