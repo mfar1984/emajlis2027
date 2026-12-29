@@ -39,6 +39,7 @@
         <aside class="sk-kod" id="kod"><b></b></aside>
         <div class="sk-logo" data-logo aria-hidden="true" hidden></div>
         @if ($setup['until'])<div class="sk-detik" id="detik" role="timer" hidden><span data-t="count">{{ __('skrin.count') }}</span><b></b></div>@endif
+        <section class="sk-cabut" id="cabut" aria-live="polite" hidden></section>
         <p class="sk-contoh" id="contoh" hidden></p>
         <div class="sk-bar" id="bar" role="toolbar" hidden></div>
         <section class="sk-set" id="set" role="dialog" hidden></section>

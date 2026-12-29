@@ -210,6 +210,8 @@ class AlbumLife
             $media = $event->media()->orderBy('id')->first();
 
             if (! $media) {
+                // Nama pemenang cabutan tidak disimpan lebih lama daripada gambarnya.
+                $event->draws()->delete();
                 $event->forceFill(self::PROMISE)->save();
                 break;
             }

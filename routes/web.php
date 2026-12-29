@@ -4,6 +4,7 @@ use App\Http\Controllers\Customer\AccountController;
 use App\Http\Controllers\Customer\AlbumController;
 use App\Http\Controllers\Customer\CardController;
 use App\Http\Controllers\Customer\CheckoutController;
+use App\Http\Controllers\Customer\DrawController;
 use App\Http\Controllers\Customer\EventController;
 use App\Http\Controllers\Customer\GuestController;
 use App\Http\Controllers\Customer\HelperController;
@@ -112,6 +113,8 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                         Route::get('/design', [ScreenDesignController::class, 'edit'])->name('urus.skrin.reka');
                         Route::post('/design', [ScreenDesignController::class, 'update'])->middleware('throttle:240,1,reka');
                         Route::get('/files/{file}', [ScreenDesignController::class, 'file'])->whereAlphaNumeric('file')->name('urus.skrin.fail');
+                        Route::get('/draw', [DrawController::class, 'show'])->name('urus.skrin.cabut');
+                        Route::post('/draw', [DrawController::class, 'act'])->middleware('throttle:60,1,cabut');
                         Route::get('/try', 'preview')->name('urus.skrin.cuba');
                         Route::post('/buy', 'buy')->middleware('throttle:20,10')->block(30, 30)->name('urus.skrin.beli');
                     });

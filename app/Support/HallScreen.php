@@ -102,7 +102,7 @@ class HallScreen
      * Apa yang dipaparkan sekarang, yang terbaharu dahulu. Tanpa tarikh, skrin tidak tahu bila ia patut ditutup,
      * jadi ia hanya memaparkan nama majlis dan kod QR. Alamat gambar dibina oleh skrin daripada id, supaya jawapan kekal kecil.
      *
-     * @return array{style: string, decor: array<string, mixed>, photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>, count: array{int, int}}
+     * @return array{style: string, decor: array<string, mixed>, draw?: array<string, mixed>|null, photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>, count: array{int, int}}
      */
     public static function feed(Event $event): array
     {
@@ -113,6 +113,7 @@ class HallScreen
         return [
             'style' => $event->screen_style,
             'decor' => ScreenDecor::of($event),
+            'draw' => Draws::live($event),
             // Jumlah gambar, dan berapa telefon yang menghantarnya.
             'count' => [self::photos($event)->count(), self::photos($event)->distinct()->count('device')],
             'photos' => self::photos($event)->latest('id')->limit(self::PHOTOS)->get(['id', 'guest', 'table_label'])
