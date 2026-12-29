@@ -162,6 +162,16 @@ class Settings
     }
 
     /**
+     * Bila kunci awam webhook CHIP disimpan, sama ada ditampal atau diambil oleh butang sambung.
+     */
+    public function webhookSavedAt(): ?CarbonImmutable
+    {
+        $at = DB::table('settings')->where('key', 'chip_webhook.key')->value('updated_at');
+
+        return $at ? CarbonImmutable::parse($at) : null;
+    }
+
+    /**
      * Bila kunci setiap perkhidmatan patut ditukar, mengikut Settings, tab API keys.
      *
      * @return array<string, CarbonImmutable>
