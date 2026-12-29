@@ -66,7 +66,7 @@ const start = () => {
     let decor = setup.items.decor;
     // Latar tuan rumah menentukan sama ada tulisan dan hiasan gaya itu cerah atau gelap.
     const bg = () => decor.back ? (decor.light ? 'cerah' : 'gelap') : S.bg[style()] === 'kad' && ! setup.design ? 'gelap' : S.bg[style()] ?? 'gelap';
-    const looks = styles($('pentas'), { cap: () => S.cap, move: () => S.move, t, name: setup.name });
+    const looks = styles($('pentas'), { cap: () => S.cap, move: () => S.move, moment: () => body.dataset.detik, t, name: setup.name });
     let look = looks[style()];
 
     /* ---------- Barisan gambar dan ucapan ---------- */
@@ -625,6 +625,7 @@ const start = () => {
             clock.hidden = left <= -CHEER;
             // Sepuluh saat terakhir dan ucapan selepasnya memenuhi skrin, supaya seluruh dewan boleh mengira bersama.
             clock.dataset.state = left > 10 ? 'wait' : left > 0 ? 'last' : 'done';
+            body.dataset.detik = clock.hidden ? '' : clock.dataset.state;
             const text = left > 10 ? `${left >= 3600 ? `${Math.floor(left / 3600)}:` : ''}${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`
                 : left > 0 ? String(left) : t(setup.year ? 'count.year' : 'count.done').replace(':y', setup.year);
             if (face.textContent !== text) face.textContent = text;
