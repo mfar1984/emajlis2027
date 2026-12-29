@@ -78,8 +78,30 @@ class PlaceTest extends TestCase
 
     public function test_a_view_of_the_map_without_a_place_only_moves_the_map(): void
     {
-        $this->find('https://www.google.com/maps/@2.2873,111.8305,17z')->assertOk()->assertExactJson(['places' => [], 'near' => '2.287300,111.830500']);
+        $this->find('https://www.google.com/maps/@2.2873,111.8305,17z')->assertOk()->assertExactJson(['places' => [], 'near' => '2.287300,111.830500', 'view' => true]);
         Http::assertNothingSent();
+    }
+
+    public function test_a_view_of_the_map_looks_there_for_the_venue_already_typed(): void
+    {
+        Http::fake(['nominatim.openstreetmap.org/*' => Http::response([['name' => 'Kingwood Hotel', 'display_name' => 'Kingwood Hotel, Sibu', 'lat' => '2.2837568', 'lon' => '111.8325409']])]);
+        $this->postJson("/events/{$this->event->id}/card/place", ['text' => 'https://www.google.com/maps/@2.3118796,111.8305,15z?entry=ttu&g_ep=EgoyMDI2', 'venue' => 'Kingwood Hotel'])
+            ->assertOk()->assertExactJson(['places' => [['name' => 'Kingwood Hotel', 'about' => 'Sibu', 'pin' => '2.283757,111.832541']], 'near' => '2.311880,111.830500', 'view' => true]);
+    }
+
+    public function test_guests_never_see_a_map_link_as_the_address(): void
+    {
+        $link = 'https://www.google.com/maps/@2.3118796,111.8305,15z?entry=ttu&g_ep=EgoyMDI2';
+        $form = ['card' => 'mawar-senja', 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'locale' => 'ms', 'rsvp_on' => 1, 'wishes_on' => 1, 'map_on' => 1, 'count_on' => 1, 'gift_on' => 0];
+        $this->postJson("/events/{$this->event->id}/card", [...$form, 'venue' => "Dewan $link", 'address' => $link])->assertJsonValidationErrors(['venue', 'address' => __('lokasi.error.address', locale: 'ms')]);
+
+        // Pautan yang disimpan sebelum semakan ini wujud.
+        $this->event->update(['address' => $link]);
+        $this->get("/k/{$this->event->slug}")->assertOk()->assertDontSee('g_ep')->assertSee('query=Kingwood%20Hotel"', false);
+
+        foreach (['Lorong Lanang 4, https://maps.app.goo.gl/AbC1' => 'Lorong Lanang 4', 'maps.google.com/?q=1,2' => null, 'Google Mapsville, Sibu' => 'Google Mapsville, Sibu', 'https://contoh.my/maps' => 'https://contoh.my/maps'] as $text => $words) {
+            $this->assertSame($words, MapPlace::words($text));
+        }
     }
 
     /** Bentuk sebenar pautan yang dikongsi daripada iPhone dan Android: nama dan nombor pengenalan sahaja. */
@@ -97,6 +119,7 @@ class PlaceTest extends TestCase
                 'places' => [['name' => 'Mandalay Style', 'about' => 'North Bridge Road, Singapore', 'pin' => '1.292100,103.850500']],
                 // Tempat sebenarnya 1.2921111,103.8505585.
                 'near' => '1.291880,103.850320',
+                'view' => false,
             ]);
         }
 
@@ -114,7 +137,7 @@ class PlaceTest extends TestCase
     public function test_an_unknown_name_still_shows_the_area(): void
     {
         Http::fake(['nominatim.openstreetmap.org/*' => Http::response([])]);
-        $this->find('https://maps.google.com/?q=Dewan+Baru&ftid=0x31cc37d12d669c1f:0x9e3afdd17c8a9056')->assertOk()->assertExactJson(['places' => [], 'near' => '3.158068,101.712633']);
+        $this->find('https://maps.google.com/?q=Dewan+Baru&ftid=0x31cc37d12d669c1f:0x9e3afdd17c8a9056')->assertOk()->assertExactJson(['places' => [], 'near' => '3.158068,101.712633', 'view' => false]);
     }
 
     /** @return array<string, array{string}> */

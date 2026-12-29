@@ -3,7 +3,7 @@
     Pemilih lokasi: cari nama, tampal pautan Google Maps, atau ketik peta. Titiknya disimpan dalam medan "pin".
     Boleh diletakkan dalam mana-mana borang dengan medan "venue" dan "address", yang diisi hanya jika masih kosong.
 --}}
-<div {{ $attributes->merge(['class' => 'd-w d-pin']) }} x-data="tempat(@js(['pin' => $event->pin, 'url' => lroute('urus.kad.tempat', ['event' => $event]), 'tiles' => config('site.map.tiles'), 'text' => ['tap' => __('lokasi.tap'), 'set' => __('lokasi.set'), 'near' => __('lokasi.near'), 'moved' => __('lokasi.moved'), 'pin' => __('lokasi.pin'), 'busy' => __('lokasi.error.busy'), 'map' => __('lokasi.error.map')]]))">
+<div {{ $attributes->merge(['class' => 'd-w d-pin']) }} x-data="tempat(@js(['pin' => $event->pin, 'url' => lroute('urus.kad.tempat', ['event' => $event]), 'tiles' => config('site.map.tiles'), 'text' => ['tap' => __('lokasi.tap'), 'set' => __('lokasi.set'), 'near' => __('lokasi.near'), 'view' => __('lokasi.view'), 'moved' => __('lokasi.moved'), 'pin' => __('lokasi.pin'), 'busy' => __('lokasi.error.busy'), 'map' => __('lokasi.error.map')]]))">
     <input type="hidden" name="pin" value="{{ $event->pin }}" x-ref="pin">
     <label class="d-f" for="cari-lokasi">{{ __('lokasi.label') }}</label>
     <p class="d-hint" id="nota-lokasi">{{ __('lokasi.hint') }}</p>
@@ -21,6 +21,7 @@
     <div class="d-pin-peta" x-ref="map" role="region" aria-label="{{ __('lokasi.map') }}"></div>
     <div class="d-pin-nota">
         <p role="status" x-bind:data-semak="doubt" x-text="note">{{ __($event->pin ? 'lokasi.set' : 'lokasi.tap') }}</p>
-        <div class="d-row" x-show="pin" @unless ($event->pin) x-cloak @endunless><a class="d-lk" target="_blank" rel="noopener noreferrer" x-bind:href="`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin ?? '')}`">{{ __('lokasi.test') }}</a><button type="button" class="d-lk d-rd" x-on:click="clear">{{ __('lokasi.remove') }}</button></div>
+        <button type="button" class="d-btn d-pri" x-show="draft" x-cloak x-on:click="choose({ pin: draft })">{{ __('lokasi.use') }}</button>
+        <div class="d-row" x-show="pin && ! draft" @unless ($event->pin) x-cloak @endunless><a class="d-lk" target="_blank" rel="noopener noreferrer" x-bind:href="`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin ?? '')}`">{{ __('lokasi.test') }}</a><button type="button" class="d-lk d-rd" x-on:click="clear">{{ __('lokasi.remove') }}</button></div>
     </div>
 </div>
