@@ -91,7 +91,7 @@ php artisan admin:reset-2fa nama@contoh.my
 | Dashboard pelanggan: rupa dan halaman | `resources/css/dash.css`, `resources/views/customer/`, `resources/views/components/customer/` |
 | Kad sebenar dan RSVP tetamu (`/k/...`) | `app/Http/Controllers/CardPageController.php`, `resources/views/kad/` |
 | Kamera tetamu (`/k/.../kamera`) dan album yang mereka lihat | `app/Http/Controllers/CameraController.php`, `resources/js/kamera.js`, `resources/css/kamera.css`, `resources/views/kad/` |
-| Skrin dewan (`/screen/...`) dan kawalannya | `app/Support/HallScreen.php`, `app/Http/Controllers/ScreenController.php`, `app/Http/Controllers/Customer/ScreenController.php`, `resources/js/skrin.js`, `resources/js/papan.js`, `resources/css/skrin.css` |
+| Skrin dewan (`/screen/...`) dan kawalannya | `app/Support/HallScreen.php`, `app/Http/Controllers/ScreenController.php`, `app/Http/Controllers/Customer/ScreenController.php`, `resources/js/skrin.js`, `resources/js/skrin/` (gaya, bar dan panel tetapan), `resources/js/papan.js`, `resources/css/skrin.css`, `resources/css/skrin-gaya.css` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
 | Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
 | Pengesahan e-mel pelanggan | `app/Support/EmailVerification.php`, `app/Notifications/VerifyEmail.php`, `resources/views/customer/verify.blade.php` |
@@ -114,6 +114,9 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Dijual sebagai tambahan Hall display. Tetapkan harga dan hidupkannya dalam Camera packages, tab Add-ons. Sebelum itu, pelanggan hanya melihat contoh dan butang untuk menghubungi kami.
 - Skrin bertanya kepada pelayan setiap 6 saat, jadi tiada proses yang perlu sentiasa berjalan di cPanel.
 - Gambar yang disorok atau dipadam hilang dari skrin pada pertanyaan seterusnya. Nota suara tidak dipaparkan.
+- Ada tiga gaya: tali lampu, tirai songket dan album pengantin. Tuan rumah atau staf memilihnya (`screen_style`), dan skrin yang sedang dibuka bertukar dalam beberapa saat.
+- Panel Tetapan di skrin menukar gaya, latar, masa, muzik, kod QR, bahasa dan logo untuk komputer itu sahaja. Nilainya disimpan dalam pelayar, tidak dihantar ke pelayan. Gaya yang dipilih di skrin kekal sehingga tuan rumah memilih gaya lain.
+- Muzik datang daripada menu Songs, dengan lesen yang masih sah, atau fail daripada komputer dewan itu sendiri.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
 
 ## Pelan dewan

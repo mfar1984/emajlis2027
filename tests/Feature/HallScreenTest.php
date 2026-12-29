@@ -7,6 +7,9 @@ use App\Models\Event;
 use App\Models\Media;
 use App\Models\Order;
 use App\Models\Rsvp;
+use App\Models\Song;
+use App\Models\SongCategory;
+use App\Models\SongLicence;
 use App\Support\HallScreen;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -254,6 +257,61 @@ class HallScreenTest extends TestCase
         $theirs = $this->makeEvent(auth('customer')->user());
         $this->postJson("/events/$theirs->id/screen/items", ['kind' => 'photo', 'id' => $photo->id, 'show' => false])->assertOk();
         $this->assertNull($photo->refresh()->on_screen);
+    }
+
+    public function test_the_host_picks_how_the_screen_looks(): void
+    {
+        $url = $this->screen();
+        $this->assertSame('lampu', $this->event->refresh()->screen_style);
+        $version = $this->get("$url/items")->json('version');
+        $this->get($this->home)->assertOk()->assertSee('Tirai songket');
+
+        // Skrin yang sedang dibuka mengetahui gaya baharu pada pertanyaan seterusnya.
+        $this->post($this->home, ['screen_review' => 0, 'screen_wishes' => 1, 'screen_style' => 'songket'])->assertSessionHasNoErrors();
+        $this->get("$url/items?v=$version")->assertOk()->assertJsonPath('items.style', 'songket');
+        $this->get($url)->assertOk()->assertSee('data-style="songket"', false);
+        $this->get("$this->home/try")->assertOk()->assertSee('data-style="songket"', false);
+
+        $this->post($this->home, ['screen_review' => 0, 'screen_wishes' => 1, 'screen_style' => 'lain'])->assertSessionHasErrors('screen_style');
+        $this->assertSame('songket', $this->event->refresh()->screen_style);
+    }
+
+    public function test_the_screen_counts_photos_and_the_phones_that_sent_them(): void
+    {
+        foreach (['a', 'a', 'b'] as $device) {
+            $this->photo()->forceFill(['device' => $device])->save();
+        }
+        $this->photo(hidden: true)->forceFill(['device' => 'c'])->save();
+        $url = $this->screen();
+        $items = $this->get("$url/items")->assertOk()->json('items');
+        $this->assertSame([3, 2], $items['count']);
+
+        $photo = $this->event->media()->first();
+        Storage::disk('local')->put('majlis/kecil.jpg', 'kecil');
+        $photo->update(['thumb' => 'majlis/kecil.jpg']);
+        $this->assertSame('kecil', $this->get("$url/photos/$photo->id?small=1")->assertOk()->streamedContent());
+        $this->assertSame('gambar', $this->get("$url/photos/$photo->id")->assertOk()->streamedContent());
+    }
+
+    public function test_the_hall_only_plays_songs_with_a_valid_licence(): void
+    {
+        $category = SongCategory::query()->first();
+        $song = function (?string $until) use ($category) {
+            Storage::disk('local')->put($path = 'lagu/'.uniqid().'.mp3', 'lagu');
+
+            return Song::query()->create(['song_category_id' => $category->id, 'song_licence_id' => SongLicence::query()->create(['name' => 'Lesen', 'expires_on' => $until])->id, 'title' => 'Lagu '.($until ?? 'sah'), 'style' => 'Piano', 'seconds' => 60, 'path' => $path, 'published' => true]);
+        };
+        [$good, $old] = [$song(null), $song(now()->subMonth()->toDateString())];
+        $url = $this->screen();
+        auth('customer')->logout();
+        $this->get($url)->assertOk()->assertSee('Lagu sah')->assertDontSee($old->title);
+        $this->get("$url/songs/$good->id")->assertOk();
+        $this->get("$url/songs/$old->id")->assertNotFound();
+        $this->get("/screen/aaaa-bbbb-cccc/songs/$good->id")->assertNotFound();
+
+        // Lagu yang sudah ada pada kad kekal, sama seperti pada kad itu sendiri.
+        $this->event->update(['song_id' => $old->id]);
+        $this->get("$url/songs/$old->id")->assertOk();
     }
 
     public function test_guests_are_told_their_photos_may_be_shown(): void

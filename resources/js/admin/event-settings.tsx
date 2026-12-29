@@ -105,8 +105,8 @@ export function RightsCard({ event, rights, album }: { event: EventHead; rights:
 }
 
 /* Kamera, album dan skrin dewan */
-type CameraValues = { shots: number; film_tone: string; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; screen_review: boolean; screen_wishes: boolean };
-export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[] };
+type CameraValues = { shots: number; film_tone: string; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
+export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[]; styles: string[] };
 
 export function CameraCard({ event, camera, hall }: { event: EventHead; camera: CameraData; hall: boolean }) {
     const { t } = useText();
@@ -134,6 +134,9 @@ export function CameraCard({ event, camera, hall }: { event: EventHead; camera: 
                         {(['private', 'live', 'later'] as const).map((view) => <option key={view} value={view}>{t(`events.album_views.${view}`)}</option>)}
                     </Select>
                     {data.album_view === 'later' && <Field label={t('events.album_at')} type="datetime-local" required disabled={locked} value={data.album_at} error={errors.album_at} onChange={(change) => set({ album_at: change.target.value })} />}
+                    {hall && <Select label={t('events.screen_style')} value={data.screen_style} disabled={locked} error={errors.screen_style} onChange={(screen_style) => set({ screen_style })}>
+                        {camera.styles.map((style) => <option key={style} value={style}>{t(`events.screen_styles.${style}`)}</option>)}
+                    </Select>}
                 </div>
                 <div>
                     <Switch label={t('events.album_review')} about={t('events.album_review_about')} disabled={locked} checked={data.album_review} onChange={(album_review) => set({ album_review })} />
