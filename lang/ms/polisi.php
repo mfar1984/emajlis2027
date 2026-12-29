@@ -29,7 +29,7 @@ return [
                     '**Kamera:** nama yang anda taip, gambar dan nota suara, tona filem, meja dan masa ia dihantar.',
                     '**Kod telefon:** kod rawak untuk mengira baki gambar anda. Ia disimpan dalam bentuk yang diacak, dan tidak mengandungi nombor atau model telefon anda.',
                 ],
-                'Kami membuang lokasi GPS dan butiran telefon daripada setiap gambar sebelum menyimpannya. Kami tidak menggunakan pengecaman wajah.',
+                'Kami membuang lokasi GPS dan butiran telefon daripada setiap gambar sebelum menyimpannya. Kami tidak menggunakan pengecaman wajah. Kesan Cantik mencari kedudukan wajah di dalam telefon anda sahaja dan tidak menyimpannya. Apabila kesan itu dipakai, gambar asal tanpa kesan turut dihantar kepada tuan rumah.',
                 'Gambar yang belum dihantar, nama anda dan kiraan gambar disimpan dalam pelayar telefon anda sendiri, supaya anda boleh menyambung apabila talian pulih.',
                 'Anda tidak wajib menjawab RSVP atau menggunakan kamera. Jika tidak, tiada maklumat daripada anda dalam bahagian itu.',
             ],

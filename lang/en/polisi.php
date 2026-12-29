@@ -33,7 +33,7 @@ return [
                     '**Camera:** the name you type, your photos and voice notes, the film tone, the table and the time you sent them.',
                     '**Phone code:** a random code that counts how many photos you have left. We store it in a scrambled form. It does not contain your phone number or identify your phone model.',
                 ],
-                'We remove the GPS location and phone details from every photo before saving it. We do not use facial recognition.',
+                'We remove the GPS location and phone details from every photo before saving it. We do not use facial recognition. The Beautify effect finds where faces are on your phone only, and does not keep that. When it is on, the original photo without the effect is also sent to the hosts.',
                 'Photos that have not been sent yet, your name and the photo counter are kept in your own phone’s browser, so you can continue when the connection returns.',
                 'You do not have to reply or use the camera. If you do not, those features will simply have nothing from you.',
             ],

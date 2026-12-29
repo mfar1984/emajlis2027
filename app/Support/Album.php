@@ -65,8 +65,9 @@ class Album
      * Simpan satu gambar atau nota suara. False bermaksud filem telefon ini, atau album ini, sudah penuh.
      *
      * @param  array{kind: string, guest: ?string, device: string, key: string, tone: ?string, seconds: ?int, table: ?string}  $about
+     * @param  ?UploadedFile  $original  gambar yang sama sebelum kesan "Cantik" dipakai dalam telefon
      */
-    public static function add(Event $event, UploadedFile $file, array $about): bool
+    public static function add(Event $event, UploadedFile $file, array $about, ?UploadedFile $original = null): bool
     {
         $sent = fn () => $event->media()->where('upload_key', $about['key'])->exists() || Cache::has(Media::deletedKey($event->id, $about['key']));
 
@@ -80,7 +81,7 @@ class Album
 
         $disk = self::disk();
         $name = "majlis/$event->id/".Str::lower((string) Str::ulid());
-        $files = $about['kind'] === 'photo' ? self::develop($file, $about['tone'] ?? 'plain', $name) : self::sound($file, $name);
+        $files = $about['kind'] === 'photo' ? self::develop($file, $about['tone'] ?? 'plain', $name, $original) : self::sound($file, $name);
         $paths = array_values(array_filter([$files['path'][0], $files['thumb'][0] ?? null, $files['original'][0] ?? null]));
         StrayFiles::note($disk, $paths);
 
@@ -244,13 +245,14 @@ class Album
      *
      * @return array{mime: string, path: array{string, string}, thumb: array{string, string}, original: array{string, string}|null}
      */
-    private static function develop(UploadedFile $file, string $tone, string $name): array
+    private static function develop(UploadedFile $file, string $tone, string $name, ?UploadedFile $untouched = null): array
     {
-        $photo = imagecreatefromjpeg($file->getRealPath()) ?: throw new RuntimeException('Gambar tidak dapat dibaca');
-        // Orientasi disimpan dalam EXIF yang akan hilang, jadi gambar dipusingkan dahulu.
-        $turn = [3 => 180, 6 => -90, 8 => 90][function_exists('exif_read_data') ? (@exif_read_data($file->getRealPath())['Orientation'] ?? 1) : 1] ?? 0;
-        $photo = $turn ? imagerotate($photo, $turn, 0) : $photo;
-        $original = $tone === 'plain' ? null : ["$name-asal.jpg", self::jpeg($photo, 90)];
+        $photo = self::upright($file);
+        $original = match (true) {
+            $untouched !== null => ["$name-asal.jpg", self::jpeg(self::upright($untouched), 90)],
+            $tone !== 'plain' => ["$name-asal.jpg", self::jpeg($photo, 90)],
+            default => null,
+        };
         self::tint($photo, $tone);
         $scale = min(1, 640 / max(imagesx($photo), imagesy($photo)));
 
@@ -260,6 +262,15 @@ class Album
             'thumb' => ["$name-kecil.jpg", self::jpeg(imagescale($photo, max(1, (int) round(imagesx($photo) * $scale)), max(1, (int) round(imagesy($photo) * $scale))), 78)],
             'original' => $original,
         ];
+    }
+
+    private static function upright(UploadedFile $file): GdImage
+    {
+        $photo = imagecreatefromjpeg($file->getRealPath()) ?: throw new RuntimeException('Gambar tidak dapat dibaca');
+        // Orientasi disimpan dalam EXIF yang akan hilang, jadi gambar dipusingkan dahulu.
+        $turn = [3 => 180, 6 => -90, 8 => 90][function_exists('exif_read_data') ? (@exif_read_data($file->getRealPath())['Orientation'] ?? 1) : 1] ?? 0;
+
+        return $turn ? imagerotate($photo, $turn, 0) : $photo;
     }
 
     /**

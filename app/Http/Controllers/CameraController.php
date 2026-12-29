@@ -38,8 +38,11 @@ class CameraController extends Controller
                 'voices' => config('site.camera.voices'),
                 'seconds' => config('site.camera.seconds'),
                 // Ruang untuk medan borang yang lain dalam permintaan yang sama.
-                'bytes' => (int) (min(UploadedFile::getMaxFilesize(), 8 * 1024 * 1024) * .92),
-                'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")]),
+                'bytes' => $bytes = (int) (min(UploadedFile::getMaxFilesize(), 8 * 1024 * 1024) * .92),
+                // Gambar dengan kesan dihantar bersama gambar asalnya, jadi kedua-duanya mesti muat dalam satu permintaan.
+                'pair' => (int) min($bytes, (ini_parse_quantity((string) ini_get('post_max_size')) ?: PHP_INT_MAX) * .46),
+                'retouch' => (bool) config('site.camera.retouch'),
+                'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full', 'original', 'effectloading', 'effectslow', 'effectfailed'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")]),
             ],
         ]));
     }
@@ -83,7 +86,7 @@ class CameraController extends Controller
             'kind' => $data['kind'], 'guest' => trim($data['guest'] ?? '') ?: null, 'device' => $data['device'], 'key' => $data['key'],
             'tone' => $photo ? $tone : null, 'table' => $this->table($event, $data['table'] ?? null),
             'seconds' => $photo ? null : max(1, min((int) ($data['seconds'] ?? 1), config('site.camera.seconds'))),
-        ]);
+        ], $photo ? $this->original($request) : null);
 
         return response()->json(['left' => Album::left($event, $data['device'], $data['kind']), 'full' => ! $kept], $kept ? 200 : 409, ['Cache-Control' => 'no-store']);
     }
@@ -107,6 +110,16 @@ class CameraController extends Controller
         $photo = $event->media()->where('kind', 'photo')->whereNull('hidden_at')->findOrFail($media);
 
         return Album::response($photo, $request->boolean('small') ? 'thumb' : 'path', $request->boolean('download'), guest: true);
+    }
+
+    /**
+     * Gambar yang sama sebelum kesan "Cantik" dipakai dalam telefon. Jika ia rosak, gambar tetamu tetap disimpan tanpanya.
+     */
+    private function original(Request $request): ?UploadedFile
+    {
+        $file = $request->file('original');
+
+        return $file instanceof UploadedFile && $file->isValid() && $file->getSize() <= 8192 * 1024 && Album::readable($file, 'photo') ? $file : null;
     }
 
     private function withCamera(string $slug): Event

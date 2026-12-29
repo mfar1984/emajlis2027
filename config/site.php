@@ -120,7 +120,9 @@ return [
     'tones' => ['warm', 'classic', 'mono'],
 
     // Had kamera tetamu. 'most' ialah jumlah fail satu majlis, supaya pautan yang tersebar tidak memenuhi storan.
-    'camera' => ['shots' => [5, 10, 15, 20, 30], 'voices' => 3, 'seconds' => 30, 'most' => 10000, 'late_days' => 7],
+    'camera' => ['shots' => [5, 10, 15, 20, 30], 'voices' => 3, 'seconds' => 30, 'most' => 10000, 'late_days' => 7,
+        // Kesan "Cantik" dalam telefon tetamu. CAMERA_RETOUCH=false menutupnya di semua acara tanpa mengubah kamera.
+        'retouch' => env('CAMERA_RETOUCH', true)],
 
     // Peta pada pemilih lokasi, percuma dan tanpa kunci API. Kedua-duanya milik OpenStreetMap, yang membenarkan penggunaan kecil
     // sahaja dan tidak menjamin perkhidmatannya. Hanya tuan rumah yang memuatkannya, bukan tetamu. Untuk bertukar penyedia, ubah alamatnya.
