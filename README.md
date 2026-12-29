@@ -112,10 +112,11 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 ## Skrin dewan
 
 - Dijual sebagai tambahan Hall display. Tetapkan harga dan hidupkannya dalam Camera packages, tab Add-ons. Sebelum itu, pelanggan hanya melihat contoh dan butang untuk menghubungi kami.
-- Skrin bertanya kepada pelayan setiap 6 saat, jadi tiada proses yang perlu sentiasa berjalan di cPanel.
+- Skrin bertanya kepada pelayan setiap 4 saat, jadi tiada proses yang perlu sentiasa berjalan di cPanel.
 - Gambar yang disorok atau dipadam hilang dari skrin pada pertanyaan seterusnya. Nota suara tidak dipaparkan.
-- Ada tiga gaya: tali lampu, tirai songket dan album pengantin. Tuan rumah atau staf memilihnya (`screen_style`), dan skrin yang sedang dibuka bertukar dalam beberapa saat.
-- Panel Tetapan di skrin menukar gaya, latar, masa, muzik, kod QR, bahasa dan logo untuk komputer itu sahaja. Nilainya disimpan dalam pelayar, tidak dihantar ke pelayan. Gaya yang dipilih di skrin kekal sehingga tuan rumah memilih gaya lain.
+- Gambar baharu memintas gambar yang sedang dipaparkan, biasanya dalam beberapa saat selepas dihantar. Beberapa gambar baharu ditunjukkan satu demi satu mengikut turutan masuk, kemudian gambar yang dipintas kembali dan tayangan bersambung. Semua gambar majlis berada dalam pusingan itu.
+- Ada tujuh gaya: tali lampu, tirai songket, album pengantin, dinding Polaroid, roll filem, taman bunga dan langit malam. Gaya baharu memerlukan entri dalam `HallScreen::STYLES`, `skrin/gaya.js`, `skrin-gaya.css`, `components/skrin/gaya.blade.php` dan fail bahasa. Tuan rumah atau staf memilihnya (`screen_style`), dan skrin yang sedang dibuka bertukar dalam beberapa saat.
+- Panel Tetapan di sebelah kanan sama bagi setiap gaya. Ia menukar gaya, latar, masa, muzik, kod QR, bahasa dan logo untuk komputer itu sahaja. Nilainya disimpan dalam pelayar, tidak dihantar ke pelayan. Gaya yang dipilih di skrin kekal sehingga tuan rumah memilih gaya lain.
 - Muzik datang daripada menu Songs, dengan lesen yang masih sah, atau fail daripada komputer dewan itu sendiri.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
 

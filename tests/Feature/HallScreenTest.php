@@ -12,6 +12,7 @@ use App\Models\SongCategory;
 use App\Models\SongLicence;
 use App\Support\HallScreen;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -272,6 +273,13 @@ class HallScreenTest extends TestCase
         $this->get($url)->assertOk()->assertSee('data-style="songket"', false);
         $this->get("$this->home/try")->assertOk()->assertSee('data-style="songket"', false);
 
+        // Setiap gaya ada nama dan lukisan kecil, di dashboard dan di skrin.
+        foreach (HallScreen::STYLES as $style) {
+            $this->get($this->home)->assertSee("value=\"$style\"", false)->assertDontSee("skrin.$style");
+            $this->assertStringContainsString('<svg', Blade::render('<x-skrin.gaya :name="$style" />', ['style' => $style]));
+            $this->assertNotSame("admin.events.screen_styles.$style", __("admin.events.screen_styles.$style"));
+        }
+
         $this->post($this->home, ['screen_review' => 0, 'screen_wishes' => 1, 'screen_style' => 'lain'])->assertSessionHasErrors('screen_style');
         $this->assertSame('songket', $this->event->refresh()->screen_style);
     }
@@ -291,6 +299,19 @@ class HallScreenTest extends TestCase
         $photo->update(['thumb' => 'majlis/kecil.jpg']);
         $this->assertSame('kecil', $this->get("$url/photos/$photo->id?small=1")->assertOk()->streamedContent());
         $this->assertSame('gambar', $this->get("$url/photos/$photo->id")->assertOk()->streamedContent());
+    }
+
+    public function test_every_photo_of_a_big_event_is_on_the_screen(): void
+    {
+        $first = $this->photo();
+        $row = $first->getAttributes();
+        unset($row['id']);
+        Media::query()->insert(array_map(fn (int $i) => [...$row, 'upload_key' => "gambar-$i"], range(1, 310)));
+        $url = $this->screen();
+        $photos = $this->get("$url/items")->assertOk()->json('items.photos');
+        $this->assertCount(311, $photos);
+        $this->assertSame($first->id, end($photos)['id']);
+        $this->get($url)->assertOk()->assertSee('photos\/:id', false);
     }
 
     public function test_the_hall_only_plays_songs_with_a_valid_licence(): void

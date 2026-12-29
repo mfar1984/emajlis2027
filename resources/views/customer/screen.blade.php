@@ -27,7 +27,7 @@
                     @csrf
                     <h2 class="d-h2">{{ __('skrin.style') }}</h2>
                     <p class="d-mu d-sm">{{ __('skrin.style.about') }}</p>
-                    @foreach (App\Support\HallScreen::STYLES as $style)<label class="d-opt d-gaya"><input type="radio" name="screen_style" value="{{ $style }}" @checked($style === $event->screen_style) x-on:change="$el.form.submit()"><x-skrin.gaya :name="$style" /><span><b>{{ __("skrin.$style") }}</b><small>{{ __("skrin.$style.about") }}</small></span></label>@endforeach
+                    <div class="d-gaya-semua">@foreach (App\Support\HallScreen::STYLES as $style)<label class="d-opt d-gaya" title="{{ __("skrin.$style.about") }}"><input type="radio" name="screen_style" value="{{ $style }}" @checked($style === $event->screen_style) x-on:change="$el.form.submit()"><x-skrin.gaya :name="$style" /><b>{{ __("skrin.$style") }}</b></label>@endforeach</div>
                     <h2 class="d-h2 d-mt">{{ __('skrin.settings') }}</h2>
                     <x-customer.switch name="screen_review" :on="$event->screen_review" :title="__('skrin.review')" :about="__('skrin.review.about')" x-on:change="$el.form.submit()" />
                     <x-customer.switch name="screen_wishes" :on="$event->screen_wishes && $event->wishes_on" :title="__('skrin.wishes')" :about="$event->wishes_on ? __('skrin.wishes.about') : __('skrin.wishes.card')" :disabled="! $event->wishes_on" x-on:change="$el.form.submit()" />
