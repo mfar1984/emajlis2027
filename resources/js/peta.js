@@ -49,5 +49,5 @@ export const peta = (box, { tiles, title, pin, moved }) => {
     if (pin) show(pin);
     else map.fitBounds(START);
 
-    return { show };
+    return { show, look: (at) => map.setView(parse(at), CLOSE - 1) };
 };

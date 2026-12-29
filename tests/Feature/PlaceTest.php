@@ -53,6 +53,8 @@ class PlaceTest extends TestCase
             'api' => ['https://www.google.com/maps/search/?api=1&query=3.139003%2C101.686855', '3.139003,101.686855', null],
             'arah' => ['https://www.google.com/maps/dir/?api=1&origin=1.5,103.7&destination=3.139003,101.686855', '3.139003,101.686855', null],
             'arah pada laluan' => ['https://www.google.com.my/maps/dir/1.5,103.7/3.139003,101.686855/@2.3,102.5,9z', '3.139003,101.686855', null],
+            'arah tanpa asal' => ['https://www.google.com/maps/dir//40.053529,-75.32591/@40.053529,-75.3284903,17z/data=!4m2!4m1!3e0', '40.053529,-75.325910', null],
+            'negara lain' => ['https://www.google.co.in/maps/place/Dewan/@12.9,80.2,17z/data=!3d12.9803765!4d80.2011409', '12.980377,80.201141', 'Dewan'],
             'tanpa https' => ['google.com/maps?q=3.139003,101.686855', '3.139003,101.686855', null],
             'selatan dan barat' => ['https://maps.google.com/?q=-33.8569,-151.2152', '-33.856900,-151.215200', null],
         ];
@@ -61,7 +63,7 @@ class PlaceTest extends TestCase
     #[DataProvider('links')]
     public function test_full_links_are_read_without_opening_them(string $link, string $pin, ?string $name): void
     {
-        $this->find($link)->assertOk()->assertExactJson(['place' => ['name' => $name, 'pin' => $pin, 'sure' => true]]);
+        $this->find($link)->assertOk()->assertExactJson(['place' => ['name' => $name, 'pin' => $pin]]);
         Http::assertNothingSent();
     }
 
@@ -70,27 +72,49 @@ class PlaceTest extends TestCase
         Http::fake([
             'maps.app.goo.gl/*' => Http::response('', 302, ['Location' => 'https://consent.google.com/ml?continue='.urlencode('https://www.google.com/maps/place/Kingwood+Hotel/data=!4m2!3m1!8m2!3d2.2873!4d111.8305').'&gl=GB']),
         ]);
-        $this->find("Kingwood Hotel\nhttps://maps.app.goo.gl/AbC123?g_st=ic")->assertOk()->assertJson(['place' => ['name' => 'Kingwood Hotel', 'pin' => '2.287300,111.830500', 'sure' => true]]);
+        $this->find("Kingwood Hotel\nhttps://maps.app.goo.gl/AbC123?g_st=ic")->assertOk()->assertJson(['place' => ['name' => 'Kingwood Hotel', 'pin' => '2.287300,111.830500']]);
         Http::assertSentCount(1);
     }
 
-    public function test_a_view_of_the_map_without_a_place_needs_checking(): void
+    public function test_a_view_of_the_map_without_a_place_only_moves_the_map(): void
     {
-        $this->find('https://www.google.com/maps/@2.2873,111.8305,17z')->assertOk()->assertJson(['place' => ['pin' => '2.287300,111.830500', 'sure' => false]]);
+        $this->find('https://www.google.com/maps/@2.2873,111.8305,17z')->assertOk()->assertExactJson(['places' => [], 'near' => '2.287300,111.830500']);
         Http::assertNothingSent();
     }
 
-    public function test_a_link_with_only_a_name_uses_the_marker_on_its_page_or_searches_the_name(): void
+    /** Bentuk sebenar pautan yang dikongsi daripada iPhone dan Android: nama dan nombor pengenalan sahaja. */
+    public function test_links_from_the_phone_app_offer_places_by_that_name_in_that_area(): void
     {
-        $page = '<meta content="https://maps.google.com/maps/api/staticmap?center=2.1%2C111.1&amp;zoom=16&amp;markers=2.2873%2C111.8305&amp;sensor=false" itemprop="image">';
+        $id = '0x31da19a12dc691d5:0xde9eeb96459396f2';
         Http::fake([
-            'maps.app.goo.gl/*' => Http::response('', 302, ['Location' => 'https://maps.google.com?q=Kingwood+Hotel,+Lorong+Lanang,+Sibu&ftid=0x31f7:0xab']),
-            'maps.google.com*' => Http::sequence()->push($page)->push('<html></html>'),
-            'nominatim.openstreetmap.org/*' => Http::sequence()->push([])->push([['name' => 'Kingwood Hotel', 'display_name' => 'Kingwood Hotel, Lorong Lanang 4, Sibu, Sarawak, Malaysia', 'lat' => '2.2873001', 'lon' => '111.8305002']]),
+            'maps.app.goo.gl/iphone' => Http::response('', 302, ['Location' => "https://maps.google.com/?q=Mandalay+Style,+North+Bridge+Rd,+Singapore&ftid=$id&entry=gps"]),
+            'maps.app.goo.gl/android' => Http::response('', 302, ['Location' => "https://www.google.com/maps/place/Mandalay+Style,+Singapore/data=!4m2!3m1!1s$id?entry=gps"]),
+            'nominatim.openstreetmap.org/*' => Http::response([['name' => 'Mandalay Style', 'display_name' => 'Mandalay Style, North Bridge Road, Singapore', 'lat' => '1.2921', 'lon' => '103.8505']]),
         ]);
-        $this->find('https://maps.app.goo.gl/AbC123')->assertOk()->assertJson(['place' => ['pin' => '2.287300,111.830500', 'sure' => true]]);
-        // Tiada penanda: hasil carian perlu dipilih sendiri, bukan terus dianggap betul.
-        $this->find('https://maps.app.goo.gl/AbC123')->assertOk()->assertExactJson(['places' => [['name' => 'Kingwood Hotel', 'about' => 'Lorong Lanang 4, Sibu, Sarawak, Malaysia', 'pin' => '2.287300,111.830500']]]);
+
+        foreach (['iphone', 'android'] as $phone) {
+            $this->find("https://maps.app.goo.gl/$phone")->assertOk()->assertExactJson([
+                'places' => [['name' => 'Mandalay Style', 'about' => 'North Bridge Road, Singapore', 'pin' => '1.292100,103.850500']],
+                // Tempat sebenarnya 1.2921111,103.8505585.
+                'near' => '1.291880,103.850320',
+            ]);
+        }
+
+        // Carian kedua diambil daripada simpanan, dan hanya di sekitar kawasan itu.
+        Http::assertSentCount(3);
+        Http::assertSent(fn ($request) => ($request['q'] ?? '') === 'Mandalay Style' && ($request['viewbox'] ?? '') === '103.55032,0.99188,104.15032,1.59188' && $request['bounded'] == 1);
+    }
+
+    public function test_a_house_number_is_shown_with_its_street(): void
+    {
+        Http::fake(['nominatim.openstreetmap.org/*' => Http::response([['name' => '', 'display_name' => '12, Jalan Mawar, Sibu', 'lat' => '2.3', 'lon' => '111.8']])]);
+        $this->find('12 Jalan Mawar')->assertOk()->assertExactJson(['places' => [['name' => '12, Jalan Mawar', 'about' => 'Sibu', 'pin' => '2.300000,111.800000']]]);
+    }
+
+    public function test_an_unknown_name_still_shows_the_area(): void
+    {
+        Http::fake(['nominatim.openstreetmap.org/*' => Http::response([])]);
+        $this->find('https://maps.google.com/?q=Dewan+Baru&ftid=0x31cc37d12d669c1f:0x9e3afdd17c8a9056')->assertOk()->assertExactJson(['places' => [], 'near' => '3.158068,101.712633']);
     }
 
     /** @return array<string, array{string}> */

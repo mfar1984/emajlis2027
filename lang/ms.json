@@ -756,7 +756,7 @@
     "lokasi.finding": "Mencari...",
     "lokasi.tap": "Ketik peta untuk meletakkan pin. Tanpa pin, butang itu mencari nama tempat dan alamat.",
     "lokasi.set": "Pin sudah diletakkan. Seret pin untuk membetulkannya.",
-    "lokasi.near": "Pautan ini tidak menunjukkan tempat yang tepat. Semak pin dan seret jika perlu.",
+    "lokasi.near": "Pautan ini hanya membawa nama tempat, jadi peta menunjukkan kawasannya. Pilih hasil yang betul, atau ketik tempat itu pada peta.",
     "lokasi.moved": "Tempat atau alamat sudah diubah. Pastikan pin masih betul.",
     "lokasi.test": "Uji di Google Maps",
     "lokasi.remove": "Buang pin",

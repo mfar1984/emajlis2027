@@ -756,7 +756,7 @@
     "lokasi.finding": "Searching...",
     "lokasi.tap": "Tap the map to place the pin. Without a pin, the buttons search for the venue name and address.",
     "lokasi.set": "The pin is placed. Drag it to adjust.",
-    "lokasi.near": "This link does not show an exact place. Check the pin and drag it if needed.",
+    "lokasi.near": "This link only carries the name of the place, so the map shows its area. Choose the right result, or tap the spot on the map.",
     "lokasi.moved": "The venue or address has changed. Make sure the pin is still right.",
     "lokasi.test": "Test in Google Maps",
     "lokasi.remove": "Remove pin",

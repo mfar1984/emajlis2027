@@ -18,33 +18,37 @@ class PlaceController extends Controller
         $text = $request->validate(['text' => ['required', 'string', 'max:3000']], ['text' => __('lokasi.error.none')])['text'];
 
         if ($pin = MapPlace::point($text)) {
-            return response()->json(['place' => ['name' => null, 'pin' => $pin, 'sure' => true]]);
+            return response()->json(['place' => ['name' => null, 'pin' => $pin]]);
         }
 
         if (! $link = MapPlace::link($text)) {
             return $this->found($maps->search(mb_substr($text, 0, 200)));
         }
 
-        $place = $maps->open($link);
-
-        if (! $place) {
+        if (! $place = $maps->open($link)) {
             return $this->sorry('link');
         }
 
-        // Pautan yang hanya membawa nama: cari nama itu, dan biar tuan rumah memilih hasil yang betul.
-        return $place['pin'] ? response()->json(['place' => $place]) : $this->found($this->byName($maps, $place['name']));
+        if ($place['pin']) {
+            return response()->json(['place' => ['name' => $place['name'], 'pin' => $place['pin']]]);
+        }
+
+        // Pautan yang hanya membawa nama: tuan rumah memilih hasil yang betul, atau mengetik tempatnya pada peta di kawasan itu.
+        $places = $place['name'] ? $this->byName($maps, $place['name'], $place['near']) : [];
+
+        return $places || $place['near'] ? response()->json(['places' => $places ?? [], 'near' => $place['near']]) : $this->found($places);
     }
 
     /**
-     * Google menyertakan alamat penuh selepas nama, yang jarang sepadan. Nama sahaja dicuba selepas itu.
+     * Google menyertakan alamat penuh selepas nama, yang jarang sepadan. Jadi nama sahaja dicari, di kawasan yang sama jika diketahui.
      *
      * @return list<array{name: string, about: string, pin: string}>|null
      */
-    private function byName(MapPlace $maps, string $name): ?array
+    private function byName(MapPlace $maps, string $name, ?string $near): ?array
     {
         $first = trim(explode(',', $name)[0]);
 
-        return $maps->search($name) ?: ($first !== $name && mb_strlen($first) > 3 ? $maps->search($first) : []);
+        return $near ? $maps->search($first, $near) : ($maps->search($name) ?: ($first !== $name && mb_strlen($first) > 3 ? $maps->search($first) : []));
     }
 
     private function found(?array $places): JsonResponse

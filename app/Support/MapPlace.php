@@ -4,7 +4,6 @@ namespace App\Support;
 
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -12,20 +11,18 @@ use Illuminate\Support\Str;
 /**
  * Cari titik tepat sesuatu tempat: daripada pautan Google Maps, koordinat, atau nama tempat.
  *
- * Pautan datang daripada pengguna, jadi pelayan hanya membuka alamat Google yang disenaraikan di sini,
- * dan setiap lencongan disemak semula sebelum diikuti.
+ * Pautan datang daripada pengguna, jadi pelayan hanya membuka pautan pendek Google Maps untuk melihat ke mana ia
+ * membawa. Setiap lencongan disemak semula, dan alamat penuhnya dibaca tanpa dibuka.
  */
 class MapPlace
 {
-    /** Pautan pendek daripada butang Kongsi. */
+    /** Pautan pendek daripada butang Kongsi. Hanya hos ini yang dibuka oleh pelayan. */
     private const SHORT = ['maps.app.goo.gl', 'goo.gl'];
 
-    private const GOOGLE = '~^((www|maps)\.)?google\.(com|com\.my|com\.sg|com\.bn|co\.id|co\.th)$~';
+    /** Alamat penuh hanya dibaca dan tidak pernah dibuka, jadi domain Google setiap negara diterima. */
+    private const GOOGLE = '~^((www|maps)\.)?google\.(com|[a-z]{2}|com?\.[a-z]{2})$~';
 
     private const HOPS = 5;
-
-    /** Halaman Google Maps dibaca setakat ini sahaja (bait). */
-    private const PAGE = 1_500_000;
 
     private const NUMBER = '[+-]?\d{1,3}(?:\.\d+)?';
 
@@ -57,56 +54,32 @@ class MapPlace
     }
 
     /**
-     * Tempat pada pautan Google Maps. 'pin' null bermaksud hanya namanya diketahui, dan 'sure' false bermaksud
-     * titik itu cuma tengah peta yang sedang dilihat.
+     * Tempat pada pautan Google Maps. Pautan daripada aplikasi telefon selalunya membawa nama sahaja, jadi 'pin' boleh null
+     * dan 'near' hanya kawasannya: cukup untuk membuka peta di situ, tetapi tidak cukup tepat untuk tetamu.
      *
-     * @return array{name: string|null, pin: string|null, sure: bool}|null null jika ia bukan pautan Google Maps atau tidak dapat dibuka
+     * @return array{name: string|null, pin: string|null, near: string|null}|null null jika ia bukan pautan Google Maps atau tidak dapat dibuka
      */
     public function open(string $url): ?array
     {
-        $name = null;
-        $near = null;
-
         for ($hop = 0; $hop <= self::HOPS; $hop++) {
             if (! $url = self::allowed($url)) {
                 return null;
             }
 
-            $short = in_array(parse_url($url, PHP_URL_HOST), self::SHORT, true);
-
-            if (! $short) {
+            if (! in_array(parse_url($url, PHP_URL_HOST), self::SHORT, true)) {
                 $found = self::read($url);
-                $name = $found['name'] ?? $name;
-                $near ??= $found['near'];
 
-                if ($found['pin']) {
-                    return ['name' => $name, 'pin' => $found['pin'], 'sure' => true];
-                }
-
-                // Peta yang dibuka tanpa memilih tempat: tiada apa lagi untuk dicari pada halamannya.
-                if ($near && ! $name) {
-                    break;
-                }
+                return array_filter($found) ? $found : null;
             }
 
-            if (! $page = $this->fetch($url)) {
-                break;
+            try {
+                $url = Http::withOptions(['allow_redirects' => false, 'stream' => true])->timeout(8)->connectTimeout(4)->get($url)->header('Location');
+            } catch (ConnectionException) {
+                return null;
             }
-
-            if ($page->redirect()) {
-                $url = self::absolute($page->header('Location'), $url);
-
-                continue;
-            }
-
-            if (! $short && $pin = $page->successful() ? self::pinned(self::body($page)) : null) {
-                return ['name' => $name, 'pin' => $pin, 'sure' => true];
-            }
-
-            break;
         }
 
-        return $name || $near ? ['name' => $name, 'pin' => $near, 'sure' => false] : null;
+        return null;
     }
 
     /**
@@ -114,23 +87,27 @@ class MapPlace
      *
      * Perkhidmatan percumanya membenarkan satu carian sesaat bagi seluruh laman, dan meminta hasilnya disimpan.
      *
+     * @param  string|null  $near  Hanya cari di sekitar titik ini, kira-kira 30 km
      * @return list<array{name: string, about: string, pin: string}>|null null jika carian tidak dapat dibuat sekarang
      */
-    public function search(string $text): ?array
+    public function search(string $text, ?string $near = null): ?array
     {
         $text = Str::squish($text);
-        $key = 'tempat:'.sha1(app()->getLocale().'|'.Str::lower($text));
+        $key = 'tempat:'.sha1(app()->getLocale().'|'.Str::lower($text)."|$near");
 
         if (is_array($kept = Cache::get($key))) {
             return $kept;
         }
+
+        [$lat, $lng] = $near ? array_map(floatval(...), explode(',', $near)) : [0, 0];
+        $box = $near ? ['viewbox' => implode(',', [$lng - .3, $lat - .3, $lng + .3, $lat + .3]), 'bounded' => 1] : ['countrycodes' => config('site.map.countries')];
 
         try {
             // Kunci dibiarkan luput sendiri, jadi dua carian sentiasa berjarak sekurang-kurangnya sesaat.
             Cache::lock('tempat-cari', 2)->block(5);
             $reply = Http::withUserAgent(config('site.name').' ('.config('app.url').')')->withHeaders(['Accept-Language' => app()->getLocale() === 'zh' ? 'zh,en' : app()->getLocale().',en'])
                 ->timeout(8)->connectTimeout(4)->acceptJson()
-                ->get(config('site.map.search'), array_filter(['q' => $text, 'format' => 'jsonv2', 'limit' => 5, 'countrycodes' => config('site.map.countries')]));
+                ->get(config('site.map.search'), ['q' => $text, 'format' => 'jsonv2', 'limit' => 5, ...$box]);
         } catch (LockTimeoutException|ConnectionException) {
             return null;
         }
@@ -148,6 +125,12 @@ class MapPlace
 
             $parts = array_map('trim', explode(',', (string) ($row['display_name'] ?? '')));
             $name = (string) ($row['name'] ?? '') ?: $parts[0];
+
+            // Hasil bagi alamat tanpa nama bermula dengan nombor rumah, yang tidak bermakna bersendirian.
+            if (ctype_digit($name) && isset($parts[1])) {
+                $name = implode(', ', array_splice($parts, 0, 2, ["$parts[0], $parts[1]"]));
+            }
+
             $places[] = ['name' => Str::limit($name, 200, ''), 'about' => Str::limit(implode(', ', $parts[0] === $name ? array_slice($parts, 1) : $parts), 300, ''), 'pin' => $pin];
         }
 
@@ -157,7 +140,7 @@ class MapPlace
     }
 
     /**
-     * Alamat yang selamat dibuka, sentiasa melalui https, atau null.
+     * Alamat Google Maps yang diterima, sentiasa melalui https, atau null.
      */
     private static function allowed(string $url): ?string
     {
@@ -208,7 +191,7 @@ class MapPlace
             $texts[] = $found[1];
         } elseif (preg_match('~/dir/(.+)~', $path, $found)) {
             $stops = array_filter(explode('/', $found[1]), fn (string $stop) => $stop !== '' && ! preg_match('~^(@|data=|am=)~', $stop));
-            $texts[] = count($stops) > 1 ? end($stops) : null;
+            $texts[] = end($stops) ?: null;
         }
 
         foreach ($texts as $text) {
@@ -223,46 +206,40 @@ class MapPlace
             }
         }
 
-        return ['name' => $name, 'pin' => $pin, 'near' => preg_match("~@($number),($number)~", $path, $found) ? self::point("$found[1],$found[2]") : null];
+        $near = preg_match("~@($number),($number)~", $path, $found) ? self::point("$found[1],$found[2]") : null;
+        $id = $path.' '.(is_string($query['ftid'] ?? null) ? "1s{$query['ftid']}" : '');
+
+        return ['name' => $name, 'pin' => $pin, 'near' => $near ?? (preg_match('~1s0x([0-9a-f]{12,16}):0x~i', $id, $found) ? self::area($found[1]) : null)];
     }
 
     /**
-     * Penanda pada gambar peta yang disertakan Google dalam halaman satu tempat.
+     * Kawasan sesuatu tempat daripada nombor pengenalannya ("0x31cc…:0x…"). Separuh pertamanya ialah sel S2, iaitu petak kecil
+     * di permukaan bumi. Selalunya ia dalam 150 meter daripada tempat itu, tetapi ada yang tersasar beberapa kilometer.
      */
-    private static function pinned(string $page): ?string
+    private static function area(string $cell): ?string
     {
-        $page = rawurldecode(html_entity_decode($page, ENT_QUOTES | ENT_HTML5));
+        // Sisi kiub, kemudian dua bit bagi setiap satu daripada 30 aras lengkung Hilbert.
+        $id = unpack('J', hex2bin(str_pad($cell, 16, '0', STR_PAD_LEFT)))[1];
+        $face = ($id >> 61) & 7;
+        $turns = [[0, 1, 3, 2], [0, 2, 3, 1], [3, 2, 0, 1], [3, 1, 0, 2]];
+        [$i, $j, $turn] = [0, 0, $face & 1];
 
-        return preg_match('~staticmap\?[^"\s]*?markers=(?:[^"&\s]*\|)?('.self::NUMBER.','.self::NUMBER.')(?![\d.])~', $page, $found) ? self::point($found[1]) : null;
-    }
-
-    private function fetch(string $url): ?Response
-    {
-        try {
-            return Http::withOptions(['allow_redirects' => false, 'stream' => true])->withHeaders(['Accept-Language' => 'en'])->timeout(8)->connectTimeout(4)->get($url);
-        } catch (ConnectionException) {
-            return null;
-        }
-    }
-
-    private static function body(Response $page): string
-    {
-        $stream = $page->toPsrResponse()->getBody();
-        $text = '';
-
-        try {
-            while (! $stream->eof() && strlen($text) < self::PAGE) {
-                $text .= $stream->read(65536);
-            }
-        } catch (\RuntimeException) {
-            // Sambungan terputus: apa yang sudah dibaca mungkin mencukupi.
+        for ($shift = 59; $shift > 0; $shift -= 2) {
+            $step = ($id >> $shift) & 3;
+            $corner = $turns[$turn][$step];
+            [$i, $j] = [$i * 2 + ($corner >> 1), $j * 2 + ($corner & 1)];
+            $turn ^= [1, 0, 0, 3][$step];
         }
 
-        return $text;
-    }
+        [$u, $v] = array_map(function (int $at) {
+            $s = ($at + .5) / 2 ** 30;
 
-    private static function absolute(string $location, string $from): string
-    {
-        return str_starts_with($location, '/') && ! str_starts_with($location, '//') ? 'https://'.parse_url($from, PHP_URL_HOST).$location : $location;
+            return $s >= .5 ? (4 * $s * $s - 1) / 3 : (1 - 4 * (1 - $s) ** 2) / 3;
+        }, [$i, $j]);
+        [$x, $y, $z] = match ($face) {
+            0 => [1, $u, $v], 1 => [-$u, 1, $v], 2 => [-$u, -$v, 1], 3 => [-1, -$v, -$u], 4 => [$v, -1, -$u], 5 => [$v, $u, -1], default => [0, 0, 0],
+        };
+
+        return $x || $y || $z ? self::point(sprintf('%.6F,%.6F', rad2deg(atan2($z, hypot($x, $y))), rad2deg(atan2($y, $x)))) : null;
     }
 }

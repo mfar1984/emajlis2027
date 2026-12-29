@@ -30,11 +30,11 @@ export default ({ pin, url, tiles, text }) => {
         say(note, doubt = false) {
             Object.assign(this, { note, doubt });
         },
-        set(at, sure = true) {
+        set(at) {
             this.pin = at;
             this.wrong = '';
             this.places = [];
-            this.say(at ? (sure ? text.set : text.near) : text.tap, Boolean(at) && ! sure);
+            this.say(at ? text.set : text.tap);
             this.$refs.pin.value = at ?? '';
             this.$refs.pin.dispatchEvent(new Event('change', { bubbles: true }));
         },
@@ -42,12 +42,19 @@ export default ({ pin, url, tiles, text }) => {
             this.set(null);
             map?.show(null);
         },
-        choose({ name, about, pin: at, sure = true }) {
+        choose({ name, about, pin: at }) {
             this.fill('venue', name);
             this.fill('address', about);
             this.sought = '';
-            this.set(at, sure);
+            this.set(at);
             map?.show(at);
+        },
+        /** Pautan tanpa titik tepat hanya membuka peta di kawasannya. Pin menunggu tuan rumah memilihnya. */
+        offer({ places, near }) {
+            this.places = places;
+            if (! near) return;
+            this.say(text.near, true);
+            map?.look(near);
         },
         /** Apa yang sudah ditulis oleh tuan rumah tidak pernah diganti. */
         fill(name, value) {
@@ -70,7 +77,7 @@ export default ({ pin, url, tiles, text }) => {
                 const reply = await fetch(url, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ text: this.sought }) });
                 const answer = await reply.json().catch(() => ({}));
                 if (answer.place) this.choose(answer.place);
-                else if (answer.places) this.places = answer.places;
+                else if (answer.places) this.offer(answer);
                 else this.wrong = answer.errors?.text?.[0] ?? text.busy;
             } catch {
                 this.wrong = text.busy;
