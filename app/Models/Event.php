@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\AlbumLife;
+use App\Support\CardLook;
 use App\Support\MapPlace;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
 /**
  * Satu majlis pelanggan.
  */
-#[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
+#[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
     'locale', 'hosts', 'address', 'pin', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
     'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
 class Event extends Model
@@ -39,7 +40,7 @@ class Event extends Model
         });
         // Pautan kekal walaupun nama majlis diubah, kerana ia mungkin sudah dihantar kepada tetamu.
         static::creating(fn (self $event) => $event->slug ??= ltrim(Str::limit(Str::slug($event->name), 30, '').'-'.Str::lower(Str::random(6)), '-'));
-        static::deleted(fn (self $event) => Storage::disk('local')->delete(array_filter([$event->photo, $event->gift_qr])));
+        static::deleted(fn (self $event) => Storage::disk('local')->delete([...array_filter([$event->photo, $event->gift_qr]), ...CardLook::files($event)]));
     }
 
     protected function casts(): array
@@ -47,7 +48,7 @@ class Event extends Model
         return [
             'starts_at' => 'immutable_datetime', 'active' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
-            'programme' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
+            'programme' => 'array', 'look' => 'array', 'look_files' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
             'shots' => 'integer', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
         ];
     }

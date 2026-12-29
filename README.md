@@ -90,6 +90,7 @@ php artisan admin:reset-2fa nama@contoh.my
 | Tempahan dan akaun pelanggan | `routes/web.php`, `app/Http/Controllers/Customer/`, `resources/views/customer/` |
 | Dashboard pelanggan: rupa dan halaman | `resources/css/dash.css`, `resources/views/customer/`, `resources/views/components/customer/` |
 | Kad sebenar dan RSVP tetamu (`/k/...`) | `app/Http/Controllers/CardPageController.php`, `resources/views/kad/` |
+| Rupa dan isi kad yang dipilih pelanggan dalam Studio: fon, latar, warna, cara buka, butang tengah, galeri | `app/Support/CardLook.php` (pilihan, had dan semakan), `resources/js/studio.js`, `resources/views/customer/edit.blade.php`, `resources/views/components/kad/`. Fail fon: `resources/css/huruf.css` |
 | Kad tetamu turun sendiri selepas dibuka: masa menunggu dan kelajuan | `DRIFT` dalam `resources/js/widgets.js` |
 | Pemilih lokasi majlis: peta, carian dan pautan Google Maps | `resources/views/components/customer/place.blade.php`, `resources/js/tempat.js`, `resources/js/peta.js`, `app/Support/MapPlace.php`. Penyedia peta: `map` dalam `config/site.php` |
 | Kamera tetamu (`/k/.../kamera`) dan album yang mereka lihat | `app/Http/Controllers/CameraController.php`, `resources/js/kamera.js`, `resources/css/kamera.css`, `resources/views/kad/` |
@@ -154,6 +155,8 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
 - Dashboard pelanggan: sebelum bayar, pelanggan boleh bertukar kepada kad yang sama harga atau lebih murah daripada tempahannya. Selepas bayar, rekaan dikunci (`Event::cardFixed()`) dan hanya staf boleh menukarnya dalam panel. Dengan pakej kamera, pelanggan bebas memilih semua rekaan pada bila-bila masa.
+- Gambar kongsi WhatsApp bagi kad masih menunjukkan rekaan asal, bukan rupa yang dipilih dalam Studio.
+- Tarikh Hijri memerlukan sambungan PHP `intl`. Tanpanya, pilihan itu tidak ditunjukkan.
 - Terma, polisi privasi dan polisi bayaran balik ialah draf yang belum disemak oleh peguam.
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
 - Kamera tetamu diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar.

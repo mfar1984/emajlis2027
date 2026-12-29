@@ -110,7 +110,7 @@ class CustomerDashboardTest extends TestCase
         $event = $this->event(['active' => false, 'plan' => null, 'album_days' => 0]);
         $order = Order::query()->create(['customer_id' => $this->customer->id, 'event_id' => $event->id, 'total' => 9900]);
         $order->items()->create(['kind' => 'card', 'item' => 'mawar-senja', 'name' => 'Dusk roses', 'list_price' => 9900, 'price' => 9900]);
-        $this->postJson("/events/$event->id/card", $this->card(['card' => 'melur']))->assertOk()->assertJsonStructure(['summary' => ['design', 'names', 'when', 'programme', 'song', 'show']]);
+        $this->postJson("/events/$event->id/card", $this->card(['card' => 'melur']))->assertOk()->assertJsonStructure(['fixed', 'has' => ['photo', 'gift_qr', 'back', 'seal'], 'gallery', 'palette', 'colours', 'clear']);
         $event->refresh();
         $this->assertSame(['melur', '2027-02-20 03:00', false], [$event->card, $event->starts_at->format('Y-m-d H:i'), $event->gift_on]);
         $this->assertSame([['time' => '11:30', 'what' => 'Ketibaan'], ['time' => '13:00', 'what' => 'Makan']], $event->programme);
@@ -118,11 +118,11 @@ class CustomerDashboardTest extends TestCase
         $this->postJson("/events/$event->id/card", $this->card(['card' => 'tiada', 'name' => '', 'gift_account' => 'abc', 'song_id' => 99]))->assertJsonValidationErrors(['card', 'name', 'gift_account', 'song_id']);
         $this->postJson("/events/$event->id/card", $this->card(['photo' => UploadedFile::fake()->create('a.svg', 5, 'image/svg+xml')]))->assertJsonValidationErrors('photo');
 
-        $this->postJson("/events/$event->id/card", $this->card(['photo' => UploadedFile::fake()->image('kami.jpg')]))->assertOk()->assertJson(['photo' => true]);
+        $this->postJson("/events/$event->id/card", $this->card(['photo' => UploadedFile::fake()->image('kami.jpg')]))->assertOk()->assertJson(['has' => ['photo' => true]]);
         $photo = $event->refresh()->photo;
         Storage::disk('local')->assertExists($photo);
         $this->get("/k/$event->slug/file/photo")->assertOk();
-        $this->postJson("/events/$event->id/card", $this->card(['photo_remove' => 1]))->assertJson(['photo' => false]);
+        $this->postJson("/events/$event->id/card", $this->card(['photo_remove' => 1]))->assertJson(['has' => ['photo' => false]]);
         Storage::disk('local')->assertMissing($photo);
     }
 
@@ -130,7 +130,7 @@ class CustomerDashboardTest extends TestCase
     {
         foreach ([$this->event(['plan' => null, 'album_days' => 0]), $this->event(['plan' => null, 'album_days' => 0, 'given_plan' => 'card'])] as $event) {
             $url = "/events/$event->id/card";
-            $this->get($url)->assertOk()->assertSee('data-design="mawar-senja"', false)->assertDontSee('data-design="melur"', false)->assertDontSee('name="card"', false)->assertSee(__('urus.cards.fixed', locale: 'ms'));
+            $this->get($url)->assertOk()->assertSee('data-design="mawar-senja"', false)->assertDontSee('data-design="melur"', false)->assertDontSee('name="card"', false)->assertSee(__('studio.fixed', locale: 'ms'));
 
             $this->postJson($url, $this->card(['card' => 'melur']))->assertJsonValidationErrors(['card' => __('urus.error.card.fixed', locale: 'ms')]);
             $this->postJson($url, $this->card(['card' => 'melur', 'changed' => ['card']]))->assertJsonValidationErrors('card');

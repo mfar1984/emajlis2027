@@ -6,6 +6,8 @@ use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Rsvp;
 use App\Models\Song;
+use App\Support\CardCatalog;
+use App\Support\CardLook;
 use App\Support\Guests;
 use App\Support\Invitation;
 use App\Support\Seating;
@@ -28,7 +30,7 @@ class CardPageController extends Controller
 
     private const FILES = ['photo' => 'photo', 'qr' => 'gift_qr'];
 
-    public function __construct(private readonly Invitation $invitation) {}
+    public function __construct(private readonly Invitation $invitation, private readonly CardCatalog $catalog) {}
 
     public function show(Request $request, string $slug, ?string $token = null): Response
     {
@@ -107,11 +109,12 @@ class CardPageController extends Controller
     }
 
     /**
-     * Gambar muka depan dan QR DuitNow yang dimuat naik oleh tuan rumah.
+     * Gambar yang dimuat naik oleh tuan rumah: muka depan, QR DuitNow, latar, butang dan galeri.
      */
     public function file(string $slug, string $file): BinaryFileResponse
     {
-        $path = $this->known(Event::query()->where('slug', $slug)->first())->{self::FILES[$file]};
+        $event = $this->known(Event::query()->where('slug', $slug)->first());
+        $path = isset(self::FILES[$file]) ? $event->{self::FILES[$file]} : CardLook::path($event, $file);
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
         return response()->file(Storage::disk('local')->path($path), ['Cache-Control' => 'private, max-age=604800', 'X-Content-Type-Options' => 'nosniff']);
@@ -141,35 +144,41 @@ class CardPageController extends Controller
     }
 
     /**
-     * Kad yang sama untuk pratonton dalam dashboard, sebelum atau selepas dibayar.
+     * Kad yang sama untuk pratonton dalam dashboard, sebelum atau selepas dibayar. Dengan "closed", ia bermula tertutup seperti yang dilihat tetamu.
      */
-    public function preview(Event $event): Response
+    public function preview(Event $event, bool $closed = false): Response
     {
         app()->setLocale($event->locale);
 
-        return $this->page($event, null, preview: true);
+        return $this->page($event, null, preview: true, closed: $closed);
     }
 
     /**
      * @param  array<string, mixed>  $input
      */
-    private function page(Event $event, ?Rsvp $rsvp, ?MessageBag $errors = null, array $input = [], bool $answered = false, bool $preview = false): Response
+    private function page(Event $event, ?Rsvp $rsvp, ?MessageBag $errors = null, array $input = [], bool $answered = false, bool $preview = false, bool $closed = false): Response
     {
         $rsvp = $rsvp?->exists ? $rsvp : null;
+        $design = $this->invitation->design($event) ?? abort(404);
+        $drawn = CardLook::draw($event, $design, $this->catalog);
+        $content = $this->invitation->content($event);
 
         return response()->view('kad.papar', [
             'event' => $event,
-            'design' => $this->invitation->design($event) ?? abort(404),
-            'content' => $this->invitation->content($event),
+            'design' => $design,
+            'drawn' => $drawn,
+            'content' => [...$content, 'kind' => $drawn['look']['kind'] ?? $content['kind'], 'initials' => $drawn['look']['initials'] ?? $content['initials']],
             'maps' => $this->invitation->maps($event),
             'qr' => $event->gift_qr ? $this->invitation->fileUrl($event, 'gift_qr') : null,
             'rsvp' => $rsvp,
             'tables' => $rsvp ? Seating::tables($event, $rsvp) : [],
-            'wishes' => $event->wishes_on ? $event->rsvps()->whereNotNull('wish')->latest('answered_at')->latest('id')->limit(40)->get(['name', 'wish']) : collect(),
+            'wishes' => $event->wishes_on ? $event->rsvps()->whereNotNull('wish')->whereNull('wish_hidden_at')->latest('answered_at')->latest('id')->limit(40)->get(['name', 'wish']) : collect(),
+            'coming' => $drawn['look']['counts'] ? Guests::totals($event->rsvps()->get(), $event) : null,
             'problems' => $errors ?? new MessageBag,
             'input' => $input,
             'answered' => $answered,
             'preview' => $preview,
+            'closed' => $closed,
         ])->withHeaders(['Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex', 'X-Content-Type-Options' => 'nosniff', 'Referrer-Policy' => 'strict-origin-when-cross-origin', ...$preview ? [] : ['X-Frame-Options' => 'DENY']]);
     }
 

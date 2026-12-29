@@ -78,8 +78,8 @@ class ScreenController extends Controller
             $row = null;
         }
 
-        // Gambar yang ditunjukkan di hadapan semua tetamu tidak lagi disorok dalam album.
-        $row?->forceFill(['on_screen' => $show, ...$show && $row instanceof Media ? ['hidden_at' => null] : []])->save();
+        // Gambar yang ditunjukkan di hadapan semua tetamu tidak lagi disorok dalam album, dan ucapan tidak lagi disembunyikan pada kad.
+        $row?->forceFill(['on_screen' => $show, ...$show ? [$row instanceof Media ? 'hidden_at' : 'wish_hidden_at' => null] : []])->save();
 
         return response()->json($this->board($event, $request->integer('rows')));
     }

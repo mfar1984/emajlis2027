@@ -56,7 +56,7 @@ class Rsvp extends Model
 
     protected function casts(): array
     {
-        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'places' => 'array', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'on_screen' => 'boolean'];
+        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'places' => 'array', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'wish_hidden_at' => 'datetime', 'on_screen' => 'boolean'];
     }
 
     protected function phone(): Attribute

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Song;
 use App\Support\CardCatalog;
+use App\Support\CardLook;
 use App\Support\EventForm;
 use App\Support\Invitation;
 use App\Support\People;
@@ -15,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -28,6 +30,9 @@ class CardController extends Controller
     private const SWITCHES = ['rsvp_on', 'wishes_on', 'map_on', 'count_on', 'gift_on'];
 
     private const FILES = ['photo', 'gift_qr'];
+
+    /** Gambar untuk rupa kad, disimpan dalam events.look_files. */
+    private const LOOKS = ['back', 'seal'];
 
     public function __construct(private readonly CardCatalog $catalog, private readonly Invitation $invitation) {}
 
@@ -45,7 +50,8 @@ class CardController extends Controller
             'cards' => ($current ? $cards->union([$current['slug'] => $current]) : $cards)->sortByDesc(fn (array $card) => $card['slug'] === $event->card),
             'fits' => fn (array $card) => $card['slug'] === $event->card || $ceiling === null || $ceiling >= $card['price'] * 100,
             'songs' => $this->songs($event)->with('category')->orderBy('title')->get(),
-            'summary' => $this->summary($event),
+            'wishes' => $event->rsvps()->whereNotNull('wish')->latest('answered_at')->latest('id')->limit(200)->get(['id', 'name', 'wish', 'wish_hidden_at']),
+            'state' => $this->state($event),
         ]);
     }
 
@@ -56,6 +62,11 @@ class CardController extends Controller
         // Halaman yang dibuka sebelum bayaran, atau sebelum staf menukar rekaan, masih menghantar kad lama. Ia hanya ralat jika pelanggan mengubahnya.
         if ($fixed && $request->has('changed') && ! in_array('card', (array) $request->input('changed'), true)) {
             $request->request->remove('card');
+        }
+
+        // Pilihan rupa dihantar sebagai JSON yang membawa perubahan sahaja, supaya nombor dan suis kekal jenisnya.
+        if (is_string($request->input('look'))) {
+            $request->merge(['look' => json_decode($request->input('look'), true)]);
         }
 
         $data = $request->validate([
@@ -86,14 +97,18 @@ class CardController extends Controller
             ...array_fill_keys(self::SWITCHES, ['required', 'boolean']),
             'photo' => ['nullable', ...EventForm::IMAGE],
             'gift_qr' => ['nullable', ...EventForm::IMAGE],
+            ...CardLook::rules($this->catalog),
+            ...array_fill_keys(['back_file', 'seal_file', 'gallery_file'], ['nullable', ...EventForm::IMAGE]),
+            'gallery_order' => ['sometimes', 'array'],
         ], [
             'name' => __('tempah.error.name'), 'type' => __('tempah.error.type'), 'date' => __('urus.error.date'), 'time' => __('tempah.error.time'), 'ends' => __('tempah.error.time'),
             'gift_account' => __('urus.error.account'), 'photo' => __('urus.error.image'), 'gift_qr' => __('urus.error.image'),
             'hosts.max' => __('urus.error.long'), 'venue.max' => __('urus.error.long'), 'address.max' => __('urus.error.long'), 'gift_bank.max' => __('urus.error.long'), 'gift_name.max' => __('urus.error.long'),
             'programme.max' => __('urus.error.programme'), 'programme.*.time' => __('tempah.error.time'), 'programme.*.what' => __('urus.error.long'),
+            ...array_fill_keys(['back_file', 'seal_file', 'gallery_file'], __('urus.error.image')), ...collect(CardLook::LONG)->mapWithKeys(fn (int $most, string $name) => ["look.$name.max" => __('urus.error.long')])->all(), 'look.reply_by' => __('urus.error.date'),
         ]);
 
-        $values = collect($data)->except(['date', 'time', 'programme', 'changed', ...self::FILES])->all();
+        $values = collect($data)->except(['date', 'time', 'programme', 'changed', 'look', 'back_file', 'seal_file', 'gallery_file', 'gallery_order', ...self::FILES])->all();
         $values['starts_at'] = People::moment($data['date'] ?? null, $data['time'] ?? null);
         $values['song_id'] = $data['song_id'] ?? null;
         $values['programme'] = EventForm::programme($data['programme'] ?? null);
@@ -122,17 +137,105 @@ class CardController extends Controller
             }
         }
 
-        $event->update($values);
+        $old = [...$old, ...$this->dress($request, $event, $values, $data['look'] ?? [])];
         Storage::disk('local')->delete(array_filter($old));
 
-        return $request->expectsJson()
-            ? response()->json(['summary' => $this->summary($event), 'photo' => $event->photo !== null, 'gift_qr' => $event->gift_qr !== null, 'fixed' => $this->fixed($event)])
-            : back()->with('done', __('urus.saved'));
+        return $request->expectsJson() ? response()->json($this->state($event)) : back()->with('done', __('urus.saved'));
     }
 
-    public function preview(Event $event, CardPageController $page): Response
+    /**
+     * Simpan kad bersama rupanya. Rupa dibaca semula di bawah kunci, supaya pilihan orang lain pada masa yang sama tidak hilang.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $changes
+     * @return list<string|null> Fail lama yang tidak lagi dipakai
+     */
+    private function dress(Request $request, Event $event, array $values, array $changes): array
     {
-        return $page->preview($event);
+        $kept = [];
+        $folder = "kad/$event->id";
+
+        foreach ([...self::LOOKS, 'gallery'] as $which) {
+            if ($request->hasFile("{$which}_file")) {
+                $kept[$which] = $request->file("{$which}_file")->store($folder, 'local');
+            }
+        }
+
+        $tone = isset($kept['back']) ? CardLook::tone($request->file('back_file')) : null;
+
+        return DB::transaction(function () use ($request, $event, $values, $changes, $kept, $tone) {
+            $now = Event::query()->lockForUpdate()->findOrFail($event->id);
+            $event->forceFill($now->only(['look', 'look_files']))->syncOriginalAttributes(['look', 'look_files']);
+            $files = $now->look_files ?? [];
+            $old = [];
+
+            foreach (self::LOOKS as $which) {
+                if (isset($kept[$which]) || $request->boolean("{$which}_remove")) {
+                    $old[] = $files[$which] ?? null;
+                    $files[$which] = $kept[$which] ?? null;
+                }
+            }
+
+            if (isset($kept['back']) || $request->boolean('back_remove')) {
+                $files['back_tone'] = $tone;
+            }
+
+            $gallery = collect($files['gallery'] ?? []);
+
+            if ($order = array_filter((array) $request->input('gallery_order'), is_string(...))) {
+                // Gambar yang ditambah oleh orang lain sementara itu diletakkan di hujung, tidak dibuang.
+                $gallery = $gallery->sortBy(fn (string $path, int $i) => ($at = array_search(CardLook::id($path), $order, true)) === false ? 1000 + $i : $at)->values();
+            }
+
+            if (is_string($gone = $request->input('gallery_remove'))) {
+                [$out, $gallery] = $gallery->partition(fn (string $path) => CardLook::id($path) === $gone);
+                $old = [...$old, ...$out];
+            }
+
+            if (isset($kept['gallery'])) {
+                $gallery->count() < CardLook::PHOTOS ? $gallery->push($kept['gallery']) : $old[] = $kept['gallery'];
+            }
+
+            $files['gallery'] = $gallery->values()->all();
+            $event->update([...$values, 'look' => CardLook::merge($now->look, $changes), 'look_files' => array_filter($files) ?: null]);
+
+            return $old;
+        });
+    }
+
+    /**
+     * Sembunyikan satu ucapan daripada kad dan skrin dewan, atau tunjukkannya semula.
+     */
+    public function wish(Request $request, Event $event): JsonResponse
+    {
+        $data = $request->validate(['id' => ['required', 'integer'], 'hide' => ['required', 'boolean']]);
+        $event->rsvps()->whereNotNull('wish')->findOrFail($data['id'])->forceFill(['wish_hidden_at' => $data['hide'] ? now() : null])->save();
+
+        return response()->json(['hidden' => (bool) $data['hide']]);
+    }
+
+    /**
+     * Apa yang diperlukan oleh Studio selepas setiap simpanan.
+     *
+     * @return array<string, mixed>
+     */
+    private function state(Event $event): array
+    {
+        $design = $this->invitation->design($event);
+        $drawn = $design ? CardLook::draw($event, $design, $this->catalog) : null;
+
+        return [
+            'fixed' => $this->fixed($event),
+            'has' => ['photo' => $event->photo !== null, 'gift_qr' => $event->gift_qr !== null, 'back' => ! empty($event->look_files['back']), 'seal' => ! empty($event->look_files['seal'])],
+            'gallery' => CardLook::gallery($event),
+            'hijri' => CardLook::hijri($event->localStart(), CardLook::all($event)['hijri_shift']),
+            ...$drawn ? Arr::only($drawn, ['palette', 'colours', 'clear', 'legible', 'fix', 'seal_photo']) : [],
+        ];
+    }
+
+    public function preview(Request $request, Event $event, CardPageController $page): Response
+    {
+        return $page->preview($event, $request->boolean('closed'));
     }
 
     /**
@@ -158,25 +261,5 @@ class CardController extends Controller
     private function songs(Event $event)
     {
         return Song::query()->where(fn ($songs) => $songs->available()->orWhere('id', $event->song_id));
-    }
-
-    /**
-     * Ringkasan di bawah tajuk setiap bahagian editor.
-     *
-     * @return array<string, string>
-     */
-    private function summary(Event $event): array
-    {
-        $card = $this->invitation->design($event);
-        $at = $event->localStart()?->locale(app()->getLocale());
-
-        return [
-            'design' => $card ? $this->catalog->name($card) : __('urus.none'),
-            'names' => implode(', ', [$event->name, __("occasions.$event->type")]),
-            'when' => implode(', ', array_filter([$at?->isoFormat('LL') ?? __('majlis.no.date'), $event->venue])),
-            'programme' => $event->programme ? trans_choice('urus.programme.count', count($event->programme)) : __('urus.none'),
-            'song' => $event->song?->title ?? __('urus.song.none'),
-            'show' => __('urus.show.count', ['n' => count(array_filter(self::SWITCHES, fn (string $switch) => $event->$switch)), 'all' => count(self::SWITCHES)]),
-        ];
     }
 }

@@ -63,7 +63,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
 // Kad pelanggan yang dikongsi kepada tetamu. Bahasanya dipilih oleh tuan rumah, jadi alamatnya satu sahaja.
 Route::controller(CardPageController::class)->prefix('k/{slug}')->name('kad.')->group(function () {
     Route::get('/', 'show')->name('papar');
-    Route::get('/file/{file}', 'file')->whereIn('file', ['photo', 'qr'])->name('fail');
+    Route::get('/file/{file}', 'file')->where('file', 'photo|qr|latar|butang|[A-Za-z0-9]{40}')->name('fail');
     Route::get('/song', 'song')->name('lagu');
     Route::get('/share.jpg', 'image')->name('kongsi');
     Route::controller(CameraController::class)->group(function () {
