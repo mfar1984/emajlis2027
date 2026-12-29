@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Event;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Validation\Rule;
 
 /**
@@ -23,6 +24,11 @@ class EventForm
             'locale' => ['required', Rule::in([...array_keys(site_locales()), $event->locale])],
             'ends' => ['nullable', 'date_format:H:i'],
             'address' => ['nullable', 'string', 'max:300'],
+            'pin' => ['nullable', 'string', function (string $field, mixed $value, Closure $fail) {
+                if (is_string($value) && ! MapPlace::point($value)) {
+                    $fail(__('lokasi.error.pin'));
+                }
+            }],
             'programme' => ['nullable', 'array', 'max:20'],
             'programme.*.time' => ['nullable', 'date_format:H:i'],
             'programme.*.what' => ['nullable', 'string', 'max:80'],

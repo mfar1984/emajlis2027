@@ -7,6 +7,7 @@ use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\EventController;
 use App\Http\Controllers\Customer\GuestController;
 use App\Http\Controllers\Customer\HelperController;
+use App\Http\Controllers\Customer\PlaceController;
 use App\Http\Controllers\Customer\ScreenController;
 use App\Http\Controllers\Customer\SeatingController;
 use App\Http\Controllers\Customer\VerificationController;
@@ -110,6 +111,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                     Route::controller(CardController::class)->group(function () {
                         Route::get('/card', 'edit')->name('urus.kad');
                         Route::post('/card', 'update');
+                        Route::post('/card/place', PlaceController::class)->middleware('throttle:30,1,tempat')->name('urus.kad.tempat');
                         Route::get('/preview', 'preview')->name('urus.pratonton');
                     });
 

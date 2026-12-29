@@ -115,6 +115,14 @@ return [
     // Had kamera tetamu. 'most' ialah jumlah fail satu majlis, supaya pautan yang tersebar tidak memenuhi storan.
     'camera' => ['shots' => [5, 10, 15, 20, 30], 'voices' => 3, 'seconds' => 30, 'most' => 10000, 'late_days' => 7],
 
+    // Peta pada pemilih lokasi, percuma dan tanpa kunci API. Kedua-duanya milik OpenStreetMap, yang membenarkan penggunaan kecil
+    // sahaja dan tidak menjamin perkhidmatannya. Hanya tuan rumah yang memuatkannya, bukan tetamu. Untuk bertukar penyedia, ubah alamatnya.
+    'map' => [
+        'tiles' => env('MAP_TILES', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'search' => env('MAP_SEARCH', 'https://nominatim.openstreetmap.org/search'),
+        'countries' => 'my,sg,bn',
+    ],
+
     // Selepas tempoh album tamat, gambar disimpan 'grace' hari lagi sebelum dipadam. Tuan rumah diberi amaran melalui e-mel
     // dahulu, lihat app/Support/AlbumLife.php. Boleh diubah dalam panel admin, Settings.
     'album' => ['delete' => true, 'grace' => 30],

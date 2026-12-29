@@ -91,6 +91,7 @@ php artisan admin:reset-2fa nama@contoh.my
 | Dashboard pelanggan: rupa dan halaman | `resources/css/dash.css`, `resources/views/customer/`, `resources/views/components/customer/` |
 | Kad sebenar dan RSVP tetamu (`/k/...`) | `app/Http/Controllers/CardPageController.php`, `resources/views/kad/` |
 | Kad tetamu turun sendiri selepas dibuka: masa menunggu dan kelajuan | `DRIFT` dalam `resources/js/widgets.js` |
+| Pemilih lokasi majlis: peta, carian dan pautan Google Maps | `resources/views/components/customer/place.blade.php`, `resources/js/tempat.js`, `resources/js/peta.js`, `app/Support/MapPlace.php`. Penyedia peta: `map` dalam `config/site.php` |
 | Kamera tetamu (`/k/.../kamera`) dan album yang mereka lihat | `app/Http/Controllers/CameraController.php`, `resources/js/kamera.js`, `resources/css/kamera.css`, `resources/views/kad/` |
 | Skrin dewan (`/screen/...`) dan kawalannya | `app/Support/HallScreen.php`, `app/Http/Controllers/ScreenController.php`, `app/Http/Controllers/Customer/ScreenController.php`, `resources/js/skrin.js`, `resources/js/skrin/` (gaya, bar dan panel tetapan), `resources/js/papan.js`, `resources/css/skrin.css`, `resources/css/skrin-gaya.css` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
