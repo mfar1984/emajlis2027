@@ -21,7 +21,7 @@ class Draft
     }
 
     /**
-     * Null jika tiada, atau jika kad itu sudah tidak dijual.
+     * Null jika tiada, atau jika kad atau pakej Kamera sahaja sudah tidak dijual.
      *
      * @return array{card: ?string, type: string, name: string, date: ?string, time: ?string, venue: ?string}|null
      */
@@ -29,7 +29,7 @@ class Draft
     {
         $draft = $request->session()->get(self::KEY);
 
-        return $draft && ($draft['card'] === null || app(CardCatalog::class)->find($draft['card'])) ? $draft : null;
+        return $draft && ($draft['card'] === null ? config('site.plans.camera.on') : app(CardCatalog::class)->find($draft['card'])) ? $draft : null;
     }
 
     /**

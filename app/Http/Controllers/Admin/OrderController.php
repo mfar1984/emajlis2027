@@ -43,6 +43,7 @@ class OrderController extends Controller
             'tab' => $this->tab($request),
             'query' => (string) $request->string('q'),
             'counts' => collect(self::TABS)->map(fn (?array $states) => $states ? $counts->only($states)->sum() : $counts->sum()),
+            'camera' => config('site.plans.camera.on'),
             'orders' => Paging::of($page, self::row(...)),
         ]);
     }
@@ -68,7 +69,8 @@ class OrderController extends Controller
             'event' => $event ? [...People::brief($event), 'card' => $event->card] : null,
             'types' => People::types(),
             'cards' => People::cards(),
-            'plans' => collect(config('site.plans'))->map(fn (array $plan, string $key) => ['key' => $key, 'price' => $plan['price'], 'days' => $plan['days'], 'events' => $plan['events']])->values(),
+            'start' => $request->query('plan') === 'camera' && ! $event && config('site.plans.camera.on') ? 'camera' : null,
+            'plans' => collect(config('site.plans'))->filter(fn (array $plan) => $plan['on'] ?? true)->map(fn (array $plan, string $key) => ['key' => $key, 'price' => $plan['price'], 'days' => $plan['days'], 'events' => $plan['events']])->values(),
             'addons' => collect(config('site.addons'))->filter(fn (array $addon) => $addon['on'] && $addon['price'] !== null)->map(fn (array $addon, string $key) => ['key' => $key, 'price' => $addon['price']])->values(),
             'locales' => collect(config('site.locales'))->map(fn (array $locale) => $locale['name']),
         ]);
@@ -85,7 +87,7 @@ class OrderController extends Controller
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->whereNull('blocked_at')],
             'event_id' => ['nullable', 'integer', Rule::exists('events', 'id')->where('customer_id', $request->input('customer_id'))],
             'card' => ['nullable', 'string', Rule::in(array_column(People::cards(), 'slug'))],
-            'plan' => ['nullable', Rule::in(array_keys(config('site.plans')))],
+            'plan' => ['nullable', Rule::in(array_keys(array_filter(config('site.plans'), fn (array $plan) => $plan['on'] ?? true)))],
             'addons' => ['present', 'array'],
             'addons.*' => ['distinct', Rule::in(array_keys(array_filter(config('site.addons'), fn (array $addon) => $addon['on'] && $addon['price'] !== null)))],
             'discount' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
@@ -103,6 +105,16 @@ class OrderController extends Controller
             throw ValidationException::withMessages(['addons' => __('admin.orders.addon_needs_plan')]);
         }
 
+        $camera = $event ? $event->camera_only : $data['plan'] === 'camera';
+
+        if ($data['plan'] === 'camera' && ! $camera) {
+            throw ValidationException::withMessages(['event_id' => __('admin.orders.camera_event')]);
+        }
+
+        if ($camera && $data['card']) {
+            throw ValidationException::withMessages(['card' => __('admin.orders.camera_card')]);
+        }
+
         $lines = $this->sales->lines($data['card'], $data['plan'], $data['addons']);
         $discount = (int) round($data['discount'] * 100);
 
@@ -111,7 +123,7 @@ class OrderController extends Controller
         }
 
         $newCustomer = isset($data['customer_id']) ? null : People::customer($request, prefix: 'customer.');
-        $newEvent = $event ? null : People::event($request, 'event.');
+        $newEvent = $event ? null : People::event($request, 'event.', $camera);
 
         $create = fn () => DB::transaction(function () use ($request, $data, $event, $lines, $discount, $newCustomer, $newEvent) {
             $customer = $newCustomer ? Customer::query()->create($newCustomer) : Customer::query()->findOrFail($data['customer_id']);

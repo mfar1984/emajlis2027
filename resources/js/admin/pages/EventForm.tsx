@@ -35,8 +35,11 @@ export default function EventForm({ customer, order, types }: Props) {
                 </Card>
                 <Card title={t('orders.event')} icon="ring">
                     <div className="box">
-                        <EventFields data={data} types={types} errors={errors} onChange={setData} />
-                        <Switch label={t('events.camera_only')} about={t('events.camera_only_about')} checked={cameraOnly} onChange={setCameraOnly} />
+                        <EventFields data={data} types={types} errors={errors} dated={cameraOnly} onChange={setData} />
+                        <Switch label={t('events.camera_only')} about={t('events.camera_only_about')} checked={cameraOnly} onChange={(on) => {
+                            setCameraOnly(on);
+                            setData('type', on ? 'countdown' : types[0].key);
+                        }} />
                     </div>
                 </Card>
                 <div className="savebar">

@@ -1,4 +1,4 @@
-@php($plans = collect(config('site.camera_plans'))->mapWithKeys(fn ($plan) => [$plan => config("site.plans.$plan.price")]))
+@php($plans = collect(['camera' => config('site.plans.camera.price')]))
 @php($first = old('plan', $covered ? 'baki' : $plans->keys()->first()))
 <x-layouts.marketing :title="__('order.title')" :index="false">
     <section class="wrap pt-6 pb-24">
@@ -12,7 +12,7 @@
                     @if ($errors->has('plan'))<p class="font-semibold text-terra-deep" role="alert">{{ $errors->first('plan') }}</p>@endif
                     @if ($covered)<label class="option"><input type="radio" name="plan" value="baki" x-model="plan" @checked($first === 'baki')><span><b>{{ __('tempah.cover') }}</b><span class="text-muted">{{ __('gambar.cover') }}</span></span><span>RM0</span></label>@endif
                     @foreach ($plans as $plan => $price)
-                        <label class="option"><input type="radio" name="plan" value="{{ $plan }}" x-model="plan" @checked($first === $plan)><span><b>{{ __("pricing.$plan.name") }}</b><span class="text-muted">{{ __("pricing.$plan.1") }}. {{ __("pricing.$plan.4", plan_terms($plan)) }}.</span></span><span>RM{{ $price }}</span></label>
+                        <label class="option"><input type="radio" name="plan" value="{{ $plan }}" x-model="plan" @checked($first === $plan)><span><b>{{ plan_name($plan) }}</b><span class="text-muted">{{ __("pricing.$plan.1") }}. {{ __("pricing.$plan.4", plan_terms($plan)) }}.</span></span><span>RM{{ $price }}</span></label>
                     @endforeach
                     <p class="mt-1 text-muted">{{ __('order.corporate', ['price' => config('site.plans.corporate.price')]) }} <a href="{{ lroute('korporat') }}" class="link-terra">{{ __('pricing.corporate.cta') }}</a></p>
                 </div>
@@ -21,7 +21,7 @@
                 <x-customer.mine :draft="$draft" />
                 <div class="p-6">
                     <p class="mb-4 text-right"><a href="{{ lroute('tempah.kamera') }}" class="link-terra">{{ __('tempah.edit') }}</a></p>
-                    <x-marketing.sum :price="$covered ? 0 : $plans->first()" :card="false" promo />
+                    <x-marketing.sum :price="$covered ? 0 : $plans->first()" :card="false" :label="plan_name('camera')" promo />
                     <div class="mt-5">
                         <label for="kod" class="font-semibold">{{ __('promo.have') }}</label>
                         <div class="code">

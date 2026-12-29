@@ -58,6 +58,7 @@ class EventController extends Controller
             'tab' => $tab,
             'query' => $text,
             'counts' => $counts,
+            'camera' => config('site.plans.camera.on'),
             'events' => Paging::of($page, fn (Event $event) => [...People::brief($event), 'customer' => $event->customer->name, 'guests' => (int) $event->guests, 'limit' => $event->guest_limit]),
         ]);
     }
@@ -86,12 +87,12 @@ class EventController extends Controller
             'order_id' => ['nullable', 'integer', Rule::exists('orders', 'id')->where('customer_id', $request->input('customer_id'))],
             'camera_only' => ['sometimes', 'boolean'],
         ]);
-        $values = People::event($request);
+        $values = People::event($request, cameraOnly: (bool) ($data['camera_only'] ?? false));
 
         $event = DB::transaction(function () use ($data, $values) {
             // Kad bermula dalam bahasa pelanggan, sama seperti majlis yang ditempah sendiri.
             $locale = Customer::query()->findOrFail($data['customer_id'])->preferredLocale();
-            $event = Event::query()->create([...$values, ...($data['camera_only'] ?? false) ? EventForm::CAMERA_ONLY : [], 'customer_id' => $data['customer_id'], 'locale' => $locale]);
+            $event = Event::query()->create([...$values, 'customer_id' => $data['customer_id'], 'locale' => $locale]);
 
             if ($data['order_id'] ?? null) {
                 // Kunci supaya dua majlis serentak tidak menggunakan baki yang sama.
@@ -143,7 +144,7 @@ class EventController extends Controller
      */
     public function updateRights(Request $request, Event $event): RedirectResponse
     {
-        $data = $request->validate(['plan' => ['present', 'nullable', Rule::in(['card', ...array_keys(config('site.plans'))])], 'hall' => ['required', 'boolean:strict']]);
+        $data = $request->validate(['plan' => ['present', 'nullable', Rule::in(['card', ...self::plans($event)])], 'hall' => ['required', 'boolean:strict']]);
         $read = fn () => ['plan' => self::package($event), 'hall_display' => $event->hall_display];
         $before = $read();
 
@@ -390,7 +391,7 @@ class EventController extends Controller
                 'given' => $event->given_plan !== null || $event->given_hall,
                 'bought' => ['plan' => $bought['plan'] ?? ($bought['active'] ? 'card' : null), 'hall' => $bought['hall']],
                 // Pakej yang lebih pendek daripada yang sudah dibayar tidak menambah apa-apa.
-                'plans' => collect(config('site.plans'))->map(fn (array $plan, string $key) => ['key' => $key, 'days' => $key === $event->given_plan ? $event->given_days : $plan['days']])
+                'plans' => collect(config('site.plans'))->only(self::plans($event))->map(fn (array $plan, string $key) => ['key' => $key, 'days' => $key === $event->given_plan ? $event->given_days : $plan['days']])
                     ->filter(fn (array $plan) => $plan['key'] === $bought['plan'] || $plan['days'] > $bought['days'])->values(),
                 'order' => $event->covered_by ? $event->coveredBy->only(['id', 'number']) : null,
             ],
@@ -542,5 +543,15 @@ class EventController extends Controller
         }
 
         Inertia::flash('done', 'saved');
+    }
+
+    /**
+     * Pakej yang boleh dibuka untuk acara ini. Kamera sahaja hanya untuk acara tanpa kad.
+     *
+     * @return list<string>
+     */
+    private static function plans(Event $event): array
+    {
+        return array_values(array_filter(array_keys(config('site.plans')), fn (string $plan) => $plan !== 'camera' || $event->camera_only));
     }
 }

@@ -29,7 +29,8 @@ class OrderItem extends Model
     public function label(string $locale): string
     {
         return match ($this->kind) {
-            self::PLAN => __('camera.name', locale: $locale).', '.__("pricing.$this->item.name", locale: $locale),
+            // Kamera sahaja sudah menyebut kamera pada namanya.
+            self::PLAN => $this->item === 'camera' ? plan_name('camera', $locale) : __('camera.name', locale: $locale).', '.__("pricing.$this->item.name", locale: $locale),
             self::ADDON => __("receipt.addon.$this->item", locale: $locale),
             default => app(CardCatalog::class)->everything()->get($this->item)['names'][$locale] ?? $this->name,
         };

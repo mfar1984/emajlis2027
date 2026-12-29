@@ -10,9 +10,9 @@ import type { Paged } from '../ui';
 const TABS = ['today', 'upcoming', 'past'] as const;
 
 type Row = EventBrief & { customer: string; guests: number; limit: number | null };
-type Props = { tab: (typeof TABS)[number]; query: string; counts: Record<(typeof TABS)[number], number>; events: Paged<Row> };
+type Props = { tab: (typeof TABS)[number]; query: string; counts: Record<(typeof TABS)[number], number>; events: Paged<Row>; camera: boolean };
 
-export default function Events({ tab, query, counts, events }: Props) {
+export default function Events({ tab, query, counts, events, camera }: Props) {
     const { t, format } = useText();
     const me = useMe();
 
@@ -20,12 +20,22 @@ export default function Events({ tab, query, counts, events }: Props) {
         <Page
             title={t('modules.events.name')}
             about={t('modules.events.about')}
-            action={me.may('events.add') && (
-                <Link className="button primary" href="/events/create">
-                    <Icon name="plus" />
-                    {t('events.add')}
-                </Link>
-            )}
+            action={
+                <div className="row fit">
+                    {me.may('orders.add') && camera && (
+                        <Link className="button" href="/orders/create?plan=camera">
+                            <Icon name="cam" />
+                            {t('orders.add_camera')}
+                        </Link>
+                    )}
+                    {me.may('events.add') && (
+                        <Link className="button primary" href="/events/create">
+                            <Icon name="plus" />
+                            {t('events.add')}
+                        </Link>
+                    )}
+                </div>
+            }
             tabs={<Tabs current={tab} items={TABS.map((key) => ({ key, label: t(`events.lists.${key}`), count: counts[key], href: `/events?${new URLSearchParams({ tab: key, ...(query ? { q: query } : {}) })}` }))} />}
         >
             <Card className="fill" footer={<Pager page={events} />}>

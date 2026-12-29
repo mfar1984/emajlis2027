@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { IconName } from '../icons';
 import { inShell, Page } from '../layout';
@@ -7,12 +7,13 @@ import { Card, Chip, Field, Icon, Sheet, State, Switch, Tabs } from '../ui';
 
 const TABS = ['packages', 'addons', 'filters'] as const;
 
-type Plan = { key: 'basic' | 'double' | 'corporate'; name: string; about: string; features: string[]; price: number; was: number | null; days: number; events: number; recommended: boolean };
+type Names = Record<'ms' | 'en' | 'zh', string | null>;
+type Plan = { key: 'basic' | 'double' | 'corporate' | 'camera'; name: string; about: string; features: string[]; price: number; was: number | null; days: number; events: number; recommended: boolean; on: boolean; names: Names | null; defaults: Names | null };
 type Addon = { key: 'hall' | 'extend' | 'print'; price: number | null; on: boolean };
 type Tone = { key: string; name: string; on: boolean };
 type Props = { tab: (typeof TABS)[number]; plans: Plan[]; addons: Addon[]; tones: Tone[]; photo: string };
 
-const PLAN_ICONS: Record<Plan['key'], IconName> = { basic: 'cam', double: 'copy', corporate: 'users' };
+const PLAN_ICONS: Record<Plan['key'], IconName> = { basic: 'cam', double: 'copy', corporate: 'users', camera: 'cam' };
 const ADDON_ICONS: Record<Addon['key'], IconName> = { hall: 'eye', extend: 'log', print: 'grid' };
 /* Sama dengan [data-tone] dalam resources/css/app.css, yang tidak dimuatkan oleh panel. */
 const TONE_LOOKS: Record<string, string> = { classic: 'sepia(.22) hue-rotate(16deg) saturate(.8) contrast(.95) brightness(1.08)', mono: 'grayscale(1) contrast(1.16)' };
@@ -21,7 +22,7 @@ const whole = (value: string) => (value === '' ? null : Number(value));
 
 function PlanSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
     const { t } = useText();
-    const { data, setData, put, processing, errors } = useForm({ price: plan.price as number | null, was: plan.was, days: plan.days as number | null, events: plan.events as number | null, recommended: plan.recommended });
+    const { data, setData, put, processing, errors } = useForm({ price: plan.price as number | null, was: plan.was, days: plan.days as number | null, events: plan.events as number | null, recommended: plan.recommended, on: plan.on, name_ms: plan.names?.ms ?? '', name_en: plan.names?.en ?? '', name_zh: plan.names?.zh ?? '' });
 
     return (
         <Sheet title={plan.name} onClose={onClose}>
@@ -33,11 +34,19 @@ function PlanSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
                     put(`/packages/${plan.key}`, { preserveScroll: true, onSuccess: onClose });
                 }}
             >
+                {plan.key === 'camera' && (
+                    <>
+                        <Switch label={t('packages.on')} about={t('packages.sell_about')} checked={data.on} onChange={(on) => setData('on', on)} />
+                        {(['ms', 'en', 'zh'] as const).map((locale) => (
+                            <Field key={locale} label={t(`packages.name_${locale}`)} maxLength={40} placeholder={plan.defaults?.[locale] ?? ''} hint={locale === 'zh' ? t('packages.name_hint') : undefined} value={data[`name_${locale}`]} error={errors[`name_${locale}`]} onChange={(event) => setData(`name_${locale}`, event.target.value)} />
+                        ))}
+                    </>
+                )}
                 <Field label={t('packages.price')} type="number" min={1} required value={data.price ?? ''} error={errors.price} onChange={(event) => setData('price', whole(event.target.value))} />
                 <Field label={t('packages.was')} type="number" min={1} hint={t('packages.was_hint')} value={data.was ?? ''} error={errors.was} onChange={(event) => setData('was', whole(event.target.value))} />
                 <Field label={t('packages.days')} type="number" min={1} required value={data.days ?? ''} error={errors.days} onChange={(event) => setData('days', whole(event.target.value))} />
                 {plan.key === 'corporate' && <Field label={t('packages.events')} type="number" min={1} required value={data.events ?? ''} error={errors.events} onChange={(event) => setData('events', whole(event.target.value))} />}
-                <Switch label={t('packages.recommended')} about={t('packages.recommended_about')} disabled={plan.recommended} checked={data.recommended} onChange={(on) => setData('recommended', on)} />
+                {plan.key !== 'camera' && <Switch label={t('packages.recommended')} about={t('packages.recommended_about')} disabled={plan.recommended} checked={data.recommended} onChange={(on) => setData('recommended', on)} />}
                 <div className="row">
                     <button className="button primary" disabled={processing}>{t('common.save')}</button>
                 </div>
@@ -105,7 +114,8 @@ function Filters({ tones, photo, locked }: { tones: Tone[]; photo: string; locke
 
 export default function Packages({ tab, plans, addons, tones, photo }: Props) {
     const { t } = useText();
-    const mayEdit = useMe().may('packages.edit');
+    const me = useMe();
+    const mayEdit = me.may('packages.edit');
     const [open, setOpen] = useState<string | null>(null);
     const plan = plans.find((entry) => entry.key === open);
     const addon = addons.find((entry) => entry.key === open);
@@ -124,6 +134,7 @@ export default function Packages({ tab, plans, addons, tones, photo }: Props) {
                                 <div className="row">
                                     <Chip icon={PLAN_ICONS[entry.key]} tone="accent" />
                                     {entry.recommended && <span className="tag">{t('packages.recommended')}</span>}
+                                    {!entry.on && <State kind="off">{t('packages.off')}</State>}
                                 </div>
                                 <h2>{entry.name}</h2>
                                 <small>{entry.about}</small>
@@ -139,6 +150,9 @@ export default function Packages({ tab, plans, addons, tones, photo }: Props) {
                                         </li>
                                     ))}
                                 </ul>
+                                {entry.key === 'camera' && entry.on && me.may('orders.add') && (
+                                    <Link className="link" href="/orders/create?plan=camera" style={{ marginBottom: 14 }}>{t('packages.book')}</Link>
+                                )}
                                 {mayEdit && (
                                     <button type="button" className="button" onClick={() => setOpen(entry.key)}>
                                         <Icon name="pen" />
