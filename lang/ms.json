@@ -1053,6 +1053,8 @@
     "album.error.at": "Pilih tarikh dan masa.",
     "album.review": "Semak gambar dahulu",
     "album.review.about": "Gambar baharu disorok daripada tetamu sehingga anda tunjukkan.",
+    "album.voice": "Nota suara tetamu",
+    "album.voice.about": "Tetamu boleh merakam suara sehingga :n saat. Jika dimatikan, butang rakam hilang. Rakaman yang sudah ada kekal dalam album.",
     "album.video": "Video ringkasan",
     "album.video.about": "Jika dimatikan, video ringkasan hilang dari menu dan album. Video yang sudah dibeli kekal milik anda dan boleh dihidupkan semula.",
     "album.review.waiting": ":n gambar atau ucapan menunggu semakan anda.",

@@ -132,6 +132,7 @@ class EventForm
             'album_view' => ['required', Rule::in(Album::VIEWS)],
             'album_at' => ['nullable', 'required_if:album_view,later', 'date_format:Y-m-d\TH:i'],
             'album_review' => ['required', 'boolean'],
+            'voice_on' => ['sometimes', 'required', 'boolean'],
             'recap_show' => ['sometimes', 'required', 'boolean'],
         ];
     }

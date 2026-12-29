@@ -269,8 +269,8 @@ class AdminEventsTest extends TestCase
         $this->put("$url/camera", ['album_view' => 'later', 'album_at' => '2027-01-10T20:00', 'screen_review' => true])->assertSessionHasNoErrors();
         $event->refresh();
         $this->assertSame(['later', '2027-01-10 12:00', true, 10], [$event->album_view, $event->album_at->format('Y-m-d H:i'), $event->screen_review, $event->shots]);
-        $this->put("$url/camera", ['recap_show' => false])->assertSessionHasNoErrors();
-        $this->assertSame([false, 'later'], [$event->refresh()->recap_show, $event->album_view]);
+        $this->put("$url/camera", ['recap_show' => false, 'voice_on' => false])->assertSessionHasNoErrors();
+        $this->assertSame([false, false, 'later'], [$event->refresh()->recap_show, $event->voice_on, $event->album_view]);
         $this->put("$url/camera", ['screen_style' => 'album'])->assertSessionHasNoErrors();
         $this->put("$url/camera", ['screen_style' => 'lain'])->assertSessionHasErrors('screen_style');
         $this->assertSame('album', $event->refresh()->screen_style);

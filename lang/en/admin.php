@@ -1255,6 +1255,8 @@ return [
         'photo_stamp_about' => 'The event name, date and time are printed along the edge of every new photo, like a film camera. The original is kept without it.',
         'album_review' => 'Review photos first',
         'album_review_about' => 'New photos stay hidden from guests until the host shows them.',
+        'voice_on' => 'Guest voice notes',
+        'voice_on_about' => 'Off: guests cannot record or send voice notes. Existing ones stay in the album.',
         'recap_show' => 'Recap video',
         'recap_show_about' => 'Off: the host no longer sees the recap video. If it was bought or opened by staff, that right stays.',
         'screen_review' => 'Approve before the hall display',

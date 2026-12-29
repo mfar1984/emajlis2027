@@ -40,7 +40,7 @@ class EventController extends Controller
 
     private const CARD = ['card', 'song_id', 'rsvp_on', 'wishes_on', 'gift_on', 'map_on', 'count_on', 'hosts', 'locale', 'ends', 'address', 'pin', 'programme', 'gift_bank', 'gift_name', 'gift_account'];
 
-    private const CAMERA = ['shots', 'film_tone', 'photo_stamp', 'album_view', 'album_at', 'album_review', 'recap_show', 'screen_review', 'screen_wishes', 'screen_style'];
+    private const CAMERA = ['shots', 'film_tone', 'photo_stamp', 'album_view', 'album_at', 'album_review', 'recap_show', 'voice_on', 'screen_review', 'screen_wishes', 'screen_style'];
 
     public function index(Request $request): Response
     {
