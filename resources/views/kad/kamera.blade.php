@@ -23,14 +23,25 @@
                 <div><b>{{ $event->name }}</b>@if ($event->camera_only)<button type="button" class="km-siapa" x-on:click="$refs.siapa.showModal()" x-text="name || @js(__('gambar.sign'))">{{ __('gambar.sign') }}</button>@else<span class="km-sm km-mu"><span x-text="name"></span>@if ($table), {{ $table }}@endif</span>@endif</div>
                 <p class="km-film" role="status"><b x-text="left"></b>{{ __('kamera.say.left') }}</p>
             </header>
-            <div class="km-view">
+            <div class="km-view" x-bind:class="panel && 'km-kecil'">
                 <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-label="{{ __('kamera.viewfinder') }}"></video>
+                <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-hidden="true"></canvas>
                 <i x-ref="flash"></i>
+                <button type="button" class="km-cantik" x-show="retouch && left" x-on:click="panel = ! panel" x-bind:aria-expanded="panel" aria-controls="cantik"><x-kamera.ikon name="cantik" />{{ __('kamera.retouch') }}</button>
                 <button type="button" class="km-flip" x-show="live" x-on:click="flip" aria-label="{{ __('kamera.flip') }}"><x-kamera.ikon name="flip" /></button>
                 <div class="km-msg" x-show="blocked && left"><p>{{ __('kamera.say.blocked') }}</p></div>
                 <div class="km-msg" x-show="! left"><p><b>{{ __('kamera.say.none') }}</b></p><p class="km-mu">{{ __('kamera.thanks') }}</p></div>
             </div>
-            <div class="km-tones" role="group" aria-label="{{ __('album.tone') }}" x-show="tones.length > 1">
+            <div class="km-panel" id="cantik" x-show="retouch && panel">
+                <div class="km-tones" role="group" aria-label="{{ __('kamera.retouch') }}">
+                    @foreach (['off', 'natural', 'cute'] as $level)<button type="button" x-on:click="setLevel('{{ $level }}')" x-bind:aria-pressed="level === '{{ $level }}'">{{ __("kamera.retouch.$level") }}</button>@endforeach
+                </div>
+                <div class="km-laras">
+                    @foreach (['smoothing', 'glow', 'cheeks', 'lips', 'eyes', 'blur'] as $part)<label>{{ __("kamera.retouch.$part") }}<input type="range" min="0" max="100" x-bind:value="look.{{ $part }}" x-on:input="tune('{{ $part }}', $event.target.value)"></label>@endforeach
+                </div>
+                <p class="km-sm km-mu" role="status" x-text="effectNote"></p>
+            </div>
+            <div class="km-tones" role="group" aria-label="{{ __('album.tone') }}" x-show="tones.length > 1 && ! panel">
                 @foreach ($setup['tones'] as $tone)<button type="button" x-on:click="choose('{{ $tone }}')" x-bind:aria-pressed="tone === '{{ $tone }}'">{{ __("tone.$tone") }}</button>@endforeach
             </div>
             <div class="km-keys">

@@ -1,5 +1,7 @@
 /** Kamera tetamu. Gambar disimpan dalam telefon dahulu, kemudian dihantar sendiri apabila ada talian. */
 
+import { LEVELS, PARTS, createEffects } from './kamera/kesan';
+
 const EDGE = 2560;
 const random = (length) => {
     const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -75,11 +77,14 @@ export default (setup) => {
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
+    let effects = null;
     const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
 
     return {
         step: 'nama', name: '', tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
         used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', roll: [], view: null,
+        // Kesan "Cantik". Kamera tetap berfungsi seperti biasa apabila ia tertutup, belum siap atau gagal.
+        retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, panel: false, effect: 'idle', painted: false, slow: false,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
 
         get left() { return Math.max(0, setup.shots - this.used); },
@@ -89,6 +94,10 @@ export default (setup) => {
             if (this.pending) return text[this.offline ? 'waiting' : 'sending'].replace(':n', this.pending);
             return this.roll.some((shot) => shot.state === 'sent') ? text.sent : '';
         },
+        get effectNote() {
+            if (! PARTS.some((part) => this.look[part] > 0)) return text.original;
+            return text[{ failed: 'effectfailed', ready: this.slow ? 'effectslow' : 'original' }[this.effect] ?? 'effectloading'];
+        },
 
         async init() {
             if (! setup.open && setup.preview) return;
@@ -96,6 +105,7 @@ export default (setup) => {
             this.name = remember.get(`${slug}:nama`) ?? (hash.get('name') ?? '').slice(0, 80);
             const tone = remember.get(`${slug}:tona`);
             if (setup.tones.includes(tone)) this.tone = tone;
+            if (this.retouch) this.wake();
             if (setup.open && setup.quick) {
                 this.step = 'kamera';
                 this.$nextTick(() => this.start());
@@ -144,6 +154,7 @@ export default (setup) => {
                 await this.$refs.video.play().catch(() => {});
                 this.live = true;
                 this.blocked = false;
+                this.beautify();
             } catch {
                 if (mine === turn) this.blocked = true;
             }
@@ -162,6 +173,47 @@ export default (setup) => {
         choose(tone) {
             this.tone = tone;
             remember.set(`${slug}:tona`, tone);
+        },
+
+        /** Pilihan tetamu diingat dalam telefonnya. Pada mulanya Semula jadi, melainkan telefon sedang berjimat data atau pernah gagal. */
+        wake() {
+            effects = createEffects(remember, (state) => {
+                this.effect = state;
+                // WebGL yang hilang dibina semula jika kamera masih terbuka.
+                if (state === 'idle' && this.live) this.$nextTick(() => effects.prepare(this.look));
+            });
+            const saved = remember.get('cantik');
+            const first = navigator.connection?.saveData ? 'off' : 'natural';
+            const level = effects.crashed ? 'off' : [...Object.keys(LEVELS), 'own'].includes(saved?.level) ? saved.level : first;
+            const value = (part) => Math.min(100, Math.max(0, Number(saved?.look?.[part]) || 0));
+            this.level = level;
+            this.look = level === 'own' ? Object.fromEntries(PARTS.map((part) => [part, value(part)])) : { ...LEVELS[level], blur: level === 'off' ? 0 : value('blur') };
+        },
+        setLevel(level) {
+            this.level = level;
+            this.look = { ...LEVELS[level], blur: level === 'off' ? 0 : this.look.blur };
+            this.tuned();
+        },
+        tune(part, value) {
+            this.look[part] = Number(value);
+            if (part !== 'blur' || this.level === 'off') this.level = PARTS.some((each) => this.look[each] > 0) ? 'own' : 'off';
+            this.tuned();
+        },
+        tuned() {
+            remember.set('cantik', { level: this.level, look: { ...this.look } });
+            effects.retry();
+            effects.prepare(this.look);
+        },
+        beautify() {
+            if (! effects) return;
+            const mine = turn;
+            effects.prepare(this.look);
+            effects.watch(this.$refs.video, this.$refs.kesan, {
+                alive: () => mine === turn && this.live && ! this.slow,
+                look: () => (this.busy ? null : this.look),
+                shown: (on) => { if (mine === turn) this.painted = on; },
+                slow: () => { this.slow = true; },
+            });
         },
 
         async shoot() {
@@ -199,14 +251,26 @@ export default (setup) => {
         },
         async save(source, width, height) {
             try {
-                const { blob } = await squeeze(source, width, height, setup.bytes);
+                const made = await this.retouched(source, width, height);
+                // Dua fail berkongsi had satu permintaan. Gambar tanpa kesan disimpan sebagai salinan asal untuk tuan rumah.
+                const { blob } = await squeeze(made?.canvas ?? source, made?.canvas.width ?? width, made?.canvas.height ?? height, made ? setup.pair : setup.bytes);
+                const original = made && (await squeeze(made.base, made.base.width, made.base.height, setup.pair)).blob;
                 this.used++;
                 this.note = '';
-                await this.queue({ kind: 'photo', tone: this.tone, bytes: await blob.arrayBuffer(), type: 'image/jpeg' });
+                await this.queue({ kind: 'photo', tone: this.tone, bytes: await blob.arrayBuffer(), original: original ? await original.arrayBuffer() : undefined, type: 'image/jpeg' });
             } catch {
                 this.note = text.failed;
             }
             this.busy = false;
+        },
+
+        async retouched(source, width, height) {
+            if (effects?.state !== 'ready' || ! effects.active(this.look)) return null;
+            const scale = Math.min(1, EDGE / Math.max(width, height));
+            const base = Object.assign(document.createElement('canvas'), { width: Math.round(width * scale), height: Math.round(height * scale) });
+            base.getContext('2d').drawImage(source, 0, 0, base.width, base.height);
+            const canvas = await effects.apply(base, { ...this.look });
+            return canvas && { canvas, base };
         },
 
         async queue(item) {
@@ -230,6 +294,7 @@ export default (setup) => {
                 Object.entries({ kind: item.kind, guest: item.guest, device, key: item.key, tone: item.tone, seconds: item.seconds, table: item.table })
                     .forEach(([field, value]) => { if (value !== undefined && value !== null) body.append(field, value); });
                 body.append('file', new Blob([item.bytes], { type: item.type }), item.kind === 'photo' ? 'gambar.jpg' : 'suara');
+                if (item.original) body.append('original', new Blob([item.original], { type: item.type }), 'asal.jpg');
                 let reply = null;
                 try {
                     reply = await fetch(setup.post, { method: 'POST', body, credentials: 'omit', headers: { Accept: 'application/json' } });

@@ -96,6 +96,7 @@ php artisan admin:reset-2fa nama@contoh.my
 | Kad tetamu turun sendiri selepas dibuka: masa menunggu dan kelajuan | `DRIFT` dalam `resources/js/widgets.js` |
 | Pemilih lokasi majlis: peta, carian dan pautan Google Maps | `resources/views/components/customer/place.blade.php`, `resources/js/tempat.js`, `resources/js/peta.js`, `app/Support/MapPlace.php`. Penyedia peta: `map` dalam `config/site.php` |
 | Kamera tetamu (`/k/.../kamera`) dan album yang mereka lihat | `app/Http/Controllers/CameraController.php`, `resources/js/kamera.js`, `resources/css/kamera.css`, `resources/views/kad/` |
+| Kesan "Cantik" pada kamera tetamu: tahap dan nilai asalnya (`LEVELS`), enjin wajah dan modelnya | `resources/js/kamera/kesan.js`, `resources/js/kamera/enjin.js`, `resources/mesin/`. Matikan di semua acara dengan `CAMERA_RETOUCH=false` |
 | Skrin dewan (`/screen/...`) dan kawalannya | `app/Support/HallScreen.php`, `app/Http/Controllers/ScreenController.php`, `app/Http/Controllers/Customer/ScreenController.php`, `resources/js/skrin.js`, `resources/js/skrin/` (gaya, bar dan panel tetapan), `resources/js/papan.js`, `resources/css/skrin.css`, `resources/css/skrin-gaya.css` |
 | Acara kamera sahaja, tanpa kad (`/book/camera`, `events.camera_only`): pakej, jenis acara, borang dan tetapan permulaan. Nama, harga dan jualannya diubah dalam panel admin, Camera packages. Jenis `lain` ditaip sendiri (`events.type_name`, `Event::typeName()`) dan boleh dipilih untuk majlis berkad juga | `plans.camera` dan `camera_occasions` dalam `config/site.php`, `app/Support/EventForm.php`, `resources/views/customer/*camera*.blade.php` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
@@ -182,6 +183,8 @@ Tambah satu cron job setiap minit supaya tempahan yang tidak dibayar dibatalkan,
 ```
 
 Kamera tetamu hanya terbuka pada alamat HTTPS, kerana pelayar menyekat kamera pada HTTP. Sambungan PHP `gd`, `exif` dan `fileinfo` diperlukan.
+
+Kesan "Cantik" berjalan dalam telefon tetamu, jadi pelayan tidak memerlukan apa-apa tambahan. Telefon memuat turun kira-kira 8 MB sekali, dan menghantar dua fail bagi setiap gambar: yang cantik dan yang asal. Jika kesan itu bermasalah semasa majlis, tetapkan `CAMERA_RETOUCH=false` dalam `.env` dan jalankan `php artisan optimize`; kamera kembali seperti biasa.
 
 Gambar tetamu disimpan dalam `storage/app/private/majlis/` sehingga R2 disambungkan dan lulus ujian dalam Integrations. Selepas itu gambar baharu terus ke R2, dan gambar lama kekal boleh dibuka di pelayan. Anggarkan 1 hingga 5 MB bagi setiap gambar. Telefon mengecilkan gambar mengikut `upload_max_filesize`, jadi naikkan had PHP kepada `upload_max_filesize=8M` dan `post_max_size=10M` untuk gambar yang lebih tajam.
 

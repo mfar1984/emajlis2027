@@ -82,6 +82,23 @@ class GuestCameraTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('majlis'));
     }
 
+    public function test_a_retouched_photo_keeps_the_untouched_one_beside_it(): void
+    {
+        $this->get("$this->url/camera")->assertSee('Cantik')->assertSee('retouch', false);
+        $before = UploadedFile::fake()->image('asal.jpg', 1000, 700);
+        $this->event->update(['film_tone' => 'plain']);
+        $this->send(1, ['original' => $before])->assertOk();
+        $photo = $this->event->media()->sole();
+        $size = fn (string $path) => array_slice(getimagesizefromstring(Storage::disk('local')->get($path)), 0, 2);
+        $this->assertSame([[1200, 900], [1000, 700]], [$size($photo->path), $size($photo->untoned)]);
+
+        // Salinan asal yang rosak tidak menghilangkan gambar tetamu.
+        $this->send(2, ['original' => UploadedFile::fake()->createWithContent('x.jpg', '<?php echo 1;')])->assertOk();
+        $this->assertNull($this->event->media()->latest('id')->first()->untoned);
+        $this->send(3, ['original' => 'teks'])->assertOk();
+        $this->assertSame(3, $this->event->media()->count());
+    }
+
     public function test_film_runs_out_per_phone_and_retries_do_not_count_twice(): void
     {
         $this->send(1)->assertOk();
