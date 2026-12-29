@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Media;
 use App\Support\Album;
+use App\Support\CameraHours;
 use App\Support\EventForm;
 use App\Support\QrSvg;
 use Illuminate\Http\JsonResponse;
@@ -63,6 +64,14 @@ class AlbumController extends Controller
         $event->update(Arr::except($data, [...$kept, ...$same('album_view') && $same('album_at') ? ['album_view', 'album_at'] : []]));
 
         return back()->with('done', __('urus.saved'));
+    }
+
+    public function hours(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless((bool) $event->plan, 403);
+        CameraHours::change($request, $event);
+
+        return back()->with('done', $event->cameraNote());
     }
 
     public function file(Request $request, Event $event, Media $media): HttpResponse

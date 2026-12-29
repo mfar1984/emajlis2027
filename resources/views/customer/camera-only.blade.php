@@ -20,7 +20,7 @@
                     <x-customer.field name="name" :label="__('gambar.name')" :value="$own['name']" required maxlength="60" autocomplete="off" placeholder="Countdown {{ $today->addMonths(2)->year }}" />
                     <div>
                         <x-customer.field name="date" type="date" :label="__('gambar.date')" :value="$own['date']" required min="{{ $today->toDateString() }}" />
-                        <p class="mt-2 t-small text-muted">{{ __('gambar.date.hint') }} <span x-show="type === 'countdown'">{{ __('gambar.date.eve') }}</span></p>
+                        <p class="mt-2 t-small text-muted">{{ __('gambar.date.hint') }} {{ __('waktu.change') }} <span x-show="type === 'countdown'">{{ __('gambar.date.eve') }}</span></p>
                     </div>
                 </div>
                 <button class="btn btn-primary mt-7 w-full">{{ __('tempah.next') }}</button>

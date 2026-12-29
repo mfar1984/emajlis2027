@@ -5,11 +5,11 @@
     $days = $event->daysLeft();
     $edit = $event->may('details', true);
     $album = lroute('urus.album', ['event' => $event]);
-    $screen = ! $event->isOver() && $event->may('screen') && (! $event->viewer || $event->hall_display);
+    $screen = ! $event->screenOver() && $event->may('screen') && (! $event->viewer || $event->hall_display);
 @endphp
 <x-customer.dash :title="$event->name" :event="$event" at="urus">
     <div class="d-in">
-        <div class="d-hd"><div><h1 class="d-h1">{{ $event->name }}</h1><p>{{ implode(', ', array_filter([$event->typeName(), $at?->isoFormat('dddd, LL') ?? __('majlis.no.date'), $days === null ? null : ($event->isOver() ? __('urus.over') : ($days ? trans_choice('urus.days', $days, ['n' => $days]) : __('urus.today')))])) }}</p></div></div>
+        <div class="d-hd"><div><h1 class="d-h1">{{ $event->name }}</h1><p>{{ implode(', ', array_filter([$event->typeName(), $at?->isoFormat('dddd, LL') ?? __('majlis.no.date'), $days === null ? null : ($event->cameraOpen() && $event->isOver() ? null : ($event->isOver() ? __('urus.over') : ($days ? trans_choice('urus.days', $days, ['n' => $days]) : __('urus.today'))))])) }}</p></div></div>
         @unless ($event->active)<div class="d-ban"><span>{{ __('gambar.unpaid') }}</span>@if ($pending)<a class="d-btn d-pri" href="{{ $pending->url() }}">{{ __('majlis.pay') }}</a>@endif</div>@endunless
         <x-customer.verify />
         <x-customer.album-ends :$event><a class="d-btn d-pri" href="{{ $album }}">{{ __('album.see') }}</a></x-customer.album-ends>
@@ -17,17 +17,13 @@
             <div>
                 @if ($event->plan)<section class="d-box">
                     <h2 class="d-h2">{{ __('gambar.qr') }}</h2>
-                    <p class="d-mu">{{ match (true) {
-                        $event->cameraOpen() => __('gambar.now'),
-                        ! $at => __('kamera.undated'),
-                        $event->isOver() => __('gambar.closed'),
-                        default => __('gambar.opens', ['date' => $at->isoFormat('D MMMM')]),
-                    } }}</p>
+                    <p class="d-mu">{{ __($event->cameraOpen() ? 'gambar.now' : 'gambar.qr.about') }}</p>
                     <div class="d-mt"><x-customer.qr-code :$event :$qr>
                         @if ($event->may('qr-cards'))<a class="d-btn" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}">{{ __('qr.print') }}</a>@endif
                         @if ($event->may('try-camera'))<a class="d-btn" href="{{ lroute('urus.cuba-kamera', ['event' => $event]) }}" target="_blank">{{ __('album.try') }}</a>@endif
                     </x-customer.qr-code></div>
-                </section>@endif
+                </section>
+                <x-customer.camera-hours :$event />@endif
             </div>
             <div>
                 @if ($event->plan && $event->may('album'))<section class="d-box">
@@ -46,7 +42,7 @@
                         <x-customer.input name="date" type="date" :label="__('gambar.date')" :value="$at?->toDateString()" required />
                         <label class="d-f">{{ __('gambar.locale') }}<select name="locale">@foreach (array_intersect_key(config('site.locales'), site_locales() + [$event->locale => 1]) as $code => $each)<option value="{{ $code }}" @selected(old('locale', $event->locale) === $code)>{{ $each['name'] }}</option>@endforeach</select></label>
                     </div>
-                    <p class="d-mu d-sm d-mt">{{ __('gambar.date.hint') }}</p>
+                    <p class="d-mu d-sm d-mt">{{ __($event->camera_from || $event->camera_until ? 'waktu.moves' : 'gambar.date.hint') }}</p>
                     <button class="d-btn d-pri d-mt">{{ __('urus.save') }}</button>
                 </form>@endif
             </div>

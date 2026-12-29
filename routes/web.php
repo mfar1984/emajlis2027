@@ -96,6 +96,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                     Route::controller(AlbumController::class)->group(function () {
                         Route::get('/album', 'index')->name('urus.album');
                         Route::post('/album', 'settings');
+                        Route::post('/album/hours', 'hours')->middleware('throttle:60,1,waktu')->name('urus.album.waktu');
                         Route::get('/album/all.zip', 'zip')->name('urus.album.zip');
                         Route::get('/album/{media}', 'file')->whereNumber('media')->name('urus.album.fail');
                         Route::post('/album/{media}', 'mark')->whereNumber('media');

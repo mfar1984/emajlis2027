@@ -113,6 +113,8 @@ class HallScreen
         return [
             'style' => $event->screen_style,
             'decor' => ScreenDecor::of($event),
+            // Kod QR disorok selepas kamera ditutup, supaya tetamu tidak mengimbas kamera yang tidak lagi menerima gambar.
+            'closed' => $event->cameraState() === 'closed',
             'draw' => Draws::live($event),
             // Jumlah gambar, dan berapa telefon yang menghantarnya.
             'count' => [self::photos($event)->count(), self::photos($event)->distinct()->count('device')],

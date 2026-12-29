@@ -73,7 +73,7 @@ const start = () => {
     /* ---------- Barisan gambar dan ucapan ---------- */
     let photos = turns();
     let wishes = turns();
-    let count = setup.items.count;
+    let count = setup.items.count, shut = Boolean(setup.items.closed);
     let version = setup.version;
     let queue = []; // Yang sedang dipaparkan dahulu, kemudian yang akan datang
     let past = [];
@@ -280,6 +280,7 @@ const start = () => {
 
     const take = (items) => {
         count = items.count;
+        shut = Boolean(items.closed);
         photos.set(items.photos);
         wishes.set(items.wishes);
         // Yang disorok atau dipadam hilang serta-merta, tanpa menunggu giliran.
@@ -311,6 +312,7 @@ const start = () => {
         if (mine !== run) return;
         [photos, wishes, queue, past, used, since] = [turns(), turns(), [], [], 0, 0];
         count = items.count;
+        shut = Boolean(items.closed);
         photos.set(items.photos);
         wishes.set(items.wishes);
         speak();
@@ -410,7 +412,7 @@ const start = () => {
         $('kira').textContent = count[0] ? [many('photos', count[0]), ...count[1] ? [many('guests', count[1])] : []].join(S.lang === 'zh' ? '，' : ', ') : '';
         const qr = $('kod');
         qr.querySelector('b').textContent = S.line || t('scan');
-        qr.hidden = ! S.qr;
+        qr.hidden = ! S.qr || shut;
         qr.style.setProperty('--size', S.size);
         qr.style.inset = S.at ? `${S.at.y}% auto auto ${S.at.x}%` : '';
         $('logo').hidden = ! S.logo;

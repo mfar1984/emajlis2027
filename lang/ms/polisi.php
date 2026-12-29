@@ -129,7 +129,7 @@ return [
             ],
             'camera' => ['Kamera tetamu dan album',
                 [
-                    'Kamera dibuka pada hari majlis dan ditutup tengah hari esoknya. Gambar yang masih menunggu dalam telefon tetamu diterima sehingga :late_days hari selepas majlis.',
+                    'Kamera dibuka pada hari majlis dan ditutup tengah hari esoknya, melainkan tuan rumah menetapkan masa lain. Gambar yang masih menunggu dalam telefon tetamu diterima sehingga :late_days hari selepas majlis.',
                     'Anda memilih bilangan gambar bagi setiap tetamu. Setiap tetamu juga boleh menghantar :voices nota suara, setiap satu sehingga :seconds saat. Satu album memuatkan sehingga :most fail.',
                     'Tempoh album dalam pakej anda dikira dari tarikh majlis. Selepas itu tetamu tidak boleh membuka album, dan failnya kemudian dipadam seperti yang diterangkan dalam [Polisi Privasi](:privacy_url#keeping).',
                     'Tetapkan tarikh majlis dengan betul, kerana kamera dan album mengikut tarikh itu.',
