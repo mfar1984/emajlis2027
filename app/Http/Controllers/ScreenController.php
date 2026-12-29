@@ -8,6 +8,7 @@ use App\Support\Album;
 use App\Support\HallScreen;
 use App\Support\Invitation;
 use App\Support\QrSvg;
+use App\Support\ScreenDecor;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,19 +35,20 @@ class ScreenController extends Controller
     {
         $event = $this->withScreen($token);
 
-        return $this->screen($event, $event->screenOver() ? ['photos' => [], 'wishes' => []] : HallScreen::feed($event), route('skrin.data', $token), fn (Song $song) => route('skrin.lagu', [$token, $song->id]));
+        return $this->screen($event, $event->screenOver() ? ['photos' => [], 'wishes' => []] : HallScreen::feed($event), route('skrin.data', $token), route('skrin.fail', [$token, ':id']), fn (Song $song) => route('skrin.lagu', [$token, $song->id]));
     }
 
     /**
      * Tanpa $feed, skrin tidak bertanya apa-apa kepada pelayan (cubaan dengan contoh).
      *
      * @param  array{photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>}  $items
+     * @param  string  $file  Alamat latar dan logo, dengan :id sebagai ganti namanya
      * @param  Closure(Song): string  $song  Alamat fail sebuah lagu
      */
-    public function screen(Event $event, array $items, ?string $feed, Closure $song): Response
+    public function screen(Event $event, array $items, ?string $feed, string $file, Closure $song): Response
     {
         $locales = array_keys(config('site.locales'));
-        $items = ['style' => $event->screen_style, 'count' => [0, 0], ...$items];
+        $items = ['style' => $event->screen_style, 'decor' => ScreenDecor::of($event), 'count' => [0, 0], ...$items];
 
         return $this->guarded(response()->view('kad.skrin', [
             'event' => $event,
@@ -57,6 +59,7 @@ class ScreenController extends Controller
             'setup' => [
                 'feed' => $feed,
                 'photo' => $feed ? route('skrin.gambar', [$event->screen_token, ':id']) : null,
+                'file' => $file,
                 'version' => self::version($items),
                 'items' => $items,
                 // Tetapan disimpan dalam pelayar komputer dewan, berasingan bagi setiap majlis.
@@ -100,6 +103,11 @@ class ScreenController extends Controller
         abort_if(! $event->starts_at || $event->screenOver(), 404);
 
         return Album::response(HallScreen::photos($event)->findOrFail($media), $request->boolean('small') ? 'thumb' : 'path');
+    }
+
+    public function file(string $token, string $file): HttpResponse
+    {
+        return ScreenDecor::response($this->withScreen($token), $file);
     }
 
     public function song(string $token, string $song): HttpResponse

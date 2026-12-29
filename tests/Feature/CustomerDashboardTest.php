@@ -373,7 +373,7 @@ class CustomerDashboardTest extends TestCase
         $routes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'events/{event}') && str_starts_with((string) $route->getName(), 'main.'));
         $this->assertGreaterThan(25, $routes->count());
         auth('customer')->logout();
-        $call = fn ($route, Event $event) => $this->call($route->methods()[0], '/'.str_replace(['{event}', '{rsvp}', '{media}', '{helper}'], [$event->id, $rsvp->id, $photo->id, $helper->id], $route->uri()));
+        $call = fn ($route, Event $event) => $this->call($route->methods()[0], '/'.str_replace(['{event}', '{rsvp}', '{media}', '{helper}', '{file}'], [$event->id, $rsvp->id, $photo->id, $helper->id, 'logo'], $route->uri()));
 
         foreach ($routes as $route) {
             $this->assertStringContainsString('/login', (string) $call($route, $theirs)->headers->get('Location'), $route->uri());

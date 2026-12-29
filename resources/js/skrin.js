@@ -63,7 +63,9 @@ const start = () => {
     let server = setup.items.style;
     // Gaya yang dipilih di skrin ini kekal sehingga tuan rumah memilih gaya lain dari dashboard.
     const style = () => S.style && S.base === server ? S.style : server;
-    const bg = () => S.bg[style()] === 'kad' && ! setup.design ? 'gelap' : S.bg[style()] ?? 'gelap';
+    let decor = setup.items.decor;
+    // Latar tuan rumah menentukan sama ada tulisan dan hiasan gaya itu cerah atau gelap.
+    const bg = () => decor.back ? (decor.light ? 'cerah' : 'gelap') : S.bg[style()] === 'kad' && ! setup.design ? 'gelap' : S.bg[style()] ?? 'gelap';
     const looks = styles($('pentas'), { cap: () => S.cap, move: () => S.move, t, name: setup.name });
     let look = looks[style()];
 
@@ -417,7 +419,7 @@ const start = () => {
         const box = $('set');
         const scroll = box.querySelector('.sk-isi')?.scrollTop ?? 0;
         box.setAttribute('aria-label', t('set'));
-        box.innerHTML = panel(t, { S, setup, style: style(), bg: bg(), song: song(), own: own?.name, empty: empty(), sample });
+        box.innerHTML = panel(t, { S, setup, style: style(), bg: bg(), song: song(), own: own?.name, decked: !! decor.back, empty: empty(), sample });
         if (trouble) {
             const note = document.createElement('small');
             note.setAttribute('role', 'alert');
@@ -425,6 +427,38 @@ const start = () => {
             box.querySelector('#s-song').after(note);
         }
         box.querySelector('.sk-isi').scrollTop = scroll;
+    };
+    /** Latar dan logo yang disusun oleh tuan rumah di dashboard. */
+    const file = (id) => setup.file.replace(':id', id);
+    const deck = () => {
+        const shade = `rgb(0 0 0 / ${decor.fade / 100})`;
+        body.toggleAttribute('data-latar', !! decor.back);
+        body.style.setProperty('--latar', decor.back === 'photo' ? `linear-gradient(${shade}, ${shade}), url("${file(decor.file)}") 50% / cover no-repeat, #555` : decor.back ? decor.colour : '');
+        $('latar').hidden = ! decor.back;
+        document.querySelectorAll('[data-logo]').forEach((box) => {
+            box.hidden = ! decor.logos.length;
+            // Gambar yang sama dikekalkan, supaya ia tidak berkelip apabila logo dialihkan.
+            const had = new Map([...box.children].map((el) => [el.dataset.id, el]));
+            box.replaceChildren(...decor.logos.map((logo) => {
+                const el = had.get(logo.id) ?? Object.assign(document.createElement('img'), { src: file(logo.id), alt: '' });
+                el.dataset.id = logo.id;
+                el.classList.toggle('sk-alas', logo.plate);
+                el.style.cssText = `left:${logo.x}%;top:${logo.y}%;translate:-${logo.x}% -${logo.y}%;--saiz:${logo.size}`;
+                return el;
+            }));
+        });
+    };
+    let decks = 0;
+    const redeck = async (next) => {
+        if (! next || JSON.stringify(next) === JSON.stringify(decor)) return;
+        const mine = ++decks;
+        // Gambar latar dimuatkan dahulu, supaya skrin tidak kosong seketika.
+        if (next.back === 'photo' && (decor.back !== 'photo' || next.file !== decor.file)) await fetchImage(file(next.file));
+        if (mine !== decks) return;
+        const was = [decor.back, decor.light].join();
+        decor = next;
+        deck();
+        if (was !== [decor.back, decor.light].join()) paint();
     };
     const paint = () => {
         body.dataset.style = style();
@@ -593,6 +627,7 @@ const start = () => {
                 const news = await reply.json();
                 version = news.version;
                 real = news.items;
+                redeck(real.decor);
                 if (server !== real.style) { server = real.style; restyle(); }
                 // Gambar sebenar pertama menamatkan gambar contoh.
                 if (! sample) take(real);
@@ -607,6 +642,10 @@ const start = () => {
     /** Komputer dewan tidak patut tidur di tengah majlis. */
     const awake = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').catch(() => {});
 
+    // Penyunting di dashboard menunjukkan perubahan sebelum ia disimpan.
+    body.classList.toggle('sk-susun', framed);
+    if (framed) addEventListener('message', ({ origin, data }) => { if (origin === location.origin && data?.hiasan) redeck(data.hiasan); });
+    deck();
     paint();
     stir();
     begin(real);

@@ -23,6 +23,11 @@
                         @if ($event->may('screen/link', true))<form method="post" action="{{ lroute('urus.skrin.pautan', ['event' => $event]) }}" class="d-mt" x-data="{ sure: false }">@csrf<p class="d-mu d-sm">{{ __('skrin.link.secret') }}</p><button class="d-lk" x-on:click="if (! sure) { $event.preventDefault(); sure = true }" x-bind:class="sure && 'd-rd'" x-text="sure ? @js(__('skrin.link.sure')) : @js(__('skrin.link.change'))">{{ __('skrin.link.change') }}</button></form>@endif
                     @endif
                 </section>
+                <section class="d-box">
+                    <h2 class="d-h2">{{ __('hias.title') }}</h2>
+                    <p class="d-mu d-sm">{{ __('hias.about') }}</p>
+                    <a class="d-btn d-wide d-mt" href="{{ lroute('urus.skrin.reka', ['event' => $event]) }}"><x-customer.icon name="back-photo" />{{ __('hias.open') }}</a>
+                </section>
                 <form method="post" action="{{ lroute('urus.skrin', ['event' => $event]) }}" class="d-box">
                     @csrf
                     <h2 class="d-h2">{{ __('skrin.style') }}</h2>

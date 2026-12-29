@@ -13,6 +13,7 @@ use App\Models\Song;
 use App\Support\HallScreen;
 use App\Support\Sales;
 use App\Support\SalesError;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,7 +88,7 @@ class ScreenController extends Controller
     /**
      * Skrin dengan gambar contoh, untuk dicuba pada projektor sebelum majlis atau sebelum membeli.
      */
-    public function preview(Event $event, Screen $screen): Response
+    public function preview(Event $event, Screen $screen, ?string $file = null, ?Closure $song = null): Response
     {
         app()->setLocale($event->locale);
 
@@ -95,7 +96,7 @@ class ScreenController extends Controller
             'photos' => $photos = Screen::samples(),
             'count' => [count($photos), count($photos)],
             'wishes' => array_map(fn (int $n, string $guest) => ['id' => "contoh-$n", 'name' => $guest, 'text' => __("kad.wish$n")], [1, 2], ['Pak Long', 'Jia Wen']),
-        ], null, fn (Song $song) => lroute('lagu', ['song' => $song]));
+        ], null, $file ?? lroute('urus.skrin.fail', ['event' => $event, 'file' => ':id']), $song ?? fn (Song $song) => lroute('lagu', ['song' => $song]));
     }
 
     /**
