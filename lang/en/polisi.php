@@ -127,7 +127,7 @@ return [
                 'If a price is clearly wrong because of an error, we may cancel the order and refund you in full.',
             ],
             'card' => ['Digital card',
-                'You can change the details on your card, including the date. Choose the design carefully, because it cannot be changed once the order is paid.',
+                'You can change the details on your card, including the date. If you order the card only, the design cannot be changed once the order is paid. With a camera package, you can choose any design at any time.',
                 'RSVP closes after the event day. Please check names, dates and maps before sending the card to guests.',
             ],
             'camera' => ['Guest camera and album',

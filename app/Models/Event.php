@@ -155,11 +155,12 @@ class Event extends Model
     }
 
     /**
-     * Selepas majlis dibayar atau dibuka oleh staf, pelanggan tidak boleh menukar rekaan kad lagi. Staf masih boleh.
+     * Tanpa pakej kamera, pelanggan tidak boleh menukar rekaan selepas majlis dibayar atau dibuka oleh staf. Staf masih boleh.
+     * Pakej kamera termasuk semua rekaan, jadi pelanggannya bebas bertukar.
      */
     public function cardFixed(): bool
     {
-        return $this->active && $this->card;
+        return $this->active && $this->card && ! $this->plan;
     }
 
     /**

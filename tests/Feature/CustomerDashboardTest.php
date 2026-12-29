@@ -126,9 +126,9 @@ class CustomerDashboardTest extends TestCase
         Storage::disk('local')->assertMissing($photo);
     }
 
-    public function test_the_design_is_fixed_once_the_event_is_paid(): void
+    public function test_the_design_is_fixed_once_a_card_without_the_camera_is_paid(): void
     {
-        foreach ([$this->event(), $this->event(['plan' => null, 'album_days' => 0])] as $event) {
+        foreach ([$this->event(['plan' => null, 'album_days' => 0]), $this->event(['plan' => null, 'album_days' => 0, 'given_plan' => 'card'])] as $event) {
             $url = "/events/$event->id/card";
             $this->get($url)->assertOk()->assertSee('data-design="mawar-senja"', false)->assertDontSee('data-design="melur"', false)->assertDontSee('name="card"', false)->assertSee(__('urus.cards.fixed', locale: 'ms'));
 
@@ -143,10 +143,21 @@ class CustomerDashboardTest extends TestCase
         }
     }
 
+    public function test_a_camera_package_can_change_to_any_design(): void
+    {
+        $event = $this->event();
+        $this->get("/events/$event->id/card")->assertOk()->assertSee('data-design="melur"', false)->assertDontSee(__('urus.cards.once', locale: 'ms'));
+
+        foreach (['melur', 'songket'] as $card) {
+            $this->postJson("/events/$event->id/card", $this->card(['card' => $card]))->assertOk()->assertJson(['fixed' => false]);
+            $this->assertSame($card, $event->refresh()->card);
+        }
+    }
+
     public function test_an_active_event_without_a_design_chooses_one_once(): void
     {
         foreach ([null, 'sudah-dipadam'] as $card) {
-            $event = $this->event([], ['card' => $card]);
+            $event = $this->event(['plan' => null, 'album_days' => 0, 'given_plan' => 'card'], ['card' => $card]);
             $this->get("/events/$event->id/card")->assertOk()->assertSee('data-design="melur"', false)->assertSee(__('urus.cards.once', locale: 'ms'));
             $this->postJson("/events/$event->id/card", $this->card(['card' => 'melur']))->assertOk()->assertJson(['fixed' => true]);
             $this->postJson("/events/$event->id/card", $this->card(['card' => 'songket']))->assertJsonValidationErrors('card');

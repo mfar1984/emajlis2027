@@ -151,7 +151,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 
 - Skrin dewan diuji dengan Chromium sahaja, belum dengan projektor dan TV sebenar. Pelayar dalam TV lama mungkin tidak menyokongnya, jadi gunakan komputer yang disambung ke TV.
 - CHIP, R2, SMTP dan WhatsApp belum pernah diuji dengan akaun sebenar. Masukkan kuncinya dalam Integrations. Selagi SMTP belum disambungkan, pautan jemputan staf, resit dan balasan tiket perlu disalin dan dihantar sendiri.
-- Dashboard pelanggan: sebelum bayar, pelanggan boleh bertukar kepada kad yang sama harga atau lebih murah daripada tempahannya. Selepas bayar, rekaan dikunci (`Event::cardFixed()`) dan hanya staf boleh menukarnya dalam panel.
+- Dashboard pelanggan: sebelum bayar, pelanggan boleh bertukar kepada kad yang sama harga atau lebih murah daripada tempahannya. Selepas bayar, rekaan dikunci (`Event::cardFixed()`) dan hanya staf boleh menukarnya dalam panel. Dengan pakej kamera, pelanggan bebas memilih semua rekaan pada bila-bila masa.
 - Terma, polisi privasi dan polisi bayaran balik ialah draf yang belum disemak oleh peguam.
 - Nota suara di laman utama masih paparan contoh. Rakaman sebenar ada dalam kamera tetamu.
 - Kamera tetamu diuji dengan Chromium sahaja, belum dengan iPhone dan telefon Android sebenar.
