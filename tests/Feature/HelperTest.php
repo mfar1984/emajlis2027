@@ -45,7 +45,7 @@ class HelperTest extends TestCase
         $this->partner = $this->customer('Danial', 'danial@contoh.my');
         $this->event = Event::query()->create(['customer_id' => $this->owner->id, 'name' => 'Danial & Sofea', 'type' => 'walimatulurus', 'card' => 'mawar-senja', 'starts_at' => now()->addMonth(), 'venue' => 'Dewan',
             'programme' => [['time' => '11:00', 'what' => 'Ketibaan']]]);
-        $this->event->forceFill(['active' => true, 'plan' => 'basic', 'album_days' => 90, 'hall_display' => true])->save();
+        $this->event->forceFill(['active' => true, 'plan' => 'basic', 'album_days' => 90, 'hall_display' => true, 'recap_on' => true])->save();
         $this->rsvp = $this->event->rsvps()->create(['name' => 'Keluarga Faiz', 'phone' => '60123456789', 'max' => 4, 'reply' => 'yes', 'pax' => 2]);
         Storage::disk('local')->put('majlis/a.jpg', 'gambar');
         $this->photo = $this->event->media()->create(['kind' => 'photo', 'disk' => 'local', 'path' => 'majlis/a.jpg', 'mime' => 'image/jpeg', 'size' => 1]);
@@ -154,9 +154,9 @@ class HelperTest extends TestCase
         $look = ['GET ', 'GET more', 'GET preview', 'GET guests', 'GET guests/list.csv', 'GET tables', 'GET tables/print', 'POST leave'];
         $guests = ['POST guests', 'POST guests/limits', 'PUT guests/{rsvp}', 'DELETE guests/{rsvp}', 'POST guests/{rsvp}/send', 'PUT tables'];
         $album = ['GET album', 'GET album/all.zip', 'GET album/{media}', 'GET qr-cards', 'GET try-camera'];
-        $rest = ['GET card', 'POST card', 'POST details', 'POST card/place', 'POST card/wish', 'POST album', 'POST album/{media}', 'DELETE album/{media}', 'GET screen', 'POST screen', 'GET screen/items', 'POST screen/items', 'GET screen/try', 'GET screen/design', 'POST screen/design', 'GET screen/files/{file}', 'GET screen/draw', 'POST screen/draw'];
+        $rest = ['GET card', 'POST card', 'POST details', 'POST card/place', 'POST card/wish', 'POST album', 'POST album/{media}', 'DELETE album/{media}', 'GET screen', 'POST screen', 'GET screen/items', 'POST screen/items', 'GET screen/try', 'GET screen/design', 'POST screen/design', 'GET screen/files/{file}', 'GET screen/draw', 'POST screen/draw', 'GET video', 'POST video', 'GET video/photos/{media}'];
         $open = ['all' => [...$look, ...$guests, ...$album, ...$rest], 'guests' => [...$look, ...$guests], 'view' => [...$look, ...$album]];
-        $closed = ['GET payments', 'GET camera', 'POST camera', 'POST screen/buy', 'POST screen/link', 'GET helpers', 'POST helpers', 'PUT helpers/{helper}', 'DELETE helpers/{helper}', 'POST helpers/{helper}/link'];
+        $closed = ['GET payments', 'GET camera', 'POST camera', 'POST screen/buy', 'POST screen/link', 'POST video/buy', 'GET helpers', 'POST helpers', 'PUT helpers/{helper}', 'DELETE helpers/{helper}', 'POST helpers/{helper}/link'];
 
         $routes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'events/{event}') && str_starts_with((string) $route->getName(), 'main.'));
         $names = $routes->map(fn ($route) => $route->methods()[0].' '.ltrim(substr($route->uri(), strlen('events/{event}')), '/'));

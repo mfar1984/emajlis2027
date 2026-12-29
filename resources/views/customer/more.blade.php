@@ -4,6 +4,7 @@
         <div class="d-wall">
             @foreach (array_filter([
                 $event->viewer && ! ($event->may('screen') && $event->hall_display) ? null : ['screen', __('menu.wall'), __('skrin.more'), lroute('urus.skrin', ['event' => $event])],
+                App\Support\Recap::offered($event) && $event->may('video') ? ['play', __('video.title'), __('video.more'), lroute('urus.video', ['event' => $event])] : null,
                 $event->viewer ? null : ['team', __('bantu.title'), __('bantu.more'), lroute('urus.bersama', ['event' => $event])],
                 $event->viewer ? null : ['pay', __('urus.payments'), $event->plan ? __('urus.payments.camera') : __('order.card.only'), lroute('urus.bayaran', ['event' => $event])],
                 ['help', __('urus.help'), __('urus.help.about'), lroute('tiket')],
