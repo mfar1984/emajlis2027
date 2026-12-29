@@ -292,9 +292,12 @@ export const rsvp = () => ({
     },
 });
 
+/** Kad turun sendiri: tunggu sehingga nama dan tarikh pada muka depan siap muncul (ms), kemudian bergerak pada kelajuan membaca (rem sesaat). */
+const DRIFT = { wait: 5500, pace: 2.6 };
+
 /** Kad sebenar yang dibuka tetamu. Lagu bermula semasa mereka menekan "Buka kad", kerana pelayar menghalang bunyi sebelum itu. */
 export const jemputan = (card, straight) => ({
-    card, open: straight, playing: false, begun: false, left: { days: 0, hours: 0, minutes: 0, seconds: 0 },
+    card, open: straight, playing: false, begun: false, halt: null, left: { days: 0, hours: 0, minutes: 0, seconds: 0 },
     init() {
         this.count();
         if (card.at && ! this.begun) setInterval(() => this.count(), 1000);
@@ -314,6 +317,32 @@ export const jemputan = (card, straight) => ({
         this.open = true;
         this.$nextTick(() => this.$refs.paper.focus({ preventScroll: true }));
         if (this.$refs.song) this.toggle();
+        this.drift();
+    },
+    /** Kad turun perlahan-lahan sampai ke hujung. Sebarang sentuhan, roda tetikus atau kekunci pada kad menghentikannya; lagu diteruskan. */
+    drift() {
+        if (calm()) return;
+        const { paper } = this.$refs, stop = new AbortController(), { signal } = stop;
+        const pace = DRIFT.pace * parseFloat(getComputedStyle(document.documentElement).fontSize) / 1000;
+        let at = 0, last = 0, begin = 0;
+        this.halt = () => stop.abort();
+        ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((type) => paper.addEventListener(type, this.halt, { passive: true, signal }));
+        const step = (now) => {
+            if (signal.aborted) return;
+            begin ||= now;
+            // Kedudukan yang berubah sendiri bermaksud tetamu atau pembaca skrin sudah menggerakkannya.
+            if (Math.abs(paper.scrollTop - at) > 2) return void this.halt();
+            // Tab yang disorok tidak menerima bingkai, jadi jeda yang panjang tidak dikira sebagai jarak.
+            const gone = Math.min(now - last, 50);
+            last = now;
+            // Laju bertambah sedikit demi sedikit dalam dua saat pertama.
+            at = Math.min(at + pace * gone * Math.min(1, (now - begin) / 2000), paper.scrollHeight - paper.clientHeight);
+            paper.scrollTop = at;
+            if (at >= paper.scrollHeight - paper.clientHeight) return void this.halt();
+            requestAnimationFrame(step);
+        };
+        const timer = setTimeout(() => requestAnimationFrame(step), DRIFT.wait);
+        signal.addEventListener('abort', () => clearTimeout(timer));
     },
     toggle() {
         this.playing = ! this.playing;
@@ -321,6 +350,7 @@ export const jemputan = (card, straight) => ({
         else this.$refs.song.pause();
     },
     jump(part, now = false) {
+        this.halt?.();
         const { paper } = this.$refs;
         paper.scrollTo({ top: paper.querySelector(`[data-part=${part}]`).offsetTop, behavior: now || calm() ? 'auto' : 'smooth' });
     },
