@@ -174,15 +174,27 @@ if (setup) {
     awake();
     document.addEventListener('visibilitychange', awake);
 
-    // Butang dan penunjuk tetikus muncul apabila tetikus digerakkan sahaja.
+    // Butang kekal seminit semasa skrin baru dibuka, supaya krew dewan sempat nampak. Selepas itu ia muncul apabila tetikus digerakkan sahaja.
+    const opened = Date.now();
+    let begun = false;
     let still;
     const stir = () => {
+        begun ||= !! document.fullscreenElement;
         document.body.classList.remove('sk-still');
         full.hidden = ! document.fullscreenEnabled || !! document.fullscreenElement || window !== top;
         clearTimeout(still);
-        still = setTimeout(() => document.body.classList.add('sk-still'), 4000);
+        still = setTimeout(() => document.body.classList.add('sk-still'), begun ? 4000 : Math.max(4000, opened + 60000 - Date.now()));
     };
     ['pointermove', 'pointerdown', 'keydown', 'fullscreenchange'].forEach((name) => document.addEventListener(name, stir));
-    full.addEventListener('click', () => document.documentElement.requestFullscreen().catch(() => {}));
+    const toggle = () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (! full.hidden) document.documentElement.requestFullscreen().catch(() => {});
+    };
+    full.addEventListener('click', toggle);
+    // Klik dua kali di mana-mana atau kekunci F, seperti pemain video.
+    document.addEventListener('dblclick', (event) => full.contains(event.target) || toggle());
+    document.addEventListener('keydown', (event) => {
+        if (event.key.toLowerCase() === 'f' && ! event.repeat && ! event.ctrlKey && ! event.metaKey && ! event.altKey) toggle();
+    });
     stir();
 }

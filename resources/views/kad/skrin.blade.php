@@ -13,7 +13,8 @@
 </head>
 <body class="sk" @if ($design) data-design="{{ $design['slug'] }}" @endif @if ($over) data-over @else data-empty @endif>
     <main class="sk-stage" id="gambar" aria-label="{{ __('urus.tab.urus.album') }}"></main>
-    @if ($design['art'] ?? null)<img class="sk-card" src="{{ $design['art'] }}" alt="">@endif
+    {{-- Kad penuh bersama nama, dengan lukisan asal kerana gambar kecil kabur pada TV. --}}
+    @if ($design)<div @class(['sk-card', 'sk-long' => mb_strlen($event->name) > 20]) aria-hidden="true"><x-marketing.kad-cover :samples="collect([$content])" :card="[...$design, 'thumb' => $design['art'] ?? null]" /></div>@endif
     <aside class="sk-side">
         <header>
             <p>{{ $content['kind'] }}</p>
@@ -30,7 +31,7 @@
         @endif
     </aside>
     @unless ($over)
-        <button type="button" class="sk-full" id="penuh" hidden>{{ __('skrin.full') }}</button>
+        <button type="button" class="sk-full" id="penuh" hidden aria-keyshortcuts="F"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M14 3h5v5M8 19H3v-5M14 19h5v-5"/></svg>{{ __('skrin.full') }}<kbd aria-hidden="true">F</kbd></button>
         <script type="application/json" id="tetapan">@json($setup, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE)</script>
     @endunless
 </body>
