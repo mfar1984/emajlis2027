@@ -22,10 +22,12 @@ export default function Customer({ customer, events, orders, tickets, locales, d
     const { t, format } = useText();
     const me = useMe();
     const locked = !me.may('customers.edit');
-    const [asking, setAsking] = useState<'block' | 'delete' | null>(null);
+    const [asking, setAsking] = useState<'block' | 'delete' | 'verify' | null>(null);
     const { data, setData, put, processing, errors } = useForm({ name: customer.name, email: customer.email ?? '', phone: phoneText(customer.phone), locale: customer.locale, note: customer.note ?? '' });
     const { flash } = usePage();
     const [closedLink, setClosedLink] = useState<string>();
+    const pageErrors = usePage().props.errors;
+    const verify = () => router.post(`/customers/${customer.id}/verify`, { email: customer.email }, { preserveScroll: true, onSuccess: () => setAsking(null) });
     const block = () => router.post(`/customers/${customer.id}/block`, {}, { preserveScroll: true, onSuccess: () => setAsking(null) });
 
     return (
@@ -82,6 +84,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                     </Card>
                     <div className="row">
                         {customer.phone && <a className="button" href={`https://wa.me/${customer.phone}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>}
+                        {!locked && customer.email && !customer.verified && <button type="button" className="button" onClick={() => setAsking('verify')}><Icon name="check" />{t('customers.verify')}</button>}
                         {!locked && customer.email && <button type="button" className="button" onClick={() => router.post(`/customers/${customer.id}/link`, {}, { preserveScroll: true })}><Icon name="link" />{t('customers.link')}</button>}
                         {!locked && (customer.blocked ? (
                             <button type="button" className="button" onClick={block}><Icon name="check" />{t('customers.unblock')}</button>
@@ -95,7 +98,19 @@ export default function Customer({ customer, events, orders, tickets, locales, d
 
             {flash.link && flash.link.url !== closedLink && <LinkSheet key={flash.link.url} link={flash.link} onClose={() => setClosedLink(flash.link?.url)} />}
 
-            {asking && (
+            {asking === 'verify' && (
+                <Sheet popup title={t('customers.verify')} onClose={() => setAsking(null)}>
+                    <p>{t('customers.verify_confirm', { name: customer.name, email: customer.email ?? '' })}</p>
+                    <p className="after">{t('customers.verify_album')}</p>
+                    {pageErrors.verify && <p className="error" role="alert">{pageErrors.verify}</p>}
+                    <div className="row after">
+                        <button type="button" className="button primary" onClick={verify}>{t('customers.verify')}</button>
+                        <button type="button" className="button" onClick={() => setAsking(null)}>{t('common.cancel')}</button>
+                    </div>
+                </Sheet>
+            )}
+
+            {(asking === 'block' || asking === 'delete') && (
                 <Sheet title={t(asking === 'block' ? 'customers.block' : 'common.delete')} onClose={() => setAsking(null)}>
                     <p>{t(`customers.${asking}_confirm`, { name: customer.name })}</p>
                     <div className="row after">

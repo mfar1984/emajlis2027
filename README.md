@@ -139,12 +139,13 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - E-mel hanya keluar melalui SMTP yang diisi dalam Integrations, tab SMTP. Selagi ia kosong, tiada e-mel dihantar.
 - Butang Send a test email di tab itu menghantar e-mel sebenar ke alamat yang ditaip, dan menunjukkan sebabnya jika gagal. Penerimanya direkodkan dalam Logs. Test now hanya log masuk ke pelayan e-mel tanpa menghantar apa-apa.
 - Pelanggan menerima pautan pengesahan semasa mendaftar dan selepas menukar e-mel. Pautan itu sah selama 3 hari.
+- Staf boleh mengesahkan e-mel secara manual dengan butang Confirm email di halaman pelanggan. Tindakan itu direkodkan dalam Logs.
 - Pengesahan ini hanya peringatan. Pelanggan yang belum mengesahkan e-mel masih boleh membayar dan mengurus majlis, dan peringatan tidak muncul selagi SMTP belum disambungkan.
 
 ## Penghujung album
 
 - Apabila tempoh album tamat, tetamu tidak lagi boleh melihatnya. Gambar disimpan sekurang-kurangnya 30 hari lagi untuk tuan rumah, kemudian gambar dan nota suara dipadam terus. Kad, RSVP dan ucapan bertulis kekal.
-- Tuan rumah menerima dua e-mel: 14 hari sebelum tempoh album tamat, dan sekurang-kurangnya 7 hari sebelum pemadaman. Jika e-mel tidak dapat dihantar atau alamatnya belum disahkan oleh pelanggan, tiada apa-apa dipadam.
+- Tuan rumah menerima dua e-mel: 14 hari sebelum tempoh album tamat, dan sekurang-kurangnya 7 hari sebelum pemadaman. Jika e-mel tidak dapat dihantar atau alamatnya belum disahkan, tiada apa-apa dipadam.
 - Ubah 30 hari itu, atau matikan pemadaman, dalam Settings, tab Albums. Untuk satu majlis sahaja, lanjutkan album atau pilih Never delete the photos pada halaman majlis itu.
 - Dijalankan oleh `php artisan album:expire` pada 10 pagi dan 4 petang melalui cron job di bawah. Peraturannya dalam `app/Support/AlbumLife.php`.
 

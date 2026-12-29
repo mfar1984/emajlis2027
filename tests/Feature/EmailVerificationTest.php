@@ -213,4 +213,28 @@ class EmailVerificationTest extends TestCase
         $this->assertSame(['connected', 'saya@example.com', null], [$status['state'], $status['detail'], $status['reason']]);
         app(Settings::class)->forget('smtp');
     }
+
+    public function test_staff_confirm_an_email_by_hand(): void
+    {
+        $customer = Customer::query()->create(['name' => 'Terence', 'email' => 'terence@example.com', 'locale' => 'en']);
+        $url = "http://portal.localhost/customers/$customer->id/verify";
+
+        $this->actingAs(Staff::factory()->can(['customers.view'])->create(), 'staff');
+        $this->post($url, ['email' => 'terence@example.com'])->assertForbidden();
+
+        $this->actingAs(Staff::factory()->can(['customers.view', 'customers.edit'])->create(), 'staff');
+        $this->post($url, ['email' => 'lama@example.com'])->assertSessionHasErrors('verify');
+        $this->assertNull($customer->refresh()->email_verified_at);
+
+        $this->post($url, ['email' => 'terence@example.com'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->post($url, ['email' => 'terence@example.com'])->assertSessionHasNoErrors();
+        $this->assertNotNull($customer->refresh()->email_verified_at);
+        $this->assertDatabaseCount('audit_logs', 1);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'customer_verified', 'subject' => 'Terence']);
+        $this->get("http://portal.localhost/customers/$customer->id")->assertInertia(fn ($page) => $page->where('customer.verified', true)->etc());
+
+        // Alamat baharu perlu disahkan semula.
+        $customer->update(['email' => 'baharu@example.com']);
+        $this->assertNull($customer->refresh()->email_verified_at);
+    }
 }
