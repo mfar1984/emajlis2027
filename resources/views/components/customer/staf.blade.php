@@ -1,5 +1,5 @@
-@props(['title', 'event', 'at' => null, 'head' => null])
-{{-- Rangka Studio kad apabila staf membukanya dari panel admin. --}}
+@props(['title', 'event', 'at' => null, 'head' => null, 'back' => null])
+{{-- Rangka Studio kad dan penyunting skrin dewan apabila staf membukanya dari panel admin. --}}
 <!DOCTYPE html>
 <html lang="{{ config('site.locales.'.app()->getLocale().'.html') }}">
 <head>
@@ -17,7 +17,7 @@
     <div class="d-shell d-staf">
         <header class="d-top">
             <div>
-                <a class="d-btn" href="{{ route('admin.events.show', [$event, 'tab' => 'card'], false) }}"><x-customer.icon name="back" />{{ __('admin.common.back') }}</a>
+                <a class="d-btn" href="{{ $back ?? route('admin.events.show', [$event, 'tab' => 'card'], false) }}"><x-customer.icon name="back" />{{ __('admin.common.back') }}</a>
                 <p class="d-path"><b>{{ $event->name }}</b> <span>{{ $event->customer->name }}</span></p>
             </div>
         </header>
