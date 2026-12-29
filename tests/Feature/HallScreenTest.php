@@ -12,6 +12,7 @@ use App\Models\SongCategory;
 use App\Models\SongLicence;
 use App\Support\HallScreen;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -271,6 +272,13 @@ class HallScreenTest extends TestCase
         $this->get("$url/items?v=$version")->assertOk()->assertJsonPath('items.style', 'songket');
         $this->get($url)->assertOk()->assertSee('data-style="songket"', false);
         $this->get("$this->home/try")->assertOk()->assertSee('data-style="songket"', false);
+
+        // Setiap gaya ada nama dan lukisan kecil, di dashboard dan di skrin.
+        foreach (HallScreen::STYLES as $style) {
+            $this->get($this->home)->assertSee("value=\"$style\"", false)->assertDontSee("skrin.$style");
+            $this->assertStringContainsString('<svg', Blade::render('<x-skrin.gaya :name="$style" />', ['style' => $style]));
+            $this->assertNotSame("admin.events.screen_styles.$style", __("admin.events.screen_styles.$style"));
+        }
 
         $this->post($this->home, ['screen_review' => 0, 'screen_wishes' => 1, 'screen_style' => 'lain'])->assertSessionHasErrors('screen_style');
         $this->assertSame('songket', $this->event->refresh()->screen_style);

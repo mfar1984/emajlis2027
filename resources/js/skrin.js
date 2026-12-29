@@ -35,6 +35,7 @@ const turns = () => {
         retry(id) { last.set(id, -1e9); },
         has: (id) => ids.has(id),
         size: () => items.length,
+        some: (n) => items.slice(0, n),
         /** Yang belum pernah kelihatan, mengikut turutan ia dihantar. Senarai bermula dengan yang terbaharu. */
         fresh() {
             const item = items.findLast((each) => ! last.has(each.id));
@@ -51,7 +52,7 @@ const turns = () => {
 
 const start = () => {
     /* ---------- Tetapan ---------- */
-    const plain = () => ({ style: null, base: null, lang: setup.lang, bg: { lampu: 'gelap', songket: 'gelap', album: 'cerah' }, song: null, loud: false, vol: 60, secs: 7, cap: true, wish: true, move: ! calm(), qr: true, size: 4, line: '', at: null, logo: '' });
+    const plain = () => ({ style: null, base: null, lang: setup.lang, bg: { album: 'cerah' }, song: null, loud: false, vol: 60, secs: 7, cap: true, wish: true, move: ! calm(), qr: true, size: 4, line: '', at: null, logo: '' });
     let S = plain();
     try { S = { ...S, ...JSON.parse(setup.key && localStorage.getItem(setup.key) || '{}') }; } catch { /* Storan ditutup: tetapan asal digunakan. */ }
     const save = () => { try { if (setup.key) localStorage.setItem(setup.key, JSON.stringify(S)); } catch { /* Sama seperti di atas. */ } };
@@ -61,7 +62,7 @@ const start = () => {
     let server = setup.items.style;
     // Gaya yang dipilih di skrin ini kekal sehingga tuan rumah memilih gaya lain dari dashboard.
     const style = () => S.style && S.base === server ? S.style : server;
-    const bg = () => S.bg[style()] === 'kad' && ! setup.design ? 'gelap' : S.bg[style()];
+    const bg = () => S.bg[style()] === 'kad' && ! setup.design ? 'gelap' : S.bg[style()] ?? 'gelap';
     const looks = styles($('pentas'), { cap: () => S.cap, move: () => S.move, t, name: setup.name });
     let look = looks[style()];
 
@@ -151,6 +152,21 @@ const start = () => {
         due = Date.now() + ms;
         if (playing && ! empty()) timer = setTimeout(() => step(false, cut), ms);
     };
+    /** Gambar kecil di sekeliling gambar utama tidak menunggu giliran, supaya dinding dan tali terus penuh. */
+    const adorn = async () => {
+        const [mine, on] = [run, look];
+        if (! on.slots) return;
+        const list = [];
+        for (const each of photos.some(on.slots * 2)) {
+            const item = { ...address(each) };
+            if (! await measure(item)) continue;
+            if (mine !== run || on !== look || body.hasAttribute('data-empty')) return;
+            if (! alive(item)) continue;
+            list.push(item);
+            if (on.room()) on.hang(item);
+        }
+        on.repeat?.(list.filter(alive));
+    };
     const present = (back = false) => {
         const was = body.hasAttribute('data-empty');
         body.toggleAttribute('data-empty', empty());
@@ -162,7 +178,8 @@ const start = () => {
             return;
         }
         if (was) {
-            look.open([...queue, ...past]);
+            look.open([...queue, ...past.flat()]);
+            adorn();
             tools();
         }
         // Masa jalur kecil diketahui selepas gaya memberitahu berapa item yang digunakan.
@@ -173,7 +190,8 @@ const start = () => {
     };
     const redraw = () => {
         if (empty()) return present();
-        look.open([...queue, ...past]);
+        look.open([...queue, ...past.flat()]);
+        adorn();
         present();
     };
 
@@ -370,7 +388,6 @@ const start = () => {
     };
 
     /* ---------- Rupa dan kawalan ---------- */
-    let tab = 'gaya';
     const words = () => {
         document.documentElement.lang = setup.tags[S.lang] ?? S.lang;
         document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -399,7 +416,7 @@ const start = () => {
         const box = $('set');
         const scroll = box.querySelector('.sk-isi')?.scrollTop ?? 0;
         box.setAttribute('aria-label', t('set'));
-        box.innerHTML = panel(t, { S, setup, style: style(), bg: bg(), tab, song: song(), own: own?.name, empty: empty(), sample });
+        box.innerHTML = panel(t, { S, setup, style: style(), bg: bg(), song: song(), own: own?.name, empty: empty(), sample });
         if (trouble) {
             const note = document.createElement('small');
             note.setAttribute('role', 'alert');
@@ -433,7 +450,7 @@ const start = () => {
             S.loud = ! (S.loud && song() && ! audio.paused);
             if (S.loud && ! song()) {
                 if (setup.songs.length) S.song = String(setup.songs[0].id);
-                else { tab = 'muzik'; if ($('set').hidden) acts.set(); }
+                else { if ($('set').hidden) acts.set(); $('set-muzik').scrollIntoView(); }
             }
             sing().then(paint);
         },
@@ -464,7 +481,6 @@ const start = () => {
             bg() { S.bg = { ...S.bg, [style()]: value }; paint(); },
             lang() { S.lang = value; paint(); },
             size() { S.size = Math.max(1, Math.min(8, S.size + Number(value))); paint(); },
-            tab() { tab = value; draws(); },
         })[name]();
         // Panel dilukis semula, jadi fokus papan kekunci dikembalikan kepada butang yang sama.
         if (! el.isConnected) $(area).querySelector(`[data-${name}="${value}"]`)?.focus({ preventScroll: true });

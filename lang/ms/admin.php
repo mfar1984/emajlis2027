@@ -1223,7 +1223,7 @@ return [
         'screen_wishes' => 'Tunjukkan ucapan pada skrin dewan',
         'screen_wishes_about' => 'Ucapan yang ditulis oleh tetamu pada kad.',
         'screen_style' => 'Gaya skrin dewan',
-        'screen_styles' => ['lampu' => 'Tali lampu', 'songket' => 'Tirai songket', 'album' => 'Album pengantin'],
+        'screen_styles' => ['lampu' => 'Tali lampu', 'songket' => 'Tirai songket', 'album' => 'Album pengantin', 'dinding' => 'Dinding Polaroid'],
         'card' => 'Reka bentuk',
         'hosts' => 'Tuan rumah',
         'locale' => 'Bahasa kad',

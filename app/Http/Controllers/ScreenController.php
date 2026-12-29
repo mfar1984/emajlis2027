@@ -23,7 +23,7 @@ class ScreenController extends Controller
     /** Teks yang ditulis oleh skrin.js. */
     private const TEXT = [
         'photos', 'guests', 'scan', 'scan.about', 'fresh', 'prev', 'next', 'pause', 'play', 'mute', 'sound', 'full', 'exit', 'set', 'set.about', 'close',
-        'g.style', 'g.music', 'g.show', 'g.qr', 'g.lang', 'lampu', 'lampu.about', 'songket', 'songket.about', 'album', 'album.about', 'sample', 'sample.on', 'sample.off',
+        'g.style', 'g.music', 'g.show', 'g.qr', 'g.lang', 'lampu', 'lampu.about', 'songket', 'songket.about', 'album', 'album.about', 'dinding', 'dinding.about', 'sample', 'sample.on', 'sample.off',
         'bg', 'bg.gelap', 'bg.cerah', 'bg.kad', 'secs', 'secs.about', 'seconds', 'cap', 'cap.about', 'wishes', 'wishes.about', 'move', 'move.about',
         'song', 'song.none', 'song.own', 'song.own.about', 'song.error', 'volume', 'qr', 'qr.about', 'size', 'smaller', 'bigger', 'line', 'back', 'logo', 'logo.about', 'logo.off', 'lang', 'reset',
     ];
@@ -70,6 +70,7 @@ class ScreenController extends Controller
                 'text' => array_combine($locales, array_map(fn (string $locale) => [...self::text($locale), 'kind' => $this->invitation->content($event, $locale)['kind']], $locales)),
                 'langs' => array_map(fn (array $locale) => $locale['name'], config('site.locales')),
                 'tags' => array_map(fn (array $locale) => $locale['html'], config('site.locales')),
+                'styles' => HallScreen::STYLES,
                 'samples' => self::samples(),
             ],
         ]));
