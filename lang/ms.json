@@ -1053,6 +1053,8 @@
     "album.error.at": "Pilih tarikh dan masa.",
     "album.review": "Semak gambar dahulu",
     "album.review.about": "Gambar baharu disorok daripada tetamu sehingga anda tunjukkan.",
+    "album.video": "Video ringkasan",
+    "album.video.about": "Jika dimatikan, video ringkasan hilang dari menu dan album. Video yang sudah dibeli kekal milik anda dan boleh dihidupkan semula.",
     "album.review.waiting": ":n gambar atau ucapan menunggu semakan anda.",
     "album.review.open": "Semak",
     "album.download": "Muat turun",

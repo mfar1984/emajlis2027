@@ -1053,6 +1053,8 @@
     "album.error.at": "Choose a date and time.",
     "album.review": "Review photos first",
     "album.review.about": "New photos stay hidden from guests until you show them.",
+    "album.video": "Recap video",
+    "album.video.about": "Off: the recap video disappears from the menu and album. A video already bought stays yours, so you can turn it back on.",
     "album.review.waiting": ":n photo or voice note is waiting for your review.|:n photos or voice notes are waiting for your review.",
     "album.review.open": "Review",
     "album.download": "Download",

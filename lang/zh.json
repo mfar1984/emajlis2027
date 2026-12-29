@@ -1053,6 +1053,8 @@
     "album.error.at": "请选择日期和时间。",
     "album.review": "先审核照片",
     "album.review.about": "新照片在您公开前，宾客看不到。",
+    "album.video": "精彩回顾视频",
+    "album.video.about": "关闭后，回顾视频会从菜单和相册中消失。已购买的视频仍属于您，可随时重新开启。",
     "album.review.waiting": "有 :n 项照片或语音等待您审核。",
     "album.review.open": "去审核",
     "album.download": "下载",

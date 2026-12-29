@@ -1254,6 +1254,8 @@ return [
         'photo_stamp_about' => 'Nama acara, tarikh dan masa dicetak di tepi setiap gambar baharu, seperti kamera filem. Gambar asal disimpan tanpa cap.',
         'album_review' => 'Semak gambar dahulu',
         'album_review_about' => 'Gambar baharu disorok daripada tetamu sehingga tuan rumah menunjukkannya.',
+        'recap_show' => 'Video ringkasan',
+        'recap_show_about' => 'Jika dimatikan, tuan rumah tidak lagi melihat video ringkasan. Hak yang sudah dibeli atau dibuka oleh staf kekal.',
         'screen_review' => 'Luluskan sebelum skrin dewan',
         'screen_review_about' => 'Gambar dan ucapan menunggu kelulusan tuan rumah.',
         'screen_wishes' => 'Tunjukkan ucapan pada skrin dewan',

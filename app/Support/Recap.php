@@ -37,11 +37,19 @@ class Recap
     }
 
     /**
-     * Halamannya hanya ditunjukkan apabila video dijual, atau sudah dibuka untuk majlis ini.
+     * Video ini dijual, atau sudah dibuka untuk majlis ini. Hanya ketika itu suisnya ditunjukkan.
+     */
+    public static function available(Event $event): bool
+    {
+        return $event->plan && ($event->recap_on || self::price() !== null && ! $event->viewer);
+    }
+
+    /**
+     * Halamannya juga hilang apabila tuan rumah atau staf menutup video bagi acara ini.
      */
     public static function offered(Event $event): bool
     {
-        return $event->plan && ($event->recap_on || self::price() !== null && ! $event->viewer);
+        return $event->recap_show && self::available($event);
     }
 
     /**

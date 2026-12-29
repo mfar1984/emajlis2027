@@ -16,6 +16,7 @@ use App\Support\EventForm;
 use App\Support\HallScreen;
 use App\Support\Invitation;
 use App\Support\People;
+use App\Support\Recap;
 use App\Support\Seating;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,7 +40,7 @@ class EventController extends Controller
 
     private const CARD = ['card', 'song_id', 'rsvp_on', 'wishes_on', 'gift_on', 'map_on', 'count_on', 'hosts', 'locale', 'ends', 'address', 'pin', 'programme', 'gift_bank', 'gift_name', 'gift_account'];
 
-    private const CAMERA = ['shots', 'film_tone', 'photo_stamp', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'];
+    private const CAMERA = ['shots', 'film_tone', 'photo_stamp', 'album_view', 'album_at', 'album_review', 'recap_show', 'screen_review', 'screen_wishes', 'screen_style'];
 
     public function index(Request $request): Response
     {
@@ -410,6 +411,7 @@ class EventController extends Controller
                 'shots' => collect([...config('site.camera.shots'), $event->shots])->unique()->sort()->values(),
                 'tones' => array_map(fn (string $tone) => ['key' => $tone, 'name' => __("tone.$tone")], Album::TONES),
                 'styles' => HallScreen::STYLES,
+                'video' => Recap::available($event),
             ] : null,
             'album' => $event->album_days ? [
                 'first' => $this->paidAlbumEnd($event)?->toDateString(),

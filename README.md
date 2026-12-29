@@ -135,6 +135,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 ## Video ringkasan
 
 - Dijual sebagai tambahan Recap video. Ubah harganya (cadangan RM39) dan hidupkannya dalam Camera packages, tab Add-ons. Sebelum itu, pelanggan tidak melihatnya. Staf boleh membukanya untuk satu majlis tanpa tempahan.
+- Tuan rumah (Tetapan kamera) dan staf (kad Kamera dan album) boleh menutupnya bagi satu acara dengan `events.recap_show`. Hak yang sudah dibeli kekal.
 - MP4 dibina dalam pelayar tuan rumah dengan WebCodecs (pustaka `mediabunny`), jadi pelayan tidak membina atau menyimpan video. Pelayan hanya menghantar gambar dan mengingati pilihan mereka (`events.recap`).
 - Sebelum membayar, tuan rumah melihat pratonton gambar mereka sendiri dengan tulisan "Contoh". Gambar penuh hanya dihantar selepas dibayar.
 - Kegemaran masuk dahulu, kemudian gambar yang tajam dan cukup cahaya dari seluruh majlis. Gambar yang disorok atau dipadam tidak pernah masuk, dan gambar yang dibuang dari skrin dewan hanya masuk jika tuan rumah memilihnya sendiri.

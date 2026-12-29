@@ -91,7 +91,7 @@ class RecapController extends Controller
     {
         $small = $request->boolean('small');
         $photo = Recap::photos($event)->findOrFail($media);
-        abort_unless($small ? Recap::offered($event) : $event->plan && $event->recap_on, 403);
+        abort_unless(Recap::offered($event) && ($small || $event->recap_on), 403);
 
         return Recap::file($photo, $small);
     }
@@ -101,6 +101,8 @@ class RecapController extends Controller
      */
     public function buy(Request $request, Event $event, Sales $sales): RedirectResponse
     {
+        abort_unless($event->recap_show, 404);
+
         if ($event->recap_on) {
             return redirect()->to(lroute('urus.video', ['event' => $event]));
         }

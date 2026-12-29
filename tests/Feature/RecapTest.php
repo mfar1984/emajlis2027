@@ -79,6 +79,31 @@ class RecapTest extends TestCase
         $this->get($this->home)->assertNotFound();
     }
 
+    public function test_the_host_can_turn_the_video_off_for_one_event(): void
+    {
+        $this->event->forceFill(['recap_on' => true])->save();
+        $photo = $this->photo();
+        $form = ['shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => 0];
+        $this->get("/events/{$this->event->id}/album")->assertOk()->assertSee('name="recap_show"', false)->assertSee($this->home);
+
+        $this->post("/events/{$this->event->id}/album", [...$form, 'recap_show' => 0])->assertSessionHasNoErrors();
+        $this->assertSame([false, true], [$this->event->refresh()->recap_show, $this->event->recap_on]);
+        $this->get($this->home)->assertNotFound();
+        $this->get("$this->home/photos/$photo->id")->assertForbidden();
+        $this->post("$this->home/buy")->assertNotFound();
+        $this->get("/events/{$this->event->id}/more")->assertOk()->assertDontSee($this->home);
+        // Suisnya masih ada, supaya video boleh dihidupkan semula tanpa membayar lagi.
+        $this->get("/events/{$this->event->id}/album")->assertSee('name="recap_show"', false)->assertDontSee($this->home);
+
+        $this->post("/events/{$this->event->id}/album", [...$form, 'recap_show' => 1]);
+        $this->get($this->home)->assertOk()->assertDontSee('/video/buy');
+
+        // Tiada suis untuk sesuatu yang belum dijual.
+        config(['site.addons.video.on' => false]);
+        $this->event->forceFill(['recap_on' => false])->save();
+        $this->get("/events/{$this->event->id}/album")->assertDontSee('recap_show"', false);
+    }
+
     public function test_full_photos_open_only_after_payment(): void
     {
         $photo = $this->photo();
