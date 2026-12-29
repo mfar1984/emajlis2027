@@ -22,8 +22,11 @@ class HallScreen
 {
     public const STATES = ['waiting', 'showing', 'off'];
 
-    /** Gaya tayangan: gambar pada tali lampu, satu gambar di sebalik songket, album yang diselak, atau dua baris Polaroid. */
-    public const STYLES = ['lampu', 'songket', 'album', 'dinding'];
+    /**
+     * Gaya tayangan: gambar pada tali lampu, satu gambar di sebalik songket, album yang diselak,
+     * dua baris Polaroid, roll filem, bingkai bunga, atau tanglung di langit malam.
+     */
+    public const STYLES = ['lampu', 'songket', 'album', 'dinding', 'filem', 'taman', 'langit'];
 
     /** Had keselamatan sahaja: semua gambar majlis biasa berputar di skrin, bukan yang terbaharu sahaja. */
     private const PHOTOS = 5000;

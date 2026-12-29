@@ -24,7 +24,7 @@ export const panel = (t, { S, setup, style, bg, song, own, empty, sample }) => {
     const flip = (key, title, about) => `<label class="sk-baris"><span>${esc(t(title))}<small>${esc(t(about))}</small></span><input class="sk-suis" type="checkbox" role="switch" id="s-${key}" data-key="${key}" ${S[key] ? 'checked' : ''}></label>`;
     const choice = (attr, value, on, label) => `<button type="button" data-${attr}="${value}" aria-pressed="${on}">${esc(label)}</button>`;
     const parts = {
-        gaya: () => setup.styles.map((key) => `<button type="button" class="sk-gaya" data-style="${key}" aria-pressed="${key === style}">${document.getElementById(`mini-${key}`).innerHTML}<span>${esc(t(key))}<small>${esc(t(`${key}.about`))}</small></span></button>`).join('')
+        gaya: () => `<div class="sk-pilihan">${setup.styles.map((key) => `<button type="button" class="sk-gaya" data-style="${key}" title="${esc(t(`${key}.about`))}" aria-pressed="${key === style}">${document.getElementById(`mini-${key}`).innerHTML}<span>${esc(t(key))}</span></button>`).join('')}</div>`
             + (empty || sample ? `<button type="button" data-do="sample">${esc(t(sample ? 'sample.off' : 'sample.on'))}</button>` : ''),
         papar: () => `<div class="sk-baris"><span>${esc(t('bg'))}</span><div class="sk-bahagi">${['cerah', 'gelap', ...setup.design ? ['kad'] : []].map((key) => choice('bg', key, key === bg, t(`bg.${key}`))).join('')}</div></div>
             <label><span class="sk-baris"><span>${esc(t('secs'))}<small>${esc(t('secs.about'))}</small></span><output id="o-secs">${esc(t('seconds').replace(':n', S.secs))}</output></span><input type="range" id="s-secs" data-key="secs" min="3" max="20" value="${S.secs}"></label>

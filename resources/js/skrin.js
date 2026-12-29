@@ -52,7 +52,7 @@ const turns = () => {
 
 const start = () => {
     /* ---------- Tetapan ---------- */
-    const plain = () => ({ style: null, base: null, lang: setup.lang, bg: { album: 'cerah' }, song: null, loud: false, vol: 60, secs: 7, cap: true, wish: true, move: ! calm(), qr: true, size: 4, line: '', at: null, logo: '' });
+    const plain = () => ({ style: null, base: null, lang: setup.lang, bg: { album: 'cerah', taman: 'cerah' }, song: null, loud: false, vol: 60, secs: 7, cap: true, wish: true, move: ! calm(), qr: true, size: 4, line: '', at: null, logo: '' });
     let S = plain();
     try { S = { ...S, ...JSON.parse(setup.key && localStorage.getItem(setup.key) || '{}') }; } catch { /* Storan ditutup: tetapan asal digunakan. */ }
     const save = () => { try { if (setup.key) localStorage.setItem(setup.key, JSON.stringify(S)); } catch { /* Sama seperti di atas. */ } };
@@ -592,7 +592,7 @@ const start = () => {
     begin(real);
     if (S.loud) sing();
     if (setup.feed) setTimeout(ask, ASK);
-    addEventListener('resize', squeeze);
+    addEventListener('resize', () => { squeeze(); if (! empty()) look.center?.(); });
     document.fonts.ready.then(squeeze);
     awake();
     document.addEventListener('visibilitychange', awake);

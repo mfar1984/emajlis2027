@@ -269,5 +269,178 @@ export default function styles(stage, view) {
         },
     };
 
-    return { lampu, songket, album, dinding };
+    /* ---------- 5. Roll filem ---------- */
+    const filem = {
+        open() {
+            const reel = '<svg viewBox="0 0 100 100"><path fill-rule="evenodd" d="M50 2a48 48 0 100 96 48 48 0 000-96zM50 42a8 8 0 110 16 8 8 0 010-16zM50 11a12 12 0 110 24 12 12 0 010-24zM87 38a12 12 0 11-7.4 23A12 12 0 0187 38zM73 75a12 12 0 11-19 14 12 12 0 0119-14zM27 75a12 12 0 1119 14 12 12 0 01-19-14zM13 38a12 12 0 117.4 23A12 12 0 0113 38z"/></svg>';
+            stage.innerHTML = `<div class="sk-wayang">${reel}${reel}</div><div class="sk-rol"></div>`;
+            this.now = null;
+        },
+        frame(item) {
+            const el = document.createElement('article');
+            el.className = `sk-bingkai ${item.wish ? 'sk-tajuk-filem' : ''}`;
+            el.dataset.id = item.id;
+            el.style.setProperty('--r', item.wish ? 1.5 : Math.max(.7, Math.min(1.6, item.r)));
+            el.innerHTML = item.wish ? `<div><blockquote>${esc(item.wish)}</blockquote><p>${esc(item.name)}</p></div>` : `<div>${small(item)}</div>`;
+            return el;
+        },
+        blank() {
+            const el = document.createElement('article');
+            el.className = 'sk-bingkai';
+            el.style.setProperty('--r', 1.3);
+            el.innerHTML = '<div></div>';
+            return el;
+        },
+        /** Jarak yang meletakkan satu bingkai di tengah skrin. */
+        shift: (el) => innerWidth / 2 - el.offsetLeft - el.offsetWidth / 2,
+        center() {
+            if (! this.now?.isConnected) return;
+            this.moving?.cancel();
+            stage.querySelector('.sk-rol').style.transform = `translateX(${this.shift(this.now)}px)`;
+        },
+        drop(has) {
+            stage.querySelectorAll('.sk-bingkai:not(.sk-tajuk-filem)').forEach((el) => el === this.now || ! el.dataset.id || has(Number(el.dataset.id)) || has(el.dataset.id) || el.remove());
+            this.center();
+        },
+        show(list, back) {
+            const [item] = list;
+            const roll = stage.querySelector('.sk-rol');
+            const old = this.now;
+            const from = old && old.getBoundingClientRect();
+            const frames = [...roll.children];
+            const at = frames.indexOf(old);
+            const has = (el) => el.dataset.id === String(item.id);
+            // Yang sudah lalu di kiri, yang sekarang di tengah, dan yang akan datang di kanan.
+            const left = frames.slice(0, back ? Math.max(0, at) : at + 1).filter((el) => ! has(el)).slice(-3);
+            const spare = new Map(frames.filter((el) => ! left.includes(el)).map((el) => [el.dataset.id, el]));
+            const take = (each) => spare.get(String(each.id)) ?? this.frame(each);
+            const now = take(item);
+            const right = list.slice(1, 5).map(take);
+            // Filem yang baru dipasang belum ada apa-apa di kiri. Majlis yang baru bermula mendapat bingkai kosong.
+            if (! old) left.push(...list.slice(5).slice(-2).map(take));
+            while (left.length < 2) left.unshift(this.blank());
+            while (right.length < 3) right.push(this.blank());
+            roll.replaceChildren(...left, now, ...right);
+            roll.querySelectorAll('.sk-tengah').forEach((el) => { el.classList.remove('sk-tengah'); el.querySelectorAll('footer, .sk-tag').forEach((each) => each.remove()); });
+            now.classList.add('sk-tengah');
+            if (item.wish) fit(now.querySelector('blockquote'), now.clientHeight * .5);
+            else {
+                now.querySelector('img').src = item.url;
+                now.insertAdjacentHTML('beforeend', tag(item));
+                if (view.cap()) now.firstElementChild.insertAdjacentHTML('beforeend', `<footer><p>${esc(item.name)}</p><p>${esc(item.table)}</p></footer>`);
+            }
+            this.now = now;
+            this.moving?.cancel();
+            const to = this.shift(now);
+            roll.style.transform = `translateX(${to}px)`;
+            if (old) {
+                // Filem ditarik dari tempat bingkai lama berada, supaya tiada lompatan apabila gambar baharu diselit.
+                const start = old.isConnected ? from.left + from.width / 2 - old.offsetLeft - old.offsetWidth / 2 : to + (back ? -1 : 1) * innerWidth * .6;
+                this.moving = go(roll, [{ transform: `translateX(${start}px)` }, { transform: `translateX(${to}px)` }], 1400, { easing: 'cubic-bezier(.65,0,.25,1)', fill: 'none' });
+                after(this.moving, () => {});
+            }
+            return 1;
+        },
+    };
+
+    /* ---------- 6. Taman bunga ---------- */
+    const COLORS = [['#fff', '#f4c95d'], ['#f7b7c8', '#c9476b'], ['#c9a7e8', '#7b4fa8'], ['#ffd9a8', '#d9773f'], ['#e58aa5', '#8f2f51']];
+    /** Karangan bunga di sekeliling bujur. Dua sudut lebih lebat, dan daun mengisi yang lain. */
+    const wreath = (w, h, few = false) => {
+        const count = few ? 14 : 44;
+        const [petal, big] = [[0, 72, 144, 216, 288], few ? .6 : 1];
+        let [leaves, blooms] = ['', ''];
+        for (let i = 0; i < count; i++) {
+            const at = i / count * Math.PI * 2;
+            const thick = Math.max(0, Math.cos(at - 2.45)) ** 3 + Math.max(0, Math.cos(at + .75)) ** 3; // Kiri bawah dan kanan atas
+            const out = 1 + (i * 7 % 5 - 2) * .012;
+            const [x, y] = [Math.cos(at) * w / 2 * out, Math.sin(at) * h / 2 * out];
+            const turn = at * 180 / Math.PI;
+            const wait = (i * 13 % count) * (few ? 20 : 18);
+            leaves += [-38, 40, 100].slice(0, few ? 2 : 3).map((lean, k) => `<path style="animation-delay:${wait}ms" fill="${['#5f8a5b', '#7fa873', '#3f6b4c'][(i + k) % 3]}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(turn + lean + i * 17 % 20).toFixed(0)}) scale(${((1.5 + thick * 1.1) * big).toFixed(2)})" d="M0 0Q1.3 -.8 2.6 0Q1.3 .8 0 0z"/>`).join('');
+            if (i % 3 && thick < .3) continue;
+            const [fill, heart] = COLORS[(i * 3 + (i >> 2)) % COLORS.length];
+            const size = (1 + thick * 1.5 + i * 5 % 3 * .22) * big;
+            blooms += `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${i * 47 % 72}) scale(${size.toFixed(2)})"><g style="animation-delay:${wait + 150}ms">${petal.map((deg) => `<ellipse cx="0" cy="-.72" rx=".56" ry=".78" transform="rotate(${deg})" fill="${fill}" stroke="${heart}" stroke-opacity=".28" stroke-width=".06"/>`).join('')}<circle r=".38" fill="${heart}"/><circle r=".17" fill="#fff" fill-opacity=".55"/></g></g>`;
+        }
+        return `<svg class="sk-karangan" style="width:calc(${w} * var(--u));height:calc(${h} * var(--u))" viewBox="${-w / 2} ${-h / 2} ${w} ${h}" aria-hidden="true"><g class="sk-dedaun">${leaves}</g>${blooms}</svg>`;
+    };
+    const taman = {
+        open() {
+            const petals = Array.from({ length: 18 }, (_, i) => `<i class="sk-kelopak" style="left:${(i * 41) % 100}%;scale:${.6 + i % 5 * .18};animation-duration:${14 + i * 5 % 11}s;animation-delay:${-i * 2.3}s"></i>`).join('');
+            stage.innerHTML = `<div class="sk-laman"></div>${petals}<div class="sk-loket sk-l1" hidden></div><div class="sk-loket sk-l2" hidden></div>`;
+            this.hero = null;
+        },
+        drop(has) {
+            stage.querySelectorAll('.sk-loket').forEach((el) => { if (el.dataset.id && ! has(Number(el.dataset.id)) && ! has(el.dataset.id)) el.hidden = true; });
+        },
+        show(list, back) {
+            const [item] = list;
+            const old = this.hero;
+            const el = document.createElement('article');
+            const [w, h] = item.wish ? [60, 42] : wide(item) ? [Math.min(56, 38 * item.r), Math.min(38, 56 / item.r)] : [Math.max(30, 41 * Math.min(.95, item.r)), 41];
+            el.className = `sk-bunga ${item.wish ? 'sk-ayat' : ''}`;
+            el.style.cssText = `--w:calc(${w} * var(--u));--h:calc(${h} * var(--u))`;
+            el.innerHTML = `<div class="sk-bujur">${item.wish ? `<blockquote>${esc(item.wish)}</blockquote><p>${esc(item.name)}</p>` : image(item)}</div>${wreath(w, h)}${tag(item)}${! item.wish && view.cap() && item.name ? `<p class="sk-reben">${esc(item.name)}${item.table ? `<small>${esc(item.table)}</small>` : ''}</p>` : ''}`;
+            stage.append(el);
+            if (item.wish) fit(el.querySelector('blockquote'), el.clientHeight * .52);
+            this.hero = el;
+            // Bunga lama menguncup, kemudian bunga baharu mekar dan gambar terbuka dari tengah.
+            const wait = old && view.move() ? 450 : 0;
+            el.style.setProperty('--tunggu', `${wait}ms`);
+            go(el.firstElementChild, [{ clipPath: 'ellipse(0% 0% at 50% 50%)' }, { clipPath: 'ellipse(50% 50% at 50% 50%)' }], 1300, { delay: wait });
+            if (old) after(go(old, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `scale(.82) rotate(${back ? 5 : -5}deg)` }], 800, { easing: 'ease-in' }), () => old.remove());
+            // Dua loket kecil menunjukkan gambar yang akan datang.
+            const next = list.slice(1).filter((each) => ! each.wish);
+            stage.querySelectorAll('.sk-loket').forEach((spot, i) => {
+                const each = next[i];
+                spot.hidden = ! each;
+                if (! each || spot.dataset.id === String(each.id)) return;
+                spot.dataset.id = each.id;
+                spot.innerHTML = `<div class="sk-bujur">${small(each)}</div>${wreath(12, 15, true)}`;
+                go(spot, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], 1100, { delay: wait });
+            });
+            return 1;
+        },
+    };
+
+    /* ---------- 7. Langit malam ---------- */
+    const langit = {
+        ...lampu,
+        slots: 5, // Dua lapis tanglung kecil, lima setiap lapis
+        open(list) {
+            const stars = Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 61.8) % 100}" cy="${(i * 37.7) % 46}" r="${(.06 + i * 7 % 5 * .035).toFixed(3)}" style="animation-delay:${-(i * 1.7 % 6).toFixed(1)}s"/>`).join('');
+            const small = Array.from({ length: 10 }, (_, i) => `<div class="sk-tanglung sk-kecil ${i % 2 ? '' : 'sk-kiri'}" data-slot="${i}" style="left:${[3, 84, 22, 66, 12, 92, 30, 76, 17, 58][i]}%;--s:${[1, .85, .7, .75, .6, .7, .55, .95, .9, .6][i]};animation-duration:${[46, 52, 64, 60, 70, 66, 76, 50, 48, 72][i]}s;animation-delay:${-i * 13.7 - 9}s" hidden></div>`).join('');
+            stage.innerHTML = `<div class="sk-langit"><svg class="sk-bintang" viewBox="0 0 100 56" preserveAspectRatio="xMidYMin slice">${stars}</svg><i class="sk-bulan"></i></div>${small}<svg class="sk-bukit" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 200V92Q120 28 250 84T520 70T780 60T1000 96V200z"/><path d="M0 200V140Q160 90 330 132T680 118T1000 138V200z"/></svg>`;
+            this.fillUp(list);
+        },
+        fix(spot, item) {
+            spot.hidden = false;
+            spot.innerHTML = `<div>${small(item)}</div><i></i>`;
+        },
+        repeat: undefined,
+        show([item], back) {
+            const old = this.hero;
+            const el = document.createElement('article');
+            el.className = `sk-tanglung sk-agung ${item.wish ? 'sk-pesan' : ''}`;
+            if (item.wish) el.innerHTML = `<div><blockquote>${esc(item.wish)}</blockquote><p>${esc(item.name)}</p></div><i></i>`;
+            else {
+                const h = Math.min(34, 48 / item.r);
+                el.style.cssText = `--h:calc(${h} * var(--u));--w:calc(${h * item.r} * var(--u))`;
+                el.innerHTML = `${tag(item)}<div>${image(item)}</div><footer>${view.cap() ? `<p>${esc(item.name)}</p><p>${esc(item.table)}</p>` : ''}</footer><i></i>`;
+                this.hang(item);
+            }
+            stage.append(el);
+            if (item.wish) fit(el.querySelector('blockquote'), innerHeight * .42);
+            this.hero = el;
+            const at = 'translate(-50%, -50%)';
+            const [low, high] = back ? [-1, 1] : [1, -1];
+            // Tanglung naik dari bukit, dan yang lama terus naik sehingga hilang di langit.
+            go(el, [{ transform: `${at} translate(-4vw, ${low * 105}vh) rotate(-4deg) scale(.7)` }, { transform: `${at} translate(1.5vw, ${low * 22}vh) rotate(2.5deg) scale(.94)`, offset: .6 }, { transform: at }], 2300, { easing: 'cubic-bezier(.25,.6,.3,1)' });
+            if (old) after(go(old, [{ transform: at, opacity: 1 }, { transform: `${at} translate(7vw, ${high * 60}vh) rotate(4deg) scale(.55)`, opacity: 1, offset: .7 }, { transform: `${at} translate(9vw, ${high * 105}vh) rotate(2deg) scale(.4)`, opacity: .4 }], 2000, { easing: 'cubic-bezier(.5,0,.6,1)' }), () => old.remove());
+            return 1;
+        },
+    };
+
+    return { lampu, songket, album, dinding, filem, taman, langit };
 }
