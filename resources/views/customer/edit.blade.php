@@ -12,7 +12,7 @@
         ['design' => 'design', 'font' => 'font', 'back' => 'back-photo', 'colour' => 'colour', 'open' => 'open', 'seal' => 'seal'],
         ['names' => 'lines', 'invite' => 'invite', 'programme' => 'clock', 'gallery' => 'gallery', 'wishes' => 'help', 'song' => 'song', 'place' => 'pin', 'show' => 'eye'],
     ];
-    $wedding = $catalog->occasions()[$event->type] === 'wedding';
+    $wedding = $catalog->types()[$event->type] === 'wedding';
     $verses = collect($wedding ? CardLook::VERSES : ['couple', 'short'])->mapWithKeys(fn (string $verse) => [$verse => ['greeting' => $verse === 'short' ? null : __('jemput.greeting', locale: $event->locale), 'invite' => __("jemput.verse.$verse", locale: $event->locale)]]);
     $content = app(App\Support\Invitation::class)->content($event);
 @endphp

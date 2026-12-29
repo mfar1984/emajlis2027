@@ -40,7 +40,7 @@ class People
     {
         $data = $request->validate([
             "{$prefix}name" => ['required', 'string', 'max:120'],
-            "{$prefix}type" => ['required', Rule::in(array_keys(app(CardCatalog::class)->occasions()))],
+            "{$prefix}type" => ['required', Rule::in(array_keys(app(CardCatalog::class)->types()))],
             "{$prefix}date" => ['nullable', 'date_format:Y-m-d'],
             "{$prefix}time" => ['nullable', 'date_format:H:i'],
             "{$prefix}venue" => ['nullable', 'string', 'max:200'],
@@ -100,7 +100,7 @@ class People
      */
     public static function types(): array
     {
-        return collect(app(CardCatalog::class)->occasions())->map(fn (string $mood, string $key) => ['key' => $key, 'name' => __("occasions.$key"), 'mood' => $mood])->values()->all();
+        return collect(app(CardCatalog::class)->types())->map(fn (string $mood, string $key) => ['key' => $key, 'name' => __("occasions.$key"), 'mood' => $mood])->values()->all();
     }
 
     /**
@@ -116,11 +116,12 @@ class People
             'id' => $event->id,
             'name' => $event->name,
             'type' => __("occasions.$event->type"),
-            'mood' => app(CardCatalog::class)->occasions()[$event->type] ?? 'party',
+            'mood' => app(CardCatalog::class)->types()[$event->type] ?? 'party',
             'at' => $event->starts_at?->toIso8601String(),
             'venue' => $event->venue,
             'thumb' => $card['thumb'] ?? null,
             'plan' => $event->plan,
+            'camera_only' => $event->camera_only,
             'active' => $event->active,
         ];
     }

@@ -38,7 +38,7 @@ class HelperController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'email' => ['nullable', 'string', 'email', 'max:255'],
-            'role' => ['required', Rule::in(EventHelper::roles())],
+            'role' => ['required', Rule::in(EventHelper::roles($event))],
         ], ['name' => __('urus.guest.error.name'), 'email' => __('akaun.error.email'), 'role' => __('bantu.error.role')]);
 
         $helper = DB::transaction(function () use ($event, $data) {
@@ -60,7 +60,7 @@ class HelperController extends Controller
 
     public function update(Request $request, Event $event, EventHelper $helper): RedirectResponse
     {
-        $role = $request->validate(['role' => ['required', Rule::in(EventHelper::roles())]], ['role' => __('bantu.error.role')])['role'];
+        $role = $request->validate(['role' => ['required', Rule::in(EventHelper::roles($event))]], ['role' => __('bantu.error.role')])['role'];
         $before = clone $helper;
         $helper->update(['role' => $role]);
 

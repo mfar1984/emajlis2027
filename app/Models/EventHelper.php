@@ -31,7 +31,7 @@ class EventHelper extends Model
     private const ROLES = [
         'all' => [
             'see' => ['', 'more', 'card', 'preview', 'guests', 'tables', 'album', 'qr-cards', 'try-camera', 'screen'],
-            'change' => ['card', 'guests', 'tables', 'album', 'screen', 'leave'],
+            'change' => ['card', 'details', 'guests', 'tables', 'album', 'screen', 'leave'],
         ],
         'guests' => [
             'see' => ['', 'more', 'preview', 'guests', 'tables'],
@@ -64,9 +64,10 @@ class EventHelper extends Model
     /**
      * @return list<string>
      */
-    public static function roles(): array
+    public static function roles(Event $event): array
     {
-        return array_keys(self::ROLES);
+        // Acara kamera sahaja tiada tetamu atau meja untuk diurus.
+        return array_values(array_diff(array_keys(self::ROLES), $event->camera_only ? ['guests'] : []));
     }
 
     public function may(string $page, bool $change = false): bool

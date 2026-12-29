@@ -2,7 +2,7 @@
 <x-kamera.laman :$event :title="__('camera.name')">
 <main class="km-in" x-data="kamera(@js($setup))">
     @if ($open)
-        <section class="km-gate" x-show="step === 'nama'">
+        @unless ($event->camera_only)<section class="km-gate" x-show="step === 'nama'">
             <div class="km-prints" aria-hidden="true">@foreach (['kecil-tabur', 'kecil-jamuan', 'kecil-akad'] as $photo)<img src="{{ asset("images/$photo.webp") }}" alt="">@endforeach</div>
             <div>
                 @if ($table)<p class="km-mu">{{ __('jemput.table') }}: <b>{{ $table }}</b></p>@endif
@@ -16,11 +16,11 @@
             <p class="km-sm km-mu"><a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>
             @if ($preview)<p class="km-sm km-mu">{{ __('kamera.say.preview') }}</p>@endif
             @if (! $preview && $event->guestsMayView())<a class="km-btn km-line" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
-        </section>
+        </section>@endunless
 
         <section x-show="step === 'kamera'" x-cloak>
             <header class="km-top">
-                <div><b>{{ $event->name }}</b><span class="km-sm km-mu"><span x-text="name"></span>@if ($table), {{ $table }}@endif</span></div>
+                <div><b>{{ $event->name }}</b>@if ($event->camera_only)<button type="button" class="km-siapa" x-on:click="$refs.siapa.showModal()" x-text="name || @js(__('gambar.sign'))">{{ __('gambar.sign') }}</button>@else<span class="km-sm km-mu"><span x-text="name"></span>@if ($table), {{ $table }}@endif</span>@endif</div>
                 <p class="km-film" role="status"><b x-text="left"></b>{{ __('kamera.say.left') }}</p>
             </header>
             <div class="km-view">
@@ -44,12 +44,22 @@
             <div class="km-roll" x-show="roll.length">
                 <template x-for="shot in roll" :key="shot.key"><button type="button" x-bind:data-state="shot.state" x-on:click="view = shot; $refs.besar.showModal()" aria-label="{{ __('kamera.see') }}"><img x-bind:src="shot.url" x-bind:data-tone="shot.tone" alt=""></button></template>
             </div>
+            @if ($event->camera_only)<p class="km-sm km-mu km-nota">{{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif <a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>@endif
         </section>
 
         <dialog class="km-big" x-ref="besar" aria-label="{{ __('kamera.see') }}">
             <button type="button" class="km-x" x-on:click="$refs.besar.close()" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
             <img x-bind:src="view?.url" x-bind:data-tone="view?.tone" alt="">
         </dialog>
+
+        @if ($event->camera_only)<dialog class="km-sheet" x-ref="siapa" aria-labelledby="tajuk-siapa">
+            <h2 id="tajuk-siapa">{{ __('gambar.sign') }}</h2>
+            <p class="km-mu">{{ __('gambar.sign.about') }}</p>
+            <form class="km-form" x-on:submit.prevent="sign(); $refs.siapa.close()">
+                <input type="text" x-model="name" maxlength="80" autocomplete="name" enterkeyhint="done" aria-label="{{ __('jemput.your.name') }}">
+                <button class="km-btn">{{ __('urus.save') }}</button>
+            </form>
+        </dialog>@endif
 
         <dialog class="km-sheet" x-ref="suara" x-on:close="recording && discard()" aria-labelledby="tajuk-suara">
             <button type="button" class="km-x" x-on:click="discard(); $refs.suara.close()" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
@@ -73,7 +83,7 @@
             } }}</p>
             <p class="km-say" role="status" x-text="note || status"></p>
             @if ($event->guestsMayView())<a class="km-btn" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
-            <a class="km-btn km-line" href="{{ $event->url() }}">{{ __('kamera.card') }}</a>
+            @unless ($event->camera_only)<a class="km-btn km-line" href="{{ $event->url() }}">{{ __('kamera.card') }}</a>@endunless
         </section>
     @endif
 </main>

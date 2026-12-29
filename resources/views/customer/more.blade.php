@@ -16,7 +16,7 @@
         @if ($event->viewer)
             <section class="d-box d-mt">
                 <h2 class="d-h2">{{ __('bantu.helping', ['owner' => $event->customer->name]) }}</h2>
-                <p class="d-mu"><b class="font-semibold">{{ __("bantu.role.{$event->viewer->role}") }}.</b> {{ __("bantu.role.{$event->viewer->role}.about") }}</p>
+                <p class="d-mu"><b class="font-semibold">{{ __("bantu.role.{$event->viewer->role}") }}.</b> {{ __($event->camera_only ? "gambar.role.{$event->viewer->role}" : "bantu.role.{$event->viewer->role}.about") }}</p>
                 <form method="post" action="{{ lroute('urus.keluar', ['event' => $event]) }}" x-data="{ sure: false }">@csrf<button class="d-lk d-rd" x-on:click="if (! sure) { $event.preventDefault(); sure = true }" x-text="sure ? @js(__('bantu.leave.sure')) : @js(__('bantu.leave'))">{{ __('bantu.leave') }}</button></form>
             </section>
         @endif

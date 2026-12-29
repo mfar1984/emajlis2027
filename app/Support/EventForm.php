@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Event;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
@@ -13,6 +14,41 @@ use Illuminate\Validation\Rule;
 class EventForm
 {
     public const IMAGE = ['file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'];
+
+    /**
+     * Permulaan bagi acara kamera sahaja. Tetamunya datang untuk bergambar, jadi mereka terus boleh melihat dan menyimpan gambar.
+     * Tuan rumah boleh menutup album itu dalam tetapan kamera.
+     */
+    public const CAMERA_ONLY = ['camera_only' => true, 'rsvp_on' => false, 'wishes_on' => false, 'album_view' => 'live'];
+
+    /**
+     * Jenis acara pada borang kamera sahaja: yang khas untuknya dahulu, kemudian semua jenis majlis.
+     *
+     * @return list<string>
+     */
+    public static function cameraTypes(): array
+    {
+        return array_keys([...config('site.camera_occasions'), ...app(CardCatalog::class)->occasions()]);
+    }
+
+    /**
+     * Peraturan dan teks ralat borang kamera sahaja. Tarikh diwajibkan, kerana ia menentukan bila kamera dibuka.
+     *
+     * @return array{array<string, array<int, mixed>>, array<string, string>}
+     */
+    public static function cameraOnly(Request $request, string $from): array
+    {
+        return [[
+            'type' => ['required', Rule::in(self::cameraTypes())],
+            'name' => ['required', 'string', 'max:60'],
+            'date' => ['bail', 'required', 'date_format:Y-m-d', "after_or_equal:$from", 'before:+10 years', function (string $field, mixed $value, Closure $fail) use ($request) {
+                // Kamera dibuka mulai 12 pagi pada tarikh ini, jadi 1 Januari akan menutupnya semasa orang menunggu tengah malam.
+                if ($request->input('type') === 'countdown' && str_ends_with($value, '-01-01')) {
+                    $fail(__('gambar.error.eve'));
+                }
+            }],
+        ], ['type' => __('tempah.error.type'), 'name' => __('gambar.error.name'), 'date.required' => __('gambar.error.date'), 'date.date_format' => __('gambar.error.date'), 'date.after_or_equal' => __('tempah.error.date'), 'date.before' => __('gambar.error.date')]];
+    }
 
     /**
      * @return array<string, array<int, mixed>>

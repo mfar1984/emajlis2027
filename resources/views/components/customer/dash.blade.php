@@ -4,7 +4,9 @@
     // Halaman yang tidak boleh dibuka oleh pembantu tidak disenaraikan, termasuk yang hanya menawarkan pembelian.
     $pages = ['urus.kad' => 'card', 'urus.tetamu' => 'guests', 'urus.meja' => 'tables', 'urus.album' => 'album', 'urus.skrin' => 'screen', 'urus.kad-qr' => 'qr-cards', 'urus.bayaran' => 'payments', 'urus.bersama' => 'helpers'];
     $locked = fn (string $name) => $event && (! $event->plan && $name === 'urus.album' || ! $event->hall_display && $name === 'urus.skrin');
-    $open = fn (string $name) => ! $event || ! isset($pages[$name]) || $event->may($pages[$name]) && ! ($event->viewer && $locked($name));
+    // Acara kamera sahaja tiada kad, tetamu atau meja.
+    $none = $event?->camera_only ? ['urus.kad', 'urus.tetamu', 'urus.meja'] : [];
+    $open = fn (string $name) => ! in_array($name, $none, true) && (! $event || ! isset($pages[$name]) || $event->may($pages[$name]) && ! ($event->viewer && $locked($name)));
     $tabs = $event ? array_filter(['urus' => 'home', 'urus.kad' => 'card', 'urus.tetamu' => 'users', 'urus.album' => 'cam', 'urus.lagi' => 'more'], $open, ARRAY_FILTER_USE_KEY) : [];
     $me = auth('customer')->user();
     // Menu sisi pada komputer menunjukkan setiap halaman. Telefon memakai lima tab di bawah.
@@ -12,7 +14,7 @@
         ...$event ? [
             ['', [['urus', 'home', __('urus.tab.urus')], ['urus.kad', 'card', __('urus.tab.urus.kad')]]],
             [__('urus.tab.urus.tetamu'), [['urus.tetamu', 'users', __('urus.guest.list')], ['urus.meja', 'plan', __('urus.seats')]]],
-            [__('urus.side.day'), [['urus.album', 'cam', __('urus.tab.urus.album')], ['urus.skrin', 'screen', __('menu.wall')], ...$event->plan ? [['urus.kad-qr', 'print', __('menu.table')]] : []]],
+            [__('urus.side.day'), [['urus.album', 'cam', __('urus.tab.urus.album')], ['urus.skrin', 'screen', __('menu.wall')], ...$event->plan ? [['urus.kad-qr', 'print', __($event->camera_only ? 'gambar.print' : 'menu.table')]] : []]],
         ] : [],
         [__('urus.account'), [...$event ? [['urus.bersama', 'team', __('bantu.title')], ['urus.bayaran', 'pay', __('urus.payments')]] : [], ['majlis', 'cal', __('majlis.title')], ['tiket', 'help', __('urus.help')], ['akaun', 'user', __('urus.account')]]],
     ];

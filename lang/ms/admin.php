@@ -1345,6 +1345,8 @@ return [
         'payment_locked' => 'Kumpulan anda tidak boleh melihat tempahan.',
         'no_orders' => 'Belum ada tempahan untuk majlis ini.',
         'name' => 'Nama majlis',
+        'camera_only' => 'Kamera sahaja',
+        'camera_only_about' => 'Tiada kad, RSVP atau meja. Kod QR terus membuka kamera.',
         'name_example' => 'Danial & Sofea',
         'type' => 'Jenis',
         'date' => 'Tarikh',

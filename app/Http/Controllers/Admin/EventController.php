@@ -84,13 +84,14 @@ class EventController extends Controller
         $data = $request->validate([
             'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->whereNull('blocked_at')],
             'order_id' => ['nullable', 'integer', Rule::exists('orders', 'id')->where('customer_id', $request->input('customer_id'))],
+            'camera_only' => ['sometimes', 'boolean'],
         ]);
         $values = People::event($request);
 
         $event = DB::transaction(function () use ($data, $values) {
             // Kad bermula dalam bahasa pelanggan, sama seperti majlis yang ditempah sendiri.
             $locale = Customer::query()->findOrFail($data['customer_id'])->preferredLocale();
-            $event = Event::query()->create([...$values, 'customer_id' => $data['customer_id'], 'locale' => $locale]);
+            $event = Event::query()->create([...$values, ...($data['camera_only'] ?? false) ? EventForm::CAMERA_ONLY : [], 'customer_id' => $data['customer_id'], 'locale' => $locale]);
 
             if ($data['order_id'] ?? null) {
                 // Kunci supaya dua majlis serentak tidak menggunakan baki yang sama.

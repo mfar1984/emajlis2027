@@ -34,6 +34,7 @@
         {{-- Semasa gambar berputar: nama di satu sudut dan kod QR yang boleh diseret. --}}
         <header class="sk-nama" id="nama"><p data-t="kind">{{ $content['kind'] }}</p><h2 @class(['sk-panjang' => mb_strlen($event->name) > 20]) style="--huruf: {{ max(array_map('mb_strlen', explode(' ', $event->name))) }}">{{ $event->name }}</h2><p id="kira"></p><img id="logo" alt="" hidden></header>
         <aside class="sk-kod" id="kod"><b></b></aside>
+        @if ($setup['until'])<div class="sk-detik" id="detik" role="timer" hidden><span data-t="count">{{ __('skrin.count') }}</span><b></b></div>@endif
         <p class="sk-contoh" id="contoh" hidden></p>
         <div class="sk-bar" id="bar" role="toolbar" hidden></div>
         <section class="sk-set" id="set" role="dialog" hidden></section>

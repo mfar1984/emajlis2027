@@ -58,6 +58,7 @@
                             </div>
                         @endforeach
                     </div>
+                    <p>{{ __('gambar.menu') }} <a href="{{ lroute('tempah.kamera') }}">{{ __('gambar.only') }}{!! $go !!}</a></p>
                 </div>
             </div>
 
@@ -112,6 +113,7 @@
                 </div>
             </div>
             <a href="{{ $home }}#pricing">{{ __('nav.pricing') }}</a>
+            <a href="{{ lroute('tempah.kamera') }}">{{ __('gambar.only') }}</a>
             <a href="{{ $home }}#how">{{ __('nav.how') }}</a>
             <a href="{{ lroute($door[0]) }}" class="nav-login">{{ __($door[1]) }}</a>
             <a href="{{ lroute('tempah') }}" class="btn btn-primary">{{ __('nav.create') }}</a>

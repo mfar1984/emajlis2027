@@ -154,7 +154,7 @@ class HelperTest extends TestCase
         $look = ['GET ', 'GET more', 'GET preview', 'GET guests', 'GET guests/list.csv', 'GET tables', 'GET tables/print', 'POST leave'];
         $guests = ['POST guests', 'POST guests/limits', 'PUT guests/{rsvp}', 'DELETE guests/{rsvp}', 'POST guests/{rsvp}/send', 'PUT tables'];
         $album = ['GET album', 'GET album/all.zip', 'GET album/{media}', 'GET qr-cards', 'GET try-camera'];
-        $rest = ['GET card', 'POST card', 'POST card/place', 'POST card/wish', 'POST album', 'POST album/{media}', 'DELETE album/{media}', 'GET screen', 'POST screen', 'GET screen/items', 'POST screen/items', 'GET screen/try'];
+        $rest = ['GET card', 'POST card', 'POST details', 'POST card/place', 'POST card/wish', 'POST album', 'POST album/{media}', 'DELETE album/{media}', 'GET screen', 'POST screen', 'GET screen/items', 'POST screen/items', 'GET screen/try'];
         $open = ['all' => [...$look, ...$guests, ...$album, ...$rest], 'guests' => [...$look, ...$guests], 'view' => [...$look, ...$album]];
         $closed = ['GET payments', 'GET camera', 'POST camera', 'POST screen/buy', 'POST screen/link', 'GET helpers', 'POST helpers', 'PUT helpers/{helper}', 'DELETE helpers/{helper}', 'POST helpers/{helper}/link'];
 
@@ -170,6 +170,8 @@ class HelperTest extends TestCase
                 $photo = $this->event->media()->create(['kind' => 'photo', 'disk' => 'local', 'path' => 'majlis/a.jpg', 'mime' => 'image/jpeg', 'size' => 1]);
                 Storage::disk('local')->put('majlis/a.jpg', 'gambar');
                 [$method, $page] = explode(' ', $name);
+                // Butiran hanya wujud bagi acara kamera sahaja, yang sebaliknya tiada kad atau tetamu.
+                $this->event->update(['camera_only' => $page === 'details']);
                 $this->as($this->partner);
                 $status = $this->call($method, rtrim("/events/{$this->event->id}/".str_replace(['{rsvp}', '{media}', '{helper}'], [$rsvp->id, $photo->id, $helper->id], $page), '/'))->getStatusCode();
                 in_array($name, $allowed, true) ? $this->assertContains($status, [200, 302], "$role $name") : $this->assertSame(403, $status, "$role $name");

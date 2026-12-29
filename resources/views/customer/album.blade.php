@@ -16,7 +16,7 @@
             <h1 class="d-h1">{{ __('urus.tab.urus.album') }}</h1>
             <div class="d-row">
                 @if ($any && $edit)<button type="button" class="d-btn" x-on:click="$refs.kamera.showModal()"><x-customer.icon name="cam" />{{ __('album.settings') }}</button>@endif
-                @if ($any)<a class="d-btn d-tel" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}"><x-customer.icon name="print" />{{ __('menu.table') }}</a>@endif
+                @if ($any)<a class="d-btn d-tel" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}"><x-customer.icon name="print" />{{ __($event->camera_only ? 'gambar.print' : 'menu.table') }}</a>@endif
                 @if ($any)<button type="button" class="d-btn d-pri" x-on:click="$refs.muat.showModal()"><x-customer.icon name="down" />{{ __('album.download') }}</button>@endif
             </div>
         </div>
@@ -37,7 +37,7 @@
                             default => __('kamera.before', ['date' => $at->isoFormat('D MMMM')]),
                         } }}</h2>
                         <p>{{ __('album.about') }} {{ $until ? __('urus.album.until', ['date' => $until]) : __('urus.album.days', ['n' => $event->album_days]) }}</p>
-                        <div class="d-row"><a class="d-btn" href="{{ lroute('urus.cuba-kamera', ['event' => $event]) }}" target="_blank"><x-customer.icon name="cam" />{{ __('album.try') }}</a><a class="d-btn" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}"><x-customer.icon name="print" />{{ __('menu.table') }}</a></div>
+                        <div class="d-row"><a class="d-btn" href="{{ lroute('urus.cuba-kamera', ['event' => $event]) }}" target="_blank"><x-customer.icon name="cam" />{{ __('album.try') }}</a><a class="d-btn" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}"><x-customer.icon name="print" />{{ __($event->camera_only ? 'gambar.print' : 'menu.table') }}</a></div>
                     </div>
                 </div>
                 @if ($edit)<section class="d-box"><h2 class="d-h2">{{ __('album.settings') }}</h2><div class="d-mt"><x-customer.camera-settings :$event /></div></section>@endif

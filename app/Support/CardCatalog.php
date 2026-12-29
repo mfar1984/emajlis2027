@@ -244,7 +244,7 @@ class CardCatalog
     {
         $names = preg_split('/\s+(?:&|dan|and|与)\s+/iu', $own['name'], 2);
 
-        return array_replace($this->sample($this->occasions()[$own['type']], $card, $own['type']), array_filter([
+        return array_replace($this->sample($this->types()[$own['type']], $card, $own['type']), array_filter([
             'name' => $own['name'],
             'stacked' => implode("\n&\n", $names),
             'initials' => implode(' & ', array_map(fn (string $name) => Str::upper(Str::substr($name, 0, 1)), $names)),
@@ -263,6 +263,16 @@ class CardCatalog
         $all = array_merge(...array_column(config('site.occasions'), 'items'));
 
         return $card ? array_filter($all, fn (string $event) => in_array($event, $card['events'], true)) : $all;
+    }
+
+    /**
+     * Semua jenis acara yang boleh ditempah, termasuk yang tidak memerlukan kad.
+     *
+     * @return array<string, string>
+     */
+    public function types(): array
+    {
+        return [...$this->occasions(), ...config('site.camera_occasions')];
     }
 
     /**

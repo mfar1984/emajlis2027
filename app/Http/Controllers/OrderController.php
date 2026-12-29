@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Promotion;
 use App\Support\Chip;
 use App\Support\PromoError;
+use App\Support\QrSvg;
 use App\Support\Sales;
 use App\Support\SalesError;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +37,7 @@ class OrderController extends Controller
         }
 
         return response()->view('marketing.order', [
+            'qr' => $order->status === Order::PAID && $order->event->camera_only && $order->event->active ? QrSvg::make($order->event->cameraUrl()) : null,
             'order' => $order,
             'payment' => $this->open($order),
             'canPay' => $order->status === Order::PENDING && $this->chip->ready() && $order->customer->email,

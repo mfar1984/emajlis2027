@@ -79,3 +79,16 @@
     .sk[data-empty] .sk-qr b { font-size: min(7cqw, 7cqh); }
     .sk[data-empty] .sk-qr span { font-size: min(4cqw, 4cqh); }
 }
+
+/* Kiraan detik di tengah atas. Sepuluh saat terakhir dan ucapan selepasnya memenuhi skrin. */
+.sk-detik { position: fixed; z-index: 6; top: calc(1.6 * var(--sk-u)); left: 50%; translate: -50% 0; border-radius: calc(1 * var(--sk-u)); background: rgb(12 8 7 / .84); padding: calc(.9 * var(--sk-u)) calc(2.2 * var(--sk-u)); color: #fff; text-align: center; pointer-events: none; }
+.sk-detik[hidden] { display: none; }
+.sk-detik span { display: block; font-size: calc(1.25 * var(--sk-u)); font-weight: 600; }
+.sk-detik b { display: block; font-size: calc(4.4 * var(--sk-u)); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sk-detik:not([data-state='wait']) { inset: 0; display: grid; translate: none; place-content: center; border-radius: 0; background: rgb(12 8 7 / .95); }
+.sk-detik:not([data-state='wait']) span { display: none; }
+.sk-detik[data-state='last'] b { font-size: 78vh; line-height: 1; }
+.sk-detik[data-state='done'] b { max-width: 86vw; font-family: var(--font-serif); font-size: min(11vw, 26vh); font-weight: 500; color: #ffd98a; text-wrap: balance; }
+/* Sebelum gambar pertama, nama acara berada di kiri atas, jadi kiraan beralih ke kanan. */
+.sk[data-empty] .sk-detik[data-state='wait'] { left: auto; right: calc(2.6 * var(--sk-u)); translate: none; }
+.sk[data-empty]:has(.sk-detik[data-state='wait']:not([hidden])) .sk-side header { padding-right: calc(27 * var(--sk-u)); }

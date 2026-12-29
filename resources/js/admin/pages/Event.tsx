@@ -20,7 +20,7 @@ type Props = { event: EventHead; customer: Contact } & (
 export default function Event(props: Props) {
     const { t, format } = useText();
     const { event, customer, tab } = props;
-    const about = [event.type, event.at && format(event.at, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }), event.venue].filter(Boolean).join(', ');
+    const about = [event.type, event.camera_only && t('events.camera_only'), event.at && format(event.at, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }), event.venue].filter(Boolean).join(', ');
 
     return (
         <Page
@@ -28,7 +28,7 @@ export default function Event(props: Props) {
             about={about}
             back={{ href: '/events', label: t('modules.events.name') }}
             action={<EventState event={event} />}
-            tabs={<Tabs current={tab} items={(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => ({ key, label: t(`events.tabs.${key}`), href: `/events/${event.id}?tab=${key}`, mark: <Icon name={TABS[key]} /> }))} />}
+            tabs={<Tabs current={tab} items={(Object.keys(TABS) as (keyof typeof TABS)[]).filter((key) => !event.camera_only || key === tab || !['card', 'rsvp', 'seating'].includes(key)).map((key) => ({ key, label: t(`events.tabs.${key}`), href: `/events/${event.id}?tab=${key}`, mark: <Icon name={TABS[key]} /> }))} />}
         >
             {props.tab === 'details' && <Details key={event.id} event={event} customer={customer} data={props.data} />}
             {props.tab === 'card' && <CardTab event={event} data={props.data} />}

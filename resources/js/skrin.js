@@ -9,6 +9,7 @@ import { bar, panel } from './skrin/tetapan';
 const ASK = 4000; // Jarak antara pertanyaan kepada pelayan
 const AHEAD = 12; // Item yang disediakan, supaya jalur kecil pada gaya songket penuh
 const WISH = 4; // Satu ucapan selepas setiap beberapa gambar
+const CHEER = 20; // Saat ucapan selepas kiraan detik tamat
 const YIELD = 2000; // Yang dipintas oleh gambar baharu kekal sekurang-kurangnya selama ini, supaya peralihannya selesai
 
 const $ = (id) => document.getElementById(id);
@@ -559,6 +560,25 @@ const start = () => {
             else if (key === 'm' || key === 's') acts[key === 'm' ? 'mute' : 'set']();
             else if (! empty() && (key === 'ArrowLeft' || key === 'ArrowRight')) step(key === 'ArrowLeft');
         });
+    }
+
+    /* ---------- Kiraan detik ---------- */
+    const clock = $('detik');
+    if (clock) {
+        const drift = setup.now - Date.now();
+        const face = clock.querySelector('b');
+        const tick = () => {
+            const left = Math.ceil((setup.until - drift - Date.now()) / 1000);
+            const two = (n) => String(n).padStart(2, '0');
+            clock.hidden = left <= -CHEER;
+            // Sepuluh saat terakhir dan ucapan selepasnya memenuhi skrin, supaya seluruh dewan boleh mengira bersama.
+            clock.dataset.state = left > 10 ? 'wait' : left > 0 ? 'last' : 'done';
+            const text = left > 10 ? `${left >= 3600 ? `${Math.floor(left / 3600)}:` : ''}${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`
+                : left > 0 ? String(left) : t(setup.year ? 'count.year' : 'count.done').replace(':y', setup.year);
+            if (face.textContent !== text) face.textContent = text;
+            if (left > -CHEER) setTimeout(tick, 1000 - (((Date.now() + drift - setup.until) % 1000) + 1000) % 1000 + 5);
+        };
+        tick();
     }
 
     /* ---------- Pelayan ---------- */
