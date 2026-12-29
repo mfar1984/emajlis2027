@@ -15,24 +15,25 @@ export const peta = (box, { tiles, title, pin, moved }) => {
     // Halaman ini menyembunyikan Referer daripada laman lain, tetapi OpenStreetMap memerlukannya untuk mengenal pengguna petanya.
     L.tileLayer(tiles, { maxZoom: 19, referrerPolicy: 'strict-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
 
-    const place = (at) => {
+    const place = (at, draft = false) => {
         if (! mark) {
             mark = L.marker(at, { icon, draggable: true, autoPan: true, title, alt: title }).addTo(map);
-            mark.on('dragend', () => send(mark.getLatLng()));
+            mark.on('dragend', () => { place(mark.getLatLng()); send(mark.getLatLng()); });
         }
         mark.setLatLng(at);
+        mark.getElement().classList.toggle('d-draf', draft);
     };
     const send = (at) => {
         const { lat, lng } = at.wrap();
         moved(`${lat.toFixed(6)},${lng.toFixed(6)}`);
     };
-    const show = (at) => {
+    const show = (at, draft = false) => {
         if (! at) {
             mark?.remove();
             mark = null;
             return;
         }
-        place(parse(at));
+        place(parse(at), draft);
         map.setView(parse(at), CLOSE);
     };
 

@@ -15,7 +15,8 @@ class PlaceController extends Controller
 {
     public function __invoke(Request $request, Event $event, MapPlace $maps): JsonResponse
     {
-        $text = $request->validate(['text' => ['required', 'string', 'max:3000']], ['text' => __('lokasi.error.none')])['text'];
+        $data = $request->validate(['text' => ['required', 'string', 'max:3000'], 'venue' => ['nullable', 'string', 'max:200']], ['text' => __('lokasi.error.none')]);
+        $text = $data['text'];
 
         if ($pin = MapPlace::point($text)) {
             return response()->json(['place' => ['name' => null, 'pin' => $pin]]);
@@ -34,9 +35,13 @@ class PlaceController extends Controller
         }
 
         // Pautan yang hanya membawa nama: tuan rumah memilih hasil yang betul, atau mengetik tempatnya pada peta di kawasan itu.
-        $places = $place['name'] ? $this->byName($maps, $place['name'], $place['near']) : [];
+        // Pautan paparan peta tidak membawa nama pun, jadi nama yang sudah ditulis dalam borang dicari di situ.
+        $name = $place['name'] ?? MapPlace::words($data['venue'] ?? null);
+        $places = $name ? $this->byName($maps, $name, $place['near']) : [];
 
-        return $places || $place['near'] ? response()->json(['places' => $places ?? [], 'near' => $place['near']]) : $this->found($places);
+        return $places || $place['near']
+            ? response()->json(['places' => $places ?? [], 'near' => $place['near'], 'view' => ! $place['name']])
+            : $this->found($places);
     }
 
     /**

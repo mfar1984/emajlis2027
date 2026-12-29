@@ -23,7 +23,7 @@ class EventForm
             'hosts' => ['nullable', 'string', 'max:120'],
             'locale' => ['required', Rule::in([...array_keys(site_locales()), $event->locale])],
             'ends' => ['nullable', 'date_format:H:i'],
-            'address' => ['nullable', 'string', 'max:300'],
+            'address' => ['nullable', 'string', 'max:300', self::noLink(...)],
             'pin' => ['nullable', 'string', function (string $field, mixed $value, Closure $fail) {
                 if (is_string($value) && ! MapPlace::point($value)) {
                     $fail(__('lokasi.error.pin'));
@@ -36,6 +36,16 @@ class EventForm
             'gift_name' => ['nullable', 'string', 'max:80'],
             'gift_account' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 \-]+$/'],
         ];
+    }
+
+    /**
+     * Pautan peta bukan alamat: tetamu akan melihatnya pada kad, dan ia tidak menjadi pin.
+     */
+    public static function noLink(string $field, mixed $value, Closure $fail): void
+    {
+        if (is_string($value) && MapPlace::hasLink($value)) {
+            $fail(__('lokasi.error.address'));
+        }
     }
 
     /**

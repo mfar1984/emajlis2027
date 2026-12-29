@@ -75,7 +75,7 @@ class CardController extends Controller
             'type' => ['required', Rule::in(array_keys($this->catalog->occasions()))],
             'date' => ['nullable', 'date_format:Y-m-d', 'after:2020-01-01', 'before:+10 years'],
             'time' => ['nullable', 'date_format:H:i'],
-            'venue' => ['nullable', 'string', 'max:200'],
+            'venue' => ['nullable', 'string', 'max:200', EventForm::noLink(...)],
             ...EventForm::card($event),
             'song_id' => ['nullable', 'integer', function (string $field, mixed $value, callable $fail) use ($event) {
                 if (! $this->songs($event)->whereKey($value)->exists()) {

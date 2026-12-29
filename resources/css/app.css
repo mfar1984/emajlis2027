@@ -787,7 +787,7 @@
 .jemput .kad-dock { height: calc(4rem + env(safe-area-inset-bottom)); grid-template-columns: repeat(var(--bilangan), 1fr); padding-bottom: calc(.2rem + env(safe-area-inset-bottom)); }
 .jemput .kad-paper section > h2 { margin-bottom: .75rem; font-family: var(--font-serif); font-size: 1.5rem; font-weight: 500; }
 .jemput .kad-paper { font-size: 1rem; }
-.jemput .kad-paper b { overflow-wrap: anywhere; }
+.jemput .kad-paper :is(b, p) { overflow-wrap: anywhere; }
 .jemput .kad-seal > span { font-size: 1.0625rem; }
 .kad-untuk { margin-bottom: 1.5rem; border-bottom: 1px solid color-mix(in srgb, var(--k-line) 45%, transparent); padding-bottom: 1.25rem; }
 .kad-untuk b { display: block; font-family: var(--font-serif); font-size: 1.375rem; font-weight: 500; }

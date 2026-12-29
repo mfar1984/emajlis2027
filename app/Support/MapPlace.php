@@ -22,6 +22,9 @@ class MapPlace
     /** Alamat penuh hanya dibaca dan tidak pernah dibuka, jadi domain Google setiap negara diterima. */
     private const GOOGLE = '~^((www|maps)\.)?google\.(com|[a-z]{2}|com?\.[a-z]{2})$~';
 
+    /** Pautan peta di tengah-tengah teks. Corak yang sama ada dalam resources/js/tempat.js. */
+    private const LINK = '~(?<![\w.@/-])(?:https?://)?(?:maps\.app\.goo\.gl|goo\.gl/maps|maps\.google\.[a-z.]{2,6}|(?:www\.)?google\.[a-z.]{2,6}/maps)(?![\w.-])\S*~i';
+
     private const HOPS = 5;
 
     private const NUMBER = '[+-]?\d{1,3}(?:\.\d+)?';
@@ -46,11 +49,24 @@ class MapPlace
      */
     public static function link(string $text): ?string
     {
-        if (preg_match('~https?://\S+~i', $text, $found)) {
-            return $found[0];
+        if (! preg_match(self::LINK, $text, $found) && ! preg_match('~https?://\S+~i', $text, $found)) {
+            return null;
         }
 
-        return preg_match('~(?<![\w.@-])(maps\.app\.goo\.gl|goo\.gl/maps|(?:(?:www|maps)\.)?google\.[a-z.]{2,6}/maps)\S*~i', $text, $found) ? "https://$found[0]" : null;
+        return preg_match('~^https?://~i', $found[0]) ? $found[0] : "https://$found[0]";
+    }
+
+    /**
+     * Nama atau alamat tanpa pautan peta, supaya tetamu tidak melihat pautan panjang pada kad.
+     */
+    public static function words(?string $text): ?string
+    {
+        return $text === null ? null : (trim((string) preg_replace(self::LINK, '', $text), " \t\r\n,") ?: null);
+    }
+
+    public static function hasLink(string $text): bool
+    {
+        return preg_match(self::LINK, $text) === 1;
     }
 
     /**

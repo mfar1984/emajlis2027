@@ -201,6 +201,7 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-pin-tanda path { fill: var(--d-acc); stroke: #fff; stroke-width: 2; }
 .d-pin-tanda circle { fill: #fff; }
 .d-pin-tanda svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
+.d-pin-tanda.d-draf { opacity: .6; filter: grayscale(1); }
 .d-pin-nota { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 18px; margin-top: 6px; }
 .d-pin-nota p { min-width: 0; flex: 1 1 260px; font-size: 13px; color: var(--d-mute); }
 .d-pin-nota p[data-semak='true'] { font-weight: 600; color: #8a5a00; }

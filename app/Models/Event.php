@@ -60,6 +60,16 @@ class Event extends Model
         return Attribute::set(fn (?string $value) => MapPlace::point($value));
     }
 
+    protected function venue(): Attribute
+    {
+        return Attribute::get(MapPlace::words(...));
+    }
+
+    protected function address(): Attribute
+    {
+        return Attribute::get(MapPlace::words(...));
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
