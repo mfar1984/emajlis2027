@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Order;
+use App\Models\Rsvp;
 use App\Support\Seating;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -88,7 +90,7 @@ class CustomerDashboardTest extends TestCase
         }
 
         $this->post("/events/$mine/card", $this->card())->assertNotFound();
-        $this->put("/events/$mine/tables", ['items' => [], 'seats' => []])->assertNotFound();
+        $this->put("/events/$mine/tables", ['items' => [], 'places' => []])->assertNotFound();
         $this->put("/events/$mine/guests/$rsvp->id", $this->guest())->assertNotFound();
         $this->delete("/events/$mine/guests/$rsvp->id")->assertNotFound();
         $this->post("/events/$mine/camera", ['plan' => 'basic'])->assertNotFound();
@@ -160,7 +162,7 @@ class CustomerDashboardTest extends TestCase
         $items = array_map(fn (int $n) => $this->table("m$n", ['x' => 120 * ($n % 20) + 100, 'y' => 130 * intdiv($n, 20) + 100]), range(1, 400));
         $items[0] = $this->table('m1', ['shape' => 'half', 'seats' => 6, 'turn' => 270, 'tag' => 'Rakan sekolah']);
         $items[1]['tag'] = '';
-        $this->put("/events/$event->id/tables", ['items' => $items, 'seats' => [$rsvp->id => 'm1'], 'expected' => 4000, 'table_seats' => 10])->assertSessionHasNoErrors();
+        $this->put("/events/$event->id/tables", ['items' => $items, 'places' => $this->together([$rsvp->id => 'm1']), 'expected' => 4000, 'table_seats' => 10])->assertSessionHasNoErrors();
 
         $event->refresh();
         $this->assertSame([400, 'half', 'Rakan sekolah', 4000, 10], [count($event->floor), $event->floor[0]['shape'], $event->floor[0]['tag'], $event->expected, $event->table_seats]);
@@ -170,7 +172,7 @@ class CustomerDashboardTest extends TestCase
         $this->assertStringContainsString('M1, Rakan sekolah', $this->get("/events/$event->id/guests/list.csv")->streamedContent());
         $this->get("/events/$event->id/tables/print")->assertOk()->assertInertia(fn ($page) => $page->component('Print')->where('data.items.0.tag', 'Rakan sekolah'));
 
-        $this->put("/events/$event->id/tables", ['items' => [$this->table('m1', ['tag' => str_repeat('a', 41), 'turn' => 45])], 'seats' => []])->assertSessionHasErrors(['items.0.tag', 'items.0.turn']);
+        $this->put("/events/$event->id/tables", ['items' => [$this->table('m1', ['tag' => str_repeat('a', 41), 'turn' => 45])], 'places' => []])->assertSessionHasErrors(['items.0.tag', 'items.0.turn']);
         $this->assertCount(400, $event->refresh()->floor);
     }
 
@@ -179,8 +181,8 @@ class CustomerDashboardTest extends TestCase
         $event = $this->event(['plan' => null]);
         $rsvp = $event->rsvps()->create(['name' => 'Faiz', 'reply' => 'yes', 'pax' => 2]);
         $this->get("/events/$event->id/tables")->assertOk()->assertInertia(fn ($page) => $page->component('Seating')->where('locked', false));
-        $this->put("/events/$event->id/tables", ['items' => [$this->table('m1')], 'seats' => [$rsvp->id => 'm1']])->assertSessionHasNoErrors();
-        $this->assertSame('m1', $rsvp->refresh()->seat_table);
+        $this->put("/events/$event->id/tables", ['items' => [$this->table('m1')], 'places' => $this->together([$rsvp->id => 'm1'])])->assertSessionHasNoErrors();
+        $this->assertSame('m1', $rsvp->refresh()->firstTable());
         $this->get("/events/$event->id/tables/print")->assertOk();
         $this->get("/events/$event->id/guests")->assertSee('M1');
         $this->get("/events/$event->id")->assertSee("/events/$event->id/tables");
@@ -189,7 +191,7 @@ class CustomerDashboardTest extends TestCase
     public function test_tables_and_markers_take_any_name_and_a_colour(): void
     {
         $event = $this->event();
-        $save = fn (array ...$items) => $this->put("/events/$event->id/tables", ['items' => $items, 'seats' => []]);
+        $save = fn (array ...$items) => $this->put("/events/$event->id/tables", ['items' => $items, 'places' => []]);
         $marker = fn (array $changes) => ['id' => 'k1', 'kind' => 'marker', 'what' => 'pelamin', 'x' => 200, 'y' => 60, 'turn' => 0, ...$changes];
 
         $save($this->table('m1', ['label' => 'Keluarga pengantin lelaki', 'colour' => 'teal']), $this->table('m2', ['x' => 400, 'colour' => null]), $marker(['name' => 'Singgahsana Nisa']), $marker(['id' => 'k2', 'what' => 'other', 'name' => '']))->assertSessionHasNoErrors();
@@ -201,24 +203,68 @@ class CustomerDashboardTest extends TestCase
         $save($this->table('m1', ['label' => str_repeat('a', 41), 'colour' => 'red;']), $marker(['name' => str_repeat('a', 41)]))->assertSessionHasErrors(['items.0.label', 'items.0.colour', 'items.1.name']);
     }
 
-    public function test_families_keep_their_order_around_the_table(): void
+    public function test_every_guest_has_a_seat_of_their_own(): void
+    {
+        $event = $this->event(['floor' => [$this->table('m1'), $this->table('m2', ['x' => 400, 'tag' => 'Kanak-kanak'])]]);
+        $faiz = $event->rsvps()->create(['name' => 'Faiz', 'reply' => 'yes', 'pax' => 3, 'members' => ['Isteri', 'Anak']]);
+        $geng = $event->rsvps()->create(['name' => 'Geng', 'reply' => 'yes', 'pax' => 1]);
+        $url = "/events/$event->id/tables";
+        $person = fn (string $name, ?string $table, ?int $seat) => compact('name', 'table', 'seat');
+        $stamp = $this->get($url)->viewData('page')['props']['data']['stamp'];
+        $save = fn (array $places, array $more = []) => $this->put($url, ['items' => $event->floor, 'places' => $places, ...$more]);
+
+        // Anak duduk di meja lain, jauh daripada keluarganya.
+        $save([$faiz->id => [$person('Faiz', 'm1', 0), $person('Isteri', 'm1', 5), $person('Anak', 'm2', 7)], $geng->id => [$person('Geng', 'm2', 0)]])->assertSessionHasNoErrors();
+        $this->assertSame([[['m1', 0], ['m1', 5], ['m2', 7]], [['m2', 0]]], [$faiz->refresh()->places, $geng->refresh()->places]);
+        $this->assertSame('M1; M2, Kanak-kanak', Seating::label($event, $faiz));
+        $this->assertSame(['M1' => ['Faiz', 'Isteri'], 'M2, Kanak-kanak' => ['Anak']], Seating::tables($event, $faiz));
+        $this->get($faiz->url())->assertOk()->assertSee('Faiz, Isteri')->assertSee('M2, Kanak-kanak');
+        $rows = array_map(fn (string $line) => str_getcsv($line), explode("\n", trim($this->get("/events/$event->id/guests/list.csv")->streamedContent())));
+        $this->assertContains('M2, Kanak-kanak', collect($rows)->first(fn (array $row) => ($row[1] ?? '') === 'Anak'));
+        $this->assertContains('M1', collect($rows)->first(fn (array $row) => ($row[1] ?? '') === 'Isteri'));
+
+        // Bertukar tempat antara dua keluarga. Isteri dipindahkan oleh orang lain sementara halaman ini terbuka.
+        $before = ['stamp' => $stamp, 'moved' => false, 'places' => [$faiz->id => $faiz->seating(), $geng->id => $geng->seating()]];
+        $faiz->update(['places' => [['m1', 0], ['m1', 9], ['m2', 7]]]);
+        $save([$faiz->id => [$person('Faiz', 'm1', 0), $person('Isteri', 'm1', 5), $person('Anak', 'm2', 0)], $geng->id => [$person('Geng', 'm2', 7)]], ['before' => $before])->assertSessionHasNoErrors();
+        $this->assertSame([[['m1', 0], ['m1', 9], ['m2', 0]], [['m2', 7]]], [$faiz->refresh()->places, $geng->refresh()->places]);
+
+        // Kerusi yang sudah diambil atau tidak wujud diganti dengan kerusi kosong pertama.
+        $save([$faiz->id => [$person('Faiz', 'm1', 3), $person('Isteri', 'm1', 3), $person('Anak', 'm1', 40)]])->assertSessionHasNoErrors();
+        $this->assertSame([[['m1', 3], ['m1', 0], ['m1', 1]], null], [$faiz->refresh()->places, $geng->refresh()->places]);
+
+        // Halaman lama yang belum mengenali kerusi setiap orang tidak mengosongkan pelan.
+        $this->put($url, ['items' => $event->floor, 'seats' => []])->assertSessionHasErrors('seats');
+        $this->assertNotNull($faiz->refresh()->places);
+    }
+
+    public function test_guests_keep_their_seats_when_the_reply_changes(): void
+    {
+        $event = $this->event(['floor' => [$this->table('m1')]]);
+        $rsvp = $event->rsvps()->create(['name' => 'Faiz', 'reply' => 'yes', 'pax' => 3, 'members' => ['Isteri', 'Anak'], 'places' => [['m1', 0], ['m1', 1], ['m1', 2]]]);
+
+        $rsvp->update(['pax' => 2, 'members' => ['Anak']]);
+        $this->assertSame([['m1', 0], ['m1', 2]], $rsvp->refresh()->places);
+        $rsvp->update(['members' => ['Adam']]);
+        $this->assertSame([['m1', 0], ['m1', 2]], $rsvp->refresh()->places);
+        $rsvp->update(['pax' => 3, 'members' => ['Ibu', 'Adam']]);
+        $this->assertSame([['m1', 0], null, ['m1', 2]], $rsvp->refresh()->places);
+        $this->assertSame(1, $rsvp->unseated());
+        $rsvp->update(['reply' => 'no']);
+        $this->assertNull($rsvp->refresh()->places);
+    }
+
+    public function test_seated_families_get_a_seat_each_when_upgrading(): void
     {
         $event = $this->event();
-        [$a, $b, $c] = array_map(fn (string $name) => $event->rsvps()->create(['name' => $name, 'reply' => 'yes', 'pax' => 2])->id, ['A', 'B', 'C']);
-        $save = fn (array $seats, array $order, array $more = []) => $this->put("/events/$event->id/tables", ['items' => [$this->table('m1'), $this->table('m2', ['x' => 400])], 'seats' => $seats, 'order' => $order, ...$more]);
-        $order = fn () => $event->rsvps()->orderBy('id')->pluck('seat_order')->all();
+        $rows = array_map(fn (array $row) => $event->rsvps()->create(['reply' => 'yes', ...$row]), [['name' => 'A', 'pax' => 2], ['name' => 'B', 'pax' => 3], ['name' => 'C', 'pax' => 1]]);
+        $migration = require database_path('migrations/2027_01_07_000001_seat_every_guest.php');
+        $migration->down();
+        DB::table('rsvps')->where('id', $rows[0]->id)->update(['seat_table' => 'm1', 'seat_order' => 1]);
+        DB::table('rsvps')->where('id', $rows[1]->id)->update(['seat_table' => 'm1', 'seat_order' => 0]);
+        $migration->up();
 
-        $save([$a => 'm1', $b => 'm1', $c => null], [$a => 1, $b => 0, $c => 4])->assertSessionHasNoErrors();
-        $this->assertSame([1, 0, null], $order());
-
-        // Dipindahkan ke meja lain. Giliran yang tidak disentuh di sini kekal seperti yang disimpan oleh orang lain.
-        $event->rsvps()->whereKey($b)->update(['seat_order' => 3]);
-        $stamp = $this->get("/events/$event->id/tables")->viewData('page')['props']['data']['stamp'];
-        $save([$a => 'm2', $b => 'm1', $c => null], [$a => 0, $b => 0, $c => null], ['before' => ['stamp' => $stamp, 'moved' => false, 'seats' => [$a => 'm1', $b => 'm1', $c => null], 'order' => [$a => 1, $b => 0, $c => null]]])->assertSessionHasNoErrors();
-        $this->assertSame([0, 3, null], $order());
-        $this->assertSame('m2', $event->rsvps()->find($a)->seat_table);
-
-        $save([$a => 'm1'], [$a => -1])->assertSessionHasErrors("order.$a");
+        $this->assertSame([[['m1', 3], ['m1', 4]], [['m1', 0], ['m1', 1], ['m1', 2]], null], array_map(fn (Rsvp $rsvp) => $rsvp->refresh()->places, $rows));
     }
 
     public function test_camera_is_added_once_with_the_card_price_taken_off(): void

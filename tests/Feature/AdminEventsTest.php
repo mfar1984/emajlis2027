@@ -88,18 +88,18 @@ class AdminEventsTest extends TestCase
         $this->assertSame(4, $faiz->pax);
 
         $this->actingAs($event->customer, 'customer');
-        $save = fn (array $items, array $seats) => $this->put("http://localhost/events/$event->id/tables", ['items' => $items, 'seats' => $seats]);
+        $save = fn (array $items, array $seats) => $this->put("http://localhost/events/$event->id/tables", ['items' => $items, 'places' => $this->together($seats)]);
         $save([$this->table('m1', 8)], [$faiz->id => 'm1', $geng->id => 'm1'])->assertSessionHasErrors('seats');
         $this->assertNull($event->refresh()->floor);
 
         $save([$this->table('m1', 10, ['reserved' => true])], [$faiz->id => 'm1', $geng->id => 'tiada', $rosnah->id => 'm1'])->assertSessionHasNoErrors();
-        $this->assertSame(['m1', null, null], [$faiz->refresh()->seat_table, $geng->refresh()->seat_table, $rosnah->refresh()->seat_table]);
+        $this->assertSame(['m1', null, null], [$faiz->refresh()->firstTable(), $geng->refresh()->firstTable(), $rosnah->refresh()->firstTable()]);
         $this->assertTrue($event->refresh()->floor[0]['reserved']);
         $this->get("http://portal.localhost/events/$event->id?tab=rsvp")->assertInertia(fn ($page) => $page->where('data.totals', ['yes' => 10, 'maybe' => 0, 'no' => 1, 'wait' => 0, 'unseated' => 6]));
 
-        // Keluarga yang bertambah mesti dipilih mejanya semula, dan meja yang dibuang mengosongkan tempat.
+        // Hanya orang yang baharu perlu dipilih kerusinya, dan meja yang dibuang mengosongkan tempat.
         $this->put("http://portal.localhost/events/$event->id/rsvps/$faiz->id", ['name' => 'Faiz', 'reply' => 'yes', 'pax' => 9, 'members' => []])->assertSessionHasNoErrors();
-        $this->assertNull($faiz->refresh()->seat_table);
+        $this->assertSame([['Faiz', 0], ['Faiz +1', null]], array_map(fn (array $person) => [$person['name'], $person['seat']], array_slice($faiz->refresh()->seating(), 0, 2)));
 
         $other = $this->event(['name' => 'Lain']);
         $this->put("http://portal.localhost/events/$other->id/rsvps/$faiz->id", ['name' => 'X', 'reply' => 'yes', 'pax' => 1, 'members' => []])->assertNotFound();
@@ -110,22 +110,22 @@ class AdminEventsTest extends TestCase
     public function test_staff_and_the_customer_change_the_same_floor_plan(): void
     {
         $event = $this->event(['floor' => [$this->table('m1', 10, ['colour' => 'teal'])]]);
-        $rsvp = $event->rsvps()->create(['name' => 'Faiz', 'reply' => 'yes', 'pax' => 2, 'seat_table' => 'm1', 'seat_order' => 0]);
+        $rsvp = $event->rsvps()->create(['name' => 'Faiz', 'reply' => 'yes', 'pax' => 2, 'places' => [['m1', 0], ['m1', 4]]]);
         $url = "http://portal.localhost/events/$event->id";
-        $stamp = $this->get("$url?tab=seating")->assertInertia(fn ($page) => $page->where('data.items.0.colour', 'teal')->where('data.parties.0.order', 0))->viewData('page')['props']['data']['stamp'];
-        $before = ['stamp' => $stamp, 'moved' => true, 'seats' => [$rsvp->id => 'm1']];
+        $stamp = $this->get("$url?tab=seating")->assertInertia(fn ($page) => $page->where('data.items.0.colour', 'teal')->where('data.parties.0.people.1', ['name' => 'Faiz +1', 'table' => 'm1', 'seat' => 4]))->viewData('page')['props']['data']['stamp'];
+        $before = ['stamp' => $stamp, 'moved' => true, 'places' => [$rsvp->id => $rsvp->seating()]];
 
-        $this->put("$url/seating", ['items' => [$this->table('m1', 10), $this->table('m2', 8, ['x' => 400])], 'seats' => [$rsvp->id => 'm2'], 'before' => $before])->assertSessionHasNoErrors();
-        $this->assertSame('m2', $rsvp->refresh()->seat_table);
+        $this->put("$url/seating", ['items' => [$this->table('m1', 10), $this->table('m2', 8, ['x' => 400])], 'places' => $this->together([$rsvp->id => 'm2']), 'before' => $before])->assertSessionHasNoErrors();
+        $this->assertSame([['m2', 0], ['m2', 1]], $rsvp->refresh()->places);
         $this->assertDatabaseHas('audit_logs', ['event' => 'event_seating_updated', 'subject' => $event->name]);
 
         // Halaman pelanggan yang dibuka sebelum itu tidak menulis semula perubahan staf.
-        $this->actingAs($event->customer, 'customer')->put("http://localhost/events/$event->id/tables", ['items' => [], 'seats' => [], 'before' => $before])->assertSessionHasErrors('seats');
+        $this->actingAs($event->customer, 'customer')->put("http://localhost/events/$event->id/tables", ['items' => [], 'places' => [], 'before' => $before])->assertSessionHasErrors('seats');
         $this->assertCount(2, $event->refresh()->floor);
 
         $this->actingAs(Staff::factory()->can(['events.view'])->create(), 'staff');
         $this->get("$url?tab=seating")->assertOk();
-        $this->put("$url/seating", ['items' => [], 'seats' => []])->assertForbidden();
+        $this->put("$url/seating", ['items' => [], 'places' => []])->assertForbidden();
     }
 
     public function test_guest_photos_need_the_special_permission(): void

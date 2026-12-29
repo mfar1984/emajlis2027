@@ -348,26 +348,26 @@ class HelperTest extends TestCase
         $stamp = fn () => $this->get($url)->viewData('page')['props']['data']['stamp'];
         $this->helper('guests');
         $this->as($this->owner);
-        $before = ['stamp' => $stamp(), 'moved' => false, 'seats' => [$a => null, $b => null]];
+        $before = ['stamp' => $stamp(), 'moved' => false, 'places' => $this->together([$a => null, $b => null])];
 
         // Kedua-duanya membuka pelan yang sama. Seorang mendudukkan A, seorang lagi mendudukkan B.
-        $this->put($url, ['items' => [$table('m1'), $table('m2')], 'seats' => [$a => 'm1', $b => null], 'before' => $before])->assertSessionHasNoErrors();
-        $this->as($this->partner)->put($url, ['items' => [$table('m1'), $table('m2')], 'seats' => [$a => null, $b => 'm2'], 'before' => $before])->assertSessionHasNoErrors();
-        $this->assertSame(['m1', 'm2'], [$this->rsvp->refresh()->seat_table, $second->refresh()->seat_table]);
+        $this->put($url, ['items' => [$table('m1'), $table('m2')], 'places' => $this->together([$a => 'm1', $b => null]), 'before' => $before])->assertSessionHasNoErrors();
+        $this->as($this->partner)->put($url, ['items' => [$table('m1'), $table('m2')], 'places' => $this->together([$a => null, $b => 'm2']), 'before' => $before])->assertSessionHasNoErrors();
+        $this->assertSame(['m1', 'm2'], [$this->rsvp->refresh()->firstTable(), $second->refresh()->firstTable()]);
 
         // Tetamu yang ditambah dan didudukkan selepas halaman dibuka kekal di mejanya, dan kiraan yang tidak disentuh tidak ditulis semula.
-        $late = $this->event->rsvps()->create(['name' => 'Lewat', 'reply' => 'yes', 'pax' => 1, 'seat_table' => 'm2']);
+        $late = $this->event->rsvps()->create(['name' => 'Lewat', 'reply' => 'yes', 'pax' => 1, 'places' => [['m2', 5]]]);
         $this->event->update(['expected' => 700, 'table_seats' => 8]);
-        $this->put($url, ['items' => [$table('m1'), $table('m2')], 'seats' => [$a => null, $b => null], 'expected' => 500, 'table_seats' => 10, 'before' => [...$before, 'expected' => 500, 'table_seats' => 8]])->assertSessionHasNoErrors();
-        $this->assertSame(['m2', 700, 10], [$late->refresh()->seat_table, $this->event->refresh()->expected, $this->event->table_seats]);
+        $this->put($url, ['items' => [$table('m1'), $table('m2')], 'places' => $this->together([$a => null, $b => null]), 'expected' => 500, 'table_seats' => 10, 'before' => [...$before, 'expected' => 500, 'table_seats' => 8]])->assertSessionHasNoErrors();
+        $this->assertSame(['m2', 700, 10], [$late->refresh()->firstTable(), $this->event->refresh()->expected, $this->event->table_seats]);
 
         // Meja yang dipilih sudah dibuang oleh orang lain.
-        $this->put($url, ['items' => [$table('m1'), $table('m2')], 'seats' => [$a => 'm9', $b => null], 'before' => $before])->assertSessionHasErrors('seats');
-        $this->assertSame('m1', $this->rsvp->refresh()->seat_table);
+        $this->put($url, ['items' => [$table('m1'), $table('m2')], 'places' => $this->together([$a => 'm9', $b => null]), 'before' => $before])->assertSessionHasErrors('seats');
+        $this->assertSame('m1', $this->rsvp->refresh()->firstTable());
 
         // Pelan yang sudah diubah oleh orang lain tidak ditulis semula.
-        $this->put($url, ['items' => [$table('m1'), $table('m2'), $table('m3')], 'seats' => [$a => 'm1', $b => 'm2'], 'before' => [...$before, 'moved' => true]])->assertSessionHasNoErrors();
-        $this->put($url, ['items' => [$table('m1')], 'seats' => [], 'before' => [...$before, 'moved' => true]])->assertSessionHasErrors('seats');
+        $this->put($url, ['items' => [$table('m1'), $table('m2'), $table('m3')], 'places' => $this->together([$a => 'm1', $b => 'm2']), 'before' => [...$before, 'moved' => true]])->assertSessionHasNoErrors();
+        $this->put($url, ['items' => [$table('m1')], 'places' => [], 'before' => [...$before, 'moved' => true]])->assertSessionHasErrors('seats');
         $this->assertCount(3, $this->event->refresh()->floor);
     }
 

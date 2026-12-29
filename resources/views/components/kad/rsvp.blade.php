@@ -1,4 +1,4 @@
-@props(['event', 'rsvp', 'problems', 'input', 'answered', 'preview', 'table', 'over'])
+@props(['event', 'rsvp', 'problems', 'input', 'answered', 'preview', 'tables', 'over'])
 @php
     $max = $rsvp?->max ?? $event->open_max;
     $replied = $rsvp && $rsvp->reply !== 'wait';
@@ -18,7 +18,7 @@
                 @if ($answered)<p role="status">{{ __($rsvp->reply === 'no' ? 'jemput.thanks.no' : 'jemput.thanks') }}</p>@endif
                 <b class="kad-name">{{ $rsvp->reply === 'no' ? __('kad.no') : __('jemput.coming', ['n' => $rsvp->pax]) }}</b>
                 @if ($rsvp->reply !== 'no')<p>{{ implode(', ', array_column(array_filter($rsvp->everyone(), fn ($person) => $person['coming']), 'name')) }}</p>@endif
-                @if ($table)<p class="kad-meja">{{ __('jemput.table') }}<b>{{ $table }}</b></p>@endif
+                @if ($tables)<p class="kad-meja">{{ __('jemput.table') }}@foreach ($tables as $table => $names)<b>{{ $table }}</b>@if (count($tables) > 1){{ implode(', ', $names) }}@endif @endforeach</p>@endif
                 <button type="button" class="kad-choice kad-lebar" x-on:click="done = false">{{ __('jemput.change') }}</button>
             </div>
         @endif

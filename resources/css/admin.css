@@ -485,6 +485,11 @@ form:has(.seating.wide) .savebar { position: fixed; z-index: 41; inset: auto 0 0
 .floor .top.vip { fill: #fbf1d9; stroke: #b98a2c; }
 .floor .top.main { fill: #f9ece6; stroke: #b0522f; }
 .floor .seat.taken { fill: #71717a; }
+.floor .reach { fill: transparent; }
+.floor .on [data-seat]:hover .seat { stroke: var(--accent); stroke-width: 2.4; }
+.floor .ghost { pointer-events: none; }
+.floor .ghost rect { fill: var(--accent); }
+.floor .ghost text { font-size: 14px; font-weight: 600; fill: #fff; }
 .floor .top.full { fill: #52525b; stroke: #3f3f46; }
 .floor text.full { fill: #fff; }
 .floor .top.reserved { fill: #efeff0; stroke: #b4b4bb; stroke-dasharray: 4 4; }
@@ -492,6 +497,7 @@ form:has(.seating.wide) .savebar { position: fixed; z-index: 41; inset: auto 0 0
 .floor .tagged-top .top { stroke: var(--tag); stroke-width: 2.6; }
 .floor .coloured .top { fill: color-mix(in srgb, var(--tag) 14%, #fff); }
 .floor .tagged-top .seat.taken { fill: var(--tag); stroke: var(--tag); }
+.floor .item .seat.picked { fill: var(--accent); stroke: var(--ink); stroke-width: 2.4; }
 .floor .tagged-top .top.full { fill: var(--tag); }
 .floor .free .top { fill: #e5f2ea; stroke: var(--ok); stroke-width: 2.4; }
 .floor .marker { fill: #ececef; stroke: #b4b4bb; }
@@ -570,16 +576,22 @@ i.tag { margin-left: 8px; font-style: normal; }
 .shots .tag { position: absolute; left: 6px; bottom: 6px; margin: 0; background: rgb(255 255 255 / .92); }
 .viewer :is(img, video, audio) { display: block; width: 100%; border-radius: 8px; }
 .waiting { display: flex; flex-wrap: wrap; gap: 8px; max-height: 240px; overflow-y: auto; }
+.waiting.one { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.waiting.one span { width: 100%; font-weight: 500; }
 .waiting b { color: var(--mute); }
 .waiting [aria-pressed=true] { border-color: var(--accent); background: #f9ece6; }
 .sitters { display: grid; }
 .sitters h3 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 14px; font-weight: 600; }
-.sitters > div:not(.field) { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 8px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.sitters > div:not(.field) { display: grid; grid-template-columns: 22px minmax(0, 1fr) 122px auto; align-items: center; gap: 2px 6px; padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .sitters b { font-weight: 500; }
 .sitters small { display: block; color: var(--mute); }
 .sitters .seats { color: var(--mute); font-variant-numeric: tabular-nums; }
-.sitters .row { grid-column: 2; flex-wrap: nowrap; gap: 4px; margin-top: 6px; }
-.sitters .row select { flex: 1; min-width: 0; height: var(--control); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; }
+.sitters .who { min-height: 32px; padding: 0 6px; margin-left: -6px; border: 0; border-radius: 6px; background: none; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+.sitters .who:hover { background: #f1f1f2; }
+.sitters .who[aria-pressed=true] { background: var(--accent); color: #fff; }
+.sitters > .note { margin: 0 0 8px; }
+.sitters > .said { margin: 10px 0 0; font-weight: 500; color: var(--ink); }
+.sitters > div:not(.field) > select { width: 100%; min-width: 0; height: var(--control); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; }
 .sitters > .field { margin-top: 10px; }
 .swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 5px; }
 .swatches span { width: 100%; font-weight: 500; }

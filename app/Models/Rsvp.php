@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 /**
  * Satu jemputan untuk satu keluarga atau kumpulan, bersama jawapannya. 'pax' ialah jumlah orang yang hadir.
  */
-#[Fillable(['name', 'phone', 'reply', 'pax', 'members', 'people', 'max', 'wish', 'seat_table', 'seat_order', 'by_staff', 'sent_at', 'answered_at'])]
+#[Fillable(['name', 'phone', 'reply', 'pax', 'members', 'people', 'max', 'wish', 'places', 'by_staff', 'sent_at', 'answered_at'])]
 class Rsvp extends Model
 {
     public const YES = 'yes';
@@ -39,6 +39,12 @@ class Rsvp extends Model
     protected static function booted(): void
     {
         static::creating(fn (self $rsvp) => $rsvp->token ??= Str::random(24));
+        // Setiap orang kekal di kerusinya apabila jawapan keluarga berubah. Orang baharu belum duduk.
+        static::updating(function (self $rsvp) {
+            if ($rsvp->places && $rsvp->isDirty(['name', 'reply', 'pax', 'members', 'people'])) {
+                $rsvp->reseat((new self)->setRawAttributes($rsvp->getRawOriginal())->seating());
+            }
+        });
         // Ucapan yang diubah selepas diluluskan untuk skrin dewan mesti diluluskan semula.
         // Kelulusan dibaca daripada pangkalan data, kerana ia boleh diberi semasa tetamu sedang mengubah ucapannya.
         static::updated(function (self $rsvp) {
@@ -50,7 +56,7 @@ class Rsvp extends Model
 
     protected function casts(): array
     {
-        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'seat_order' => 'integer', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'on_screen' => 'boolean'];
+        return ['members' => 'array', 'people' => 'array', 'pax' => 'integer', 'max' => 'integer', 'places' => 'array', 'by_staff' => 'boolean', 'sent_at' => 'datetime', 'answered_at' => 'datetime', 'on_screen' => 'boolean'];
     }
 
     protected function phone(): Attribute
@@ -74,7 +80,7 @@ class Rsvp extends Model
     }
 
     /**
-     * Rekod jawapan mengikut nama. Meja dilepaskan jika keluarga ini tidak lagi muat atau tidak lagi hadir.
+     * Rekod jawapan mengikut nama.
      *
      * @param  array<int, array{name: string, coming: bool}>  $people
      */
@@ -85,15 +91,79 @@ class Rsvp extends Model
         $coming = array_filter($people, fn (array $person) => $person['coming']);
         $pax = max(1, count($coming));
 
-        if (! $seated || $pax > $this->pax) {
-            $this->seat_table = null;
-        }
-
         return $this->fill([
             'reply' => $reply, 'people' => $people, 'pax' => $pax, 'answered_at' => $at,
             // Orang pertama ialah wakil keluarga, dan namanya sudah ada dalam "name".
             'members' => array_values(array_column(array_diff_key($coming, [0 => true]), 'name')),
         ]);
+    }
+
+    /**
+     * Setiap orang yang memerlukan kerusi, bersama tempatnya. Orang yang tidak dinamakan ditulis "Faiz +1".
+     *
+     * @return list<array{name: string, table: ?string, seat: ?int}>
+     */
+    public function seating(): array
+    {
+        if (! in_array($this->reply, self::SEATED, true)) {
+            return [];
+        }
+
+        $names = array_slice(array_column(array_filter($this->everyone(), fn (array $person) => $person['coming']), 'name'), 0, $this->pax);
+
+        for ($n = 1; count($names) < $this->pax; $n++) {
+            $names[] = "$this->name +$n";
+        }
+
+        return array_map(fn (string $name, int $i) => ['name' => $name, 'table' => $this->places[$i][0] ?? null, 'seat' => $this->places[$i][1] ?? null], $names, array_keys($names));
+    }
+
+    /**
+     * Beri tempat lama kepada nama yang sama. Jika bilangan orang tidak berubah, nama yang ditukar kekal di kerusinya.
+     *
+     * @param  list<array{name: string, table: ?string, seat: ?int}>  $before
+     */
+    private function reseat(array $before): void
+    {
+        $now = $this->seating();
+        $same = count($now) === count($before);
+        $places = [];
+
+        foreach ($now as $i => $person) {
+            $at = array_search($person['name'], array_map(fn (array $old) => $old['name'], $before), true);
+
+            if ($at !== false) {
+                $places[$i] = [$before[$at]['table'], $before[$at]['seat']];
+                unset($before[$at]);
+            }
+        }
+
+        foreach ($now as $i => $person) {
+            $places[$i] ??= $same && isset($before[$i]) ? [$before[$i]['table'], $before[$i]['seat']] : [null, null];
+        }
+
+        ksort($places);
+        $this->seat($places);
+    }
+
+    /**
+     * @param  array<int, array{0: ?string, 1: ?int}>  $places  Sama susunan dengan seating()
+     */
+    public function seat(array $places): void
+    {
+        $places = array_map(fn (array $place) => $place[0] === null ? null : $place, $places);
+        $this->places = array_filter($places) ? $places : null;
+    }
+
+    public function unseated(): int
+    {
+        return count(array_filter($this->seating(), fn (array $person) => $person['table'] === null));
+    }
+
+    /** Meja pertama keluarga ini, untuk pautan kamera pada kadnya. */
+    public function firstTable(): ?string
+    {
+        return collect($this->seating())->pluck('table')->filter()->first();
     }
 
     /**

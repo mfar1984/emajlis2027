@@ -17,7 +17,9 @@ import type { Paged, Tone } from './ui';
 export type EventHead = EventBrief & { card: string | null };
 
 type Reply = 'yes' | 'maybe' | 'no' | 'wait';
-export type Party = { id: number; name: string; phone: string | null; reply: Reply; pax: number; members: string[]; wish: string | null; table: string | null; order: number | null; tableName: string | null };
+/** Seorang tetamu dan kerusinya. Kerusi dikira dari 0. */
+export type Place = { name: string; table: string | null; seat: number | null };
+export type Party = { id: number; name: string; phone: string | null; reply: Reply; pax: number; members: string[]; wish: string | null; people: Place[]; tableName: string | null };
 
 const REPLY_KIND = { yes: 'ok', maybe: 'wait', no: 'off', wait: 'wait' } as const;
 
@@ -415,24 +417,50 @@ export function Seating({ event, data }: { event: EventHead; data: SeatingData }
 }
 
 /** Keluarga di sebuah meja, mengikut giliran kerusi. Yang belum disusun kekal mengikut senarai asal. */
-export const inOrder = (parties: Party[], order: (party: Party) => number | null = (party) => party.order) =>
-    [...parties].sort((a, b) => (order(a) ?? Infinity) - (order(b) ?? Infinity) || 0);
+export type Guest = { key: string; name: string; party: Party; table: string | null; seat: number | null };
 
-/** Nama bagi setiap kerusi. Orang yang tidak dinamakan ditulis "Faiz +1". Wakil yang tidak hadir tidak diberi kerusi. */
-export const peopleOf = (party: Party) => {
-    const names = party.members.length >= party.pax ? party.members.slice(0, party.pax) : [party.name, ...party.members];
+/** Setiap orang di kerusinya. Jika meja dikecilkan, yang kehilangan kerusi mendapat kerusi kosong pertama di meja itu. */
+export function seatAll(parties: Party[], places: Record<number, Place[]>, tables: Map<string, Table>) {
+    const guests: Guest[] = parties.flatMap((party) => (places[party.id] ?? []).map((place, i) => ({ key: `${party.id}:${i}`, name: place.name, party, table: place.table && tables.has(place.table) ? place.table : null, seat: place.seat })));
+    const at: Record<string, (Guest | undefined)[]> = {};
+    const late: Guest[] = [];
 
-    return [...names, ...Array.from({ length: party.pax - names.length }, (_, i) => `${party.name} +${i + 1}`)];
+    for (const guest of guests) {
+        if (!guest.table) {
+            guest.seat = null;
+            continue;
+        }
+
+        const row = (at[guest.table] ??= []);
+        if (guest.seat !== null && guest.seat < tables.get(guest.table)!.seats && !row[guest.seat]) row[guest.seat] = guest;
+        else late.push(guest);
+    }
+
+    for (const guest of late) {
+        const row = at[guest.table!];
+        guest.seat = firstFree(row);
+        row[guest.seat] = guest;
+    }
+
+    return { guests, at };
+}
+
+const firstFree = (row: (Guest | undefined)[], from = 0) => {
+    let seat = from;
+    while (row[seat]) seat++;
+
+    return seat;
 };
 
 /** Pelan yang sama untuk staf dan pelanggan. Hanya alamat simpanannya berbeza. */
 export function SeatingPlan({ url, locked, data }: { url: string; locked: boolean; data: SeatingData }) {
     const { t } = useText();
-    const [picked, setPicked] = useState<number | null>(null);
+    const [picked, setPicked] = useState<string[]>([]);
+    const [together, setTogether] = useState(false);
     const [notice, setNotice] = useState('');
     const [choosing, setChoosing] = useState(false);
     const [query, setQuery] = useState('');
-    const fresh = () => ({ items: data.items, expected: data.expected, table_seats: data.tableSeats, seats: Object.fromEntries(data.parties.map((party) => [party.id, party.table])) as Record<number, string | null>, order: Object.fromEntries(data.parties.map((party) => [party.id, party.order])) as Record<number, number | null> });
+    const fresh = () => ({ items: data.items, expected: data.expected, table_seats: data.tableSeats, places: Object.fromEntries(data.parties.map((party) => [party.id, party.people])) as Record<number, Place[]> });
     const form = useForm(fresh());
     // Pelan yang terakhir diterima daripada pelayan, untuk membezakan perubahan di sini daripada perubahan orang lain.
     const [base, setBase] = useState(() => ({ ...fresh(), stamp: data.stamp }));
@@ -442,110 +470,172 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
         form.setDefaults(fresh());
         form.setData(fresh());
         setBase({ ...fresh(), stamp: data.stamp });
+        setPicked([]);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [saves]);
     const errors = form.errors as Record<string, string | undefined>;
-    const { items, seats, order } = form.data;
+    const { items, places } = form.data;
     const tables = useMemo(() => new Map(items.filter((item): item is Table => item.kind === 'table').map((table) => [table.id, table])), [items]);
-    const seatOf = (party: Party) => (seats[party.id] && tables.has(seats[party.id]!) ? seats[party.id] : null);
-    const taken: Record<string, number> = {};
-    const people: Record<string, string[]> = {};
-    const at: Record<string, Party[]> = {};
+    const { guests, at } = useMemo(() => seatAll(data.parties, places, tables), [data.parties, places, tables]);
+    const sitting = (table: string) => (at[table] ?? []).filter((guest): guest is Guest => Boolean(guest));
+    const taken = Object.fromEntries(Object.keys(at).map((table) => [table, sitting(table).length]));
+    const people = Object.fromEntries(Object.entries(at).map(([table, row]) => [table, Array.from(row, (guest) => guest?.name)]));
+    const asPlaces = (list: Guest[]) => {
+        const next: Record<number, Place[]> = Object.fromEntries(data.parties.map((party) => [party.id, []]));
+        for (const { party, name, table, seat } of list) next[party.id].push({ name, table, seat });
 
-    for (const party of data.parties) {
-        const table = seatOf(party);
-        if (table) (at[table] ??= []).push(party);
-    }
-
-    for (const [table, sitting] of Object.entries(at)) {
-        at[table] = inOrder(sitting, (party) => order[party.id] ?? null);
-        people[table] = at[table].flatMap(peopleOf);
-        taken[table] = people[table].length;
-    }
-
-    const leftAt = (table: Table) => table.seats - (taken[table.id] ?? 0);
-    // Giliran ditulis semula untuk seluruh meja, jadi nombornya sentiasa 0, 1, 2.
-    const seatIn = (table: Table, parties: Party[]) => form.setData((current) => ({
-        ...current,
-        seats: { ...current.seats, ...Object.fromEntries(parties.map((party) => [party.id, table.id])) },
-        order: { ...current.order, ...Object.fromEntries(parties.map((party, i) => [party.id, i])) },
-    }));
-    const sit = (party: Party, table: Table) => {
-        seatIn(table, [...(at[table.id] ?? []), party]);
-        setPicked(null);
-        setNotice(t('events.seated', { party: party.name, name: table.label }));
+        return next;
     };
-    const stand = (party: Party) => form.setData((current) => ({ ...current, seats: { ...current.seats, [party.id]: null }, order: { ...current.order, [party.id]: null } }));
+    const put = (moves: Map<string, Pick<Guest, 'table' | 'seat'>>) => form.setData('places', asPlaces(guests.map((guest) => ({ ...guest, ...moves.get(guest.key) }))));
 
-    const waiting = data.parties.filter((party) => !seatOf(party));
-    const chosen = data.parties.find((party) => party.id === picked) ?? null;
+    const chosen = guests.filter((guest) => picked.includes(guest.key));
+    const nameOf = (group: Guest[]) => (group.length === 1 ? group[0].name : group[0].party.name);
+    const leftAt = (table: Table) => table.seats - (taken[table.id] ?? 0);
+
+    // Seorang boleh bertukar tempat dengan orang di kerusi itu. Satu keluarga mengisi kerusi yang kosong sahaja.
+    const move = (group: Guest[], table: Table, seat: number | null = null) => {
+        if (!group.length) return false;
+
+        const coming = group.filter((guest) => guest.table !== table.id);
+        const say = (key: string, more = {}) => {
+            setNotice(t(key, { party: nameOf(group), name: table.label, ...more }));
+
+            return false;
+        };
+
+        if (table.reserved && coming.length) return say('events.is_reserved');
+
+        const moves = new Map<string, Pick<Guest, 'table' | 'seat'>>();
+        const [one] = group;
+        const there = seat === null ? undefined : at[table.id]?.[seat];
+        const row = [...(at[table.id] ?? [])];
+
+        if (group.length === 1 && seat !== null && (!there || one.table || leftAt(table) > 0)) {
+            moves.set(one.key, { table: table.id, seat });
+            if (there && there.key !== one.key) moves.set(there.key, one.table ? { table: one.table, seat: one.seat } : { table: table.id, seat: firstFree(row) });
+        } else {
+            if (leftAt(table) < coming.length) return say('events.too_small', { need: coming.length, left: Math.max(0, leftAt(table)) });
+
+            for (const guest of coming) {
+                let free = firstFree(row, seat ?? 0);
+                if (free >= table.seats) free = firstFree(row);
+                row[free] = guest;
+                moves.set(guest.key, { table: table.id, seat: free });
+            }
+        }
+
+        if (moves.size) put(moves);
+        setPicked([]);
+        say('events.seated');
+
+        return true;
+    };
+    const stand = (group: Guest[]) => {
+        put(new Map(group.map((guest) => [guest.key, { table: null, seat: null }])));
+        setPicked([]);
+        setNotice('');
+    };
+    const pick = (group: Guest[]) => {
+        const keys = group.map((guest) => guest.key);
+        setPicked(keys.join() === picked.join() ? [] : keys);
+        setNotice('');
+    };
+    // Dengan suis "seluruh keluarga", ahli keluarga di meja yang sama bergerak bersama.
+    const groupOf = (guest: Guest) => (together ? sitting(guest.table!).filter((other) => other.party.id === guest.party.id) : [guest]);
+
+    const waiting = data.parties.map((party) => ({ party, group: [] as Guest[] }));
+    const byParty = new Map(waiting.map((row) => [row.party.id, row.group]));
+    for (const guest of guests) if (!guest.table) byParty.get(guest.party.id)!.push(guest);
+    const unseated = waiting.filter(({ group }) => group.length > 0);
     const words = query.trim().toLowerCase();
     const matches = (...texts: (string | null | undefined)[]) => texts.some((text) => text?.toLowerCase().includes(words));
-    const listed = words ? waiting.filter((party) => matches(party.name, ...party.members)) : waiting;
+    const listed = words ? unseated.filter(({ party, group }) => matches(party.name, ...group.map((guest) => guest.name))) : unseated;
+    const family = chosen.length ? unseated.find(({ party }) => party.id === chosen[0].party.id && !chosen[0].table) : undefined;
     // Carian menonjolkan meja dengan nombor, tag atau tetamu yang sepadan pada pelan.
     const found = words ? new Set([
         ...[...tables.values()].filter((table) => matches(table.label, table.tag)).map((table) => table.id),
-        ...data.parties.filter((party) => matches(party.name, ...party.members)).map((party) => seatOf(party) ?? ''),
+        ...guests.filter((guest) => guest.table && matches(guest.name, guest.party.name)).map((guest) => guest.table!),
     ]) : null;
-    found?.delete('');
 
-    const onSeat = (table: Table) => {
-        if (!chosen) return;
+    const marked: Record<string, Set<number>> = {};
+    for (const guest of chosen) if (guest.table) (marked[guest.table] ??= new Set()).add(guest.seat!);
 
-        const left = leftAt(table);
+    const seating = {
+        taken,
+        people,
+        picked: chosen.length ? { count: chosen.length, seats: marked } : null,
+        onSeat: (table: Table, seat: number | null) => {
+            if (seat !== null && chosen.some((guest) => guest === at[table.id]?.[seat])) return setPicked([]);
+            move(chosen, table, seat);
+        },
+        onPick: (table: Table, seat: number) => {
+            const guest = at[table.id]?.[seat];
+            if (guest) pick(groupOf(guest));
+        },
+        onDrag: (from: Table, seat: number, to: Table, target: number | null) => {
+            const guest = at[from.id]?.[seat];
 
-        if (table.reserved) return setNotice(t('events.is_reserved', { name: table.label }));
-        if (left < chosen.pax) return setNotice(t('events.too_small', { party: chosen.name, need: chosen.pax, name: table.label, left }));
-
-        sit(chosen, table);
+            // Dilepaskan di atas mejanya sendiri, bukan pada kerusi: tiada apa yang berubah.
+            return Boolean(guest) && !(from.id === to.id && target === null) && move([guest!], to, target);
+        },
+        onClear: () => setPicked([]),
+        found,
     };
 
     const panel = (table: Table) => {
-        const here = at[table.id] ?? [];
+        const here = sitting(table.id);
         const others = locked ? [] : [...tables.values()].filter((other) => other.id !== table.id && !other.reserved);
-        const fitting = locked || table.reserved ? [] : waiting.filter((party) => party.pax <= leftAt(table));
-        const swap = (from: number, to: number) => {
-            const next = [...here];
-            [next[from], next[to]] = [next[to], next[from]];
-            seatIn(table, next);
-        };
-        let seat = 1;
+        const offer = !locked && !table.reserved && leftAt(table) > 0 ? unseated : [];
+        const families = new Set(here.map((guest) => guest.party.id)).size < here.length;
 
         return (
             <div className="sitters">
                 <h3>{t('events.sitting_here')} <small>{taken[table.id] ?? 0}/{table.seats}</small></h3>
-                {here.map((party, i) => {
-                    const names = peopleOf(party);
-                    const first = seat;
-                    seat += names.length;
+                {!locked && here.length > 0 && <p className="note">{t('events.move_hint')}</p>}
+                {!locked && families && <Switch label={t('events.together')} checked={together} onChange={(on) => { setTogether(on); setPicked([]); }} />}
+                {here.map((guest) => {
+                    const group = groupOf(guest);
 
                     return (
-                        <div key={party.id}>
-                            <b className="seats">{names.length > 1 ? `${first}–${seat - 1}` : first}</b>
+                        <div key={guest.key}>
+                            <b className="seats">{guest.seat! + 1}</b>
                             <div>
-                                <b>{party.name}</b>
-                                {names.length > 1 && <small>{names.filter((name) => name !== party.name).join(', ')}</small>}
+                                {locked ? <b>{guest.name}</b> : <button type="button" className="who" aria-pressed={picked.includes(guest.key)} onClick={() => pick(group)}>{guest.name}</button>}
+                                {guest.name !== guest.party.name && <small>{guest.party.name}</small>}
                             </div>
                             {!locked && (
-                                <div className="row">
-                                    <select value="" aria-label={t('events.move_party', { party: party.name })} onChange={(event) => sit(party, tables.get(event.target.value)!)}>
+                                <>
+                                    <select value="" aria-label={t('events.move_party', { party: nameOf(group) })} onChange={(event) => {
+                                        const [kind, id] = [event.target.value.slice(0, 1), event.target.value.slice(1)];
+                                        move(group, kind === 's' ? table : tables.get(id)!, kind === 's' ? Number(id) : null);
+                                    }}>
                                         <option value="" disabled>{t('events.move_to')}</option>
-                                        {others.map((other) => <option key={other.id} value={other.id} disabled={leftAt(other) < party.pax}>{[tableName(other, t), other.tag].filter(Boolean).join(', ')} ({taken[other.id] ?? 0}/{other.seats})</option>)}
+                                        {group.length === 1 && (
+                                            <optgroup label={t('events.this_table')}>
+                                                {Array.from({ length: table.seats }, (_, seat) => seat !== guest.seat && <option key={seat} value={`s${seat}`}>{t('events.seat_n', { n: seat + 1 })}{at[table.id]?.[seat] && `, ${at[table.id][seat]!.name}`}</option>)}
+                                            </optgroup>
+                                        )}
+                                        <optgroup label={t('events.other_tables')}>
+                                            {others.map((other) => <option key={other.id} value={`t${other.id}`} disabled={leftAt(other) < group.length}>{[tableName(other, t), other.tag].filter(Boolean).join(', ')} ({taken[other.id] ?? 0}/{other.seats})</option>)}
+                                        </optgroup>
                                     </select>
-                                    <button type="button" className="icon-button" disabled={i === 0} aria-label={t('events.seat_earlier', { party: party.name })} title={t('events.seat_earlier', { party: party.name })} onClick={() => swap(i, i - 1)}><Icon name="up" /></button>
-                                    <button type="button" className="icon-button" disabled={i === here.length - 1} aria-label={t('events.seat_later', { party: party.name })} title={t('events.seat_later', { party: party.name })} onClick={() => swap(i, i + 1)}><Icon name="under" /></button>
-                                    <button type="button" className="link" onClick={() => stand(party)}>{t('halls.remove')}</button>
-                                </div>
+                                    <button type="button" className="icon-button" aria-label={`${t('halls.remove')} ${nameOf(group)}`} title={t('halls.remove')} onClick={() => stand(group)}><Icon name="x" /></button>
+                                </>
                             )}
                         </div>
                     );
                 })}
                 {here.length === 0 && <p className="note">{table.reserved ? t('events.reserved') : t('events.table_empty')}</p>}
-                {!locked && here.length > 1 && <p className="note">{t('events.seat_order_about')}</p>}
-                {fitting.length > 0 && (
-                    <Select label={t('events.seat_someone')} value="" onChange={(id) => sit(fitting.find((party) => String(party.id) === id)!, table)}>
+                {!locked && (notice || chosen.length > 0) && <p className="note said">{notice || t('events.tap_table', { party: nameOf(chosen) })}</p>}
+                {offer.length > 0 && (
+                    <Select label={t('events.seat_someone')} value="" onChange={(id) => move(id.includes(':') ? guests.filter((guest) => guest.key === id) : byParty.get(Number(id))!, table)}>
                         <option value="" disabled>{t('events.choose_name')}</option>
-                        {fitting.map((party) => <option key={party.id} value={party.id}>{party.name} ({party.pax})</option>)}
+                        {offer.map(({ party, group }) => (group.length === 1 ? <option key={party.id} value={group[0].key}>{group[0].name}{group[0].name !== party.name && ` (${party.name})`}</option> : (
+                            <optgroup key={party.id} label={party.name}>
+                                <option value={party.id} disabled={leftAt(table) < group.length}>{t('events.whole_family', { n: group.length })}</option>
+                                {group.map((guest) => <option key={guest.key} value={guest.key}>{guest.name}</option>)}
+                            </optgroup>
+                        )))}
                     </Select>
                 )}
             </div>
@@ -562,7 +652,7 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
             style={{ display: 'contents' }}
             onSubmit={(submit) => {
                 submit.preventDefault();
-                form.transform((values) => ({ ...values, before: { stamp: base.stamp, moved: JSON.stringify(values.items) !== JSON.stringify(base.items), seats: base.seats, order: base.order, expected: base.expected, table_seats: base.table_seats } }));
+                form.transform((values) => ({ ...values, places: asPlaces(guests), before: { stamp: base.stamp, moved: JSON.stringify(values.items) !== JSON.stringify(base.items), places: base.places, expected: base.expected, table_seats: base.table_seats } }));
                 form.put(url, { preserveScroll: true, onSuccess: () => setSaves((count) => count + 1) });
             }}
         >
@@ -574,26 +664,29 @@ export function SeatingPlan({ url, locked, data }: { url: string; locked: boolea
                 error={Object.entries(errors).find(([field]) => field.startsWith('items'))?.[1]}
                 need={{ guests: form.data.expected, seats: form.data.table_seats }}
                 onNeed={(need) => form.setData((current) => ({ ...current, expected: need.guests, table_seats: need.seats }))}
-                seating={{ taken, people, picked: chosen, onSeat, panel, found }}
+                seating={{ ...seating, panel }}
                 aside={data.layouts.length > 0 && <button type="button" className="button" onClick={() => setChoosing(true)}><Icon name="plan" />{t('events.layout')}</button>}
                 onChange={(next) => form.setData('items', next)}
             >
-                <Card title={t('events.unseated')} icon="users" aside={<small>{t('events.n_people', { n: waiting.reduce((sum, party) => sum + party.pax, 0) })}</small>}>
+                <Card title={t('events.unseated')} icon="users" aside={<small>{t('events.n_people', { n: unseated.reduce((sum, { group }) => sum + group.length, 0) })}</small>}>
                     <div className="box">
                         {data.parties.length > 0 && <input className="text find-seat" type="search" value={query} placeholder={t('events.find')} aria-label={t('events.find')} onChange={(event) => setQuery(event.target.value)} />}
                         <div className="waiting">
-                            {listed.map((party) => (
-                                <button key={party.id} type="button" className="button" disabled={locked} aria-pressed={party.id === picked} onClick={() => {
-                                    setPicked(party.id === picked ? null : party.id);
-                                    setNotice('');
-                                }}>
-                                    {party.name}
-                                    <b>{party.pax}</b>
+                            {listed.map(({ party, group }) => (
+                                <button key={party.id} type="button" className="button" disabled={locked} aria-pressed={family?.party.id === party.id} onClick={() => pick(group)}>
+                                    {group.length === 1 ? group[0].name : party.name}
+                                    <b>{group.length}</b>
                                 </button>
                             ))}
                         </div>
-                        <p className="note" role="status" style={{ margin: waiting.length ? '12px 0 0' : 0 }}>
-                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (locked && waiting.length ? t('halls.look_hint') : chosen ? t('events.tap_table', { party: chosen.name }) : t(waiting.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
+                        {family && family.group.length > 1 && (
+                            <div className="waiting one" role="group" aria-label={t('events.only_one')}>
+                                <span>{t('events.only_one')}</span>
+                                {family.group.map((guest) => <button key={guest.key} type="button" className="button" aria-pressed={chosen.length === 1 && chosen[0].key === guest.key} onClick={() => pick([guest])}>{guest.name}</button>)}
+                            </div>
+                        )}
+                        <p className="note" role="status" style={{ margin: unseated.length ? '12px 0 0' : 0 }}>
+                            {found && found.size === 0 && listed.length === 0 ? t('events.no_find') : notice || (locked && unseated.length ? t('halls.look_hint') : chosen.length ? t('events.tap_table', { party: nameOf(chosen) }) : t(unseated.length ? 'events.tap_name' : data.parties.length ? 'events.all_seated' : 'events.no_guests'))}
                         </p>
                     </div>
                 </Card>

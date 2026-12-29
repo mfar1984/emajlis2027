@@ -48,7 +48,7 @@ class Guests
             'open' => (int) $rows->whereIn('reply', [Rsvp::WAIT, 'maybe'])->sum('max'),
             'waiting' => $states['wait'] ?? 0,
             'unsent' => $states['unsent'] ?? 0,
-            'unseated' => (int) $yes->whereNull('seat_table')->sum('pax'),
+            'unseated' => (int) $yes->sum(fn (Rsvp $rsvp) => $rsvp->unseated()),
             'limit' => $event->guest_limit,
         ];
     }

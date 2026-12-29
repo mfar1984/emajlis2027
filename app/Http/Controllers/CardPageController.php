@@ -164,7 +164,7 @@ class CardPageController extends Controller
             'maps' => $this->invitation->maps($event),
             'qr' => $event->gift_qr ? $this->invitation->fileUrl($event, 'gift_qr') : null,
             'rsvp' => $rsvp,
-            'table' => $rsvp ? Seating::label($event, $rsvp) : null,
+            'tables' => $rsvp ? Seating::tables($event, $rsvp) : [],
             'wishes' => $event->wishes_on ? $event->rsvps()->whereNotNull('wish')->latest('answered_at')->latest('id')->limit(40)->get(['name', 'wish']) : collect(),
             'problems' => $errors ?? new MessageBag,
             'input' => $input,
