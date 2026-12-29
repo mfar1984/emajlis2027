@@ -98,7 +98,7 @@ class ScreenDecorTest extends TestCase
 
     public function test_the_editor_needs_the_hall_screen(): void
     {
-        $this->get($this->page)->assertOk()->assertSee('Latar dan logo')->assertDontSee('hias.');
+        $this->get($this->page)->assertOk()->assertSee('Latar, logo dan tulisan')->assertDontSee('hias.');
         $this->get("/events/{$this->event->id}/screen")->assertSee($this->page);
         // Acara kamera sahaja juga boleh menyusun skrinnya.
         $this->event->update(['camera_only' => true]);
@@ -112,12 +112,33 @@ class ScreenDecorTest extends TestCase
     {
         $admin = "http://portal.localhost/events/{$this->event->id}/screen";
         $this->actingAs(Staff::factory()->administrator()->create(), 'staff');
-        $this->get($admin)->assertOk()->assertSee('Background and logos');
+        $this->get($admin)->assertOk()->assertSee('Background, logos and text');
         $this->get("$admin/try")->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $id = $this->postJson($admin, ['logo_file' => UploadedFile::fake()->image('logo.png')])->assertOk()->json('decor.logos.0.id');
         $this->get("$admin/files/$id")->assertOk();
         $this->postJson($admin, ['back' => 'colour', 'colour' => '#6d2c3a'])->assertOk();
         $this->assertSame(2, AuditLog::query()->where('event', 'event_updated')->count());
         $this->assertNotSame('admin.events.screen_back', __('admin.events.screen_back'));
+    }
+
+    public function test_the_event_text_can_be_hidden_moved_and_resized(): void
+    {
+        $url = parse_url(HallScreen::url($this->event), PHP_URL_PATH);
+        $first = ['on' => true, 'kind' => true, 'name' => true, 'count' => true, 'x' => null, 'y' => null, 'size' => 100];
+        $version = $this->get("$url/items")->assertJsonPath('items.decor.text', $first)->json('version');
+
+        $this->postJson($this->page, ['text' => ['x' => 100, 'y' => 2.5, 'size' => 60, 'count' => false]])->assertOk();
+        $logo = $this->logo();
+        $decor = $this->get("$url/items?v=$version")->assertOk()->json('items.decor');
+        $this->assertEquals([...$first, 'count' => false, 'x' => 100, 'y' => 2.5, 'size' => 60], $decor['text']);
+        $this->assertSame([$logo], array_column($decor['logos'], 'id'));
+
+        // Disorok tanpa hilang tempatnya, kemudian kembali ke tempat asal gaya.
+        $this->postJson($this->page, ['text' => ['on' => false]])->assertOk()->assertJsonPath('decor.text.on', false)->assertJsonPath('decor.text.size', 60);
+        $this->postJson($this->page, ['text' => $first])->assertOk()->assertJsonPath('decor.text', $first);
+
+        foreach ([['x' => 101, 'y' => 1], ['x' => 5], ['size' => 10], ['on' => 'ya'], ['lain' => 1]] as $bad) {
+            $this->postJson($this->page, ['text' => $bad])->assertUnprocessable();
+        }
     }
 }

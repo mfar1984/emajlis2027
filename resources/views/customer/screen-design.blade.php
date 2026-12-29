@@ -3,7 +3,7 @@
     use App\Support\ScreenDecor;
 @endphp
 <x-dynamic-component :component="$frame" :title="__('hias.title')" :event="$event" at="urus.skrin" :back="$back">
-    <div class="d-studio d-reka" x-data="hiasan(@js(['decor' => $decor, 'urls' => $urls, 'token' => csrf_token(), 'most' => ScreenDecor::LOGOS, 'sizes' => ScreenDecor::SIZES,
+    <div class="d-studio d-reka" x-data="hiasan(@js(['decor' => $decor, 'urls' => $urls, 'token' => csrf_token(), 'most' => ScreenDecor::LOGOS, 'sizes' => ScreenDecor::SIZES, 'textSizes' => ScreenDecor::TEXT_SIZES,
         'text' => ['saving' => __('urus.saving'), 'saved' => __('hias.saved'), 'lost' => __('urus.lost'), 'full' => __('hias.full', ['n' => ScreenDecor::LOGOS]), 'unreadable' => __('studio.error.read'), 'logo' => __('hias.logo')]]))">
         <div class="d-studio-hd">
             @if ($frame === 'customer.dash')<a class="d-btn d-kecil" href="{{ $back }}" aria-label="{{ __('menu.wall') }}" title="{{ __('menu.wall') }}"><x-customer.icon name="back" /></a>@endif
@@ -16,6 +16,10 @@
                         <iframe x-ref="frame" src="{{ $urls['preview'] }}" title="{{ __('hias.stage') }}" tabindex="-1" x-on:load="show"></iframe>
                         <div class="d-logo-semua" x-ref="field" x-on:pointerdown.self="chosen = ''">
                             <i class="d-tengah" x-show="guide.x" x-cloak></i><i class="d-tengah d-datar" x-show="guide.y" x-cloak></i>
+                            <div class="d-teks" role="button" tabindex="0" data-logo="teks" aria-label="{{ __('hias.text') }}" x-show="decor.text.on && spot.width" x-cloak x-bind:aria-pressed="chosen === 'teks'" x-bind:style="{ '--l': spot.left, '--t': spot.top, '--w': spot.width, '--h': spot.height }"
+                                x-on:pointerdown="drag($event, decor.text)" x-on:keydown="nudge($event, decor.text)" x-on:focus="chosen = 'teks'">
+                                <span x-show="chosen === 'teks'" x-on:pointerdown.stop="drag($event, decor.text, true)"></span>
+                            </div>
                             <template x-for="(logo, i) in decor.logos" x-bind:key="logo.id">
                                 <div role="button" tabindex="0" x-bind:data-logo="logo.id" x-bind:class="logo.plate && 'd-alas'" x-bind:aria-label="name(i)" x-bind:aria-pressed="chosen === logo.id" x-bind:style="`left:${logo.x}%;top:${logo.y}%;width:calc(${logo.size} * var(--u));translate:-${logo.x}% -${logo.y}%`"
                                     x-on:pointerdown="drag($event, logo)" x-on:keydown="nudge($event, logo)" x-on:focus="chosen = logo.id">
@@ -26,10 +30,17 @@
                         </div>
                     </div>
                 </div>
-                <p class="d-mu" x-show="decor.logos.length">{{ __('hias.drag') }}</p>
+                <p class="d-mu" x-show="decor.logos.length || decor.text.on">{{ __('hias.drag') }}</p>
             </section>
             <div class="d-panel">
-                <h2 class="d-h2">{{ __('hias.logos') }}</h2>
+                <h2 class="d-h2">{{ __('hias.text') }}</h2>
+                <label class="d-sw"><span><b>{{ __('hias.text.on') }}</b><small>{{ __('hias.text.about') }}</small></span><input type="checkbox" role="switch" x-bind:checked="decor.text.on" x-on:change="write({ on: $el.checked })"></label>
+                <div x-show="decor.text.on" x-cloak>
+                    @foreach (['kind', 'name', 'count'] as $line)<label class="d-petak"><input type="checkbox" x-bind:checked="decor.text.{{ $line }}" x-on:change="write({ {{ $line }}: $el.checked })">{{ __("hias.text.$line") }}</label>@endforeach
+                    <label class="d-gelang"><span>{{ __('hias.size') }}</span><input type="range" min="{{ ScreenDecor::TEXT_SIZES[0] }}" max="{{ ScreenDecor::TEXT_SIZES[1] }}" step="5" x-bind:value="decor.text.size" x-on:input="grow(decor.text, +$el.value)" x-on:change="keep(decor.text)"></label>
+                    <button type="button" class="d-lk" x-show="decor.text.x !== null" x-on:click="write({ x: null, y: null, size: 100 })">{{ __('hias.text.reset') }}</button>
+                </div>
+                <h2 class="d-h2 d-mt">{{ __('hias.logos') }}</h2>
                 <label class="d-naik"><input type="file" accept="image/jpeg,image/png,image/webp" multiple x-on:change="upload('logo_file', $el)"><x-customer.icon name="plus" /><span><b>{{ __('hias.add') }}</b><small x-text="sending === 'logo_file' ? @js(__('studio.photo.busy')) : @js(__('hias.add.about', ['n' => ScreenDecor::LOGOS]))"></small></span></label>
                 <p class="d-err" role="alert" x-text="wrong.logo_file"></p>
                 <ul class="d-logo-senarai">

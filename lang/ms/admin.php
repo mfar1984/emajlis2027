@@ -1254,7 +1254,7 @@ return [
         'screen_wishes' => 'Tunjukkan ucapan pada skrin dewan',
         'screen_wishes_about' => 'Ucapan yang ditulis oleh tetamu pada kad.',
         'screen_style' => 'Gaya skrin dewan',
-        'screen_decor' => 'Latar dan logo skrin dewan',
+        'screen_decor' => 'Latar, logo dan tulisan skrin dewan',
         'screen_decor_about' => 'Pilih latar dan susun logo. Skrin yang sedang dibuka berubah dalam beberapa saat.',
         'screen_back' => 'Latar skrin dewan',
         'screen_logos' => 'Logo skrin dewan',

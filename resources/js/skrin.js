@@ -401,6 +401,7 @@ const start = () => {
         qr.style.setProperty('--size', S.size);
         qr.style.inset = S.at ? `${S.at.y}% auto auto ${S.at.x}%` : '';
         $('logo').hidden = ! S.logo;
+        $('nama').hidden = ! S.logo && ! (decor.text.on && (decor.text.kind || decor.text.name || decor.text.count));
         if (S.logo) $('logo').src = S.logo;
         if (sample) {
             const [label, button] = $('contoh').children;
@@ -431,6 +432,15 @@ const start = () => {
     /** Latar dan logo yang disusun oleh tuan rumah di dashboard. */
     const file = (id) => setup.file.replace(':id', id);
     const deck = () => {
+        const { text } = decor;
+        const name = $('nama');
+        const placed = text.x !== null;
+        name.classList.toggle('sk-letak', placed);
+        name.dataset.sisi = text.x < 30 ? 'kiri' : text.x > 70 ? 'kanan' : 'tengah';
+        name.style.cssText = placed ? `left:${text.x}%;top:${text.y}%;translate:-${text.x}% -${text.y}%;--besar:${text.size / 100}` : `--besar:${text.size / 100}`;
+        name.querySelector('[data-t=kind]').hidden = ! text.on || ! text.kind;
+        name.querySelector('h2').hidden = ! text.on || ! text.name;
+        $('kira').hidden = ! text.on || ! text.count;
         const shade = `rgb(0 0 0 / ${decor.fade / 100})`;
         body.toggleAttribute('data-latar', !! decor.back);
         body.style.setProperty('--latar', decor.back === 'photo' ? `linear-gradient(${shade}, ${shade}), url("${file(decor.file)}") 50% / cover no-repeat, #555` : decor.back ? decor.colour : '');
@@ -448,6 +458,12 @@ const start = () => {
             }));
         });
     };
+    /** Beritahu penyunting di mana tulisan acara berada, dalam peratus skrin, supaya pemegangnya tepat. */
+    const tell = () => {
+        if (! framed) return;
+        const { left, top, width, height } = $('nama').getBoundingClientRect();
+        parent.postMessage({ nama: { left: left / innerWidth, top: top / innerHeight, width: width / innerWidth, height: height / innerHeight } }, location.origin);
+    };
     let decks = 0;
     const redeck = async (next) => {
         if (! next || JSON.stringify(next) === JSON.stringify(decor)) return;
@@ -459,6 +475,8 @@ const start = () => {
         decor = next;
         deck();
         if (was !== [decor.back, decor.light].join()) paint();
+        else words();
+        tell();
     };
     const paint = () => {
         body.dataset.style = style();
@@ -645,6 +663,7 @@ const start = () => {
     // Penyunting di dashboard menunjukkan perubahan sebelum ia disimpan.
     body.classList.toggle('sk-susun', framed);
     if (framed) addEventListener('message', ({ origin, data }) => { if (origin === location.origin && data?.hiasan) redeck(data.hiasan); });
+    if (framed) new ResizeObserver(tell).observe($('nama'));
     deck();
     paint();
     stir();

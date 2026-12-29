@@ -393,6 +393,15 @@
 .sk-tenang .sk-kecil { animation-play-state: paused; }
 .sk-henti :is(.sk-kecil, .sk-wayang svg, .sk-tali, .sk-dekat, .sk-jalur i) { animation-play-state: paused; }
 
+/* Tulisan acara yang dialihkan oleh tuan rumah: blok yang sama bentuknya dalam setiap gaya dan pada setiap skrin. */
+.sk[data-style] .sk-nama.sk-letak { --u: calc(var(--sk-u) * var(--besar, 1)); --lebar: min(26 * var(--u), 94vw); right: auto; bottom: auto; display: block; width: max-content; min-width: 0; max-width: var(--lebar); margin: 0; text-align: left; animation: none; }
+.sk-nama.sk-letak:not([data-style='lampu'] *) { padding: calc(1 * var(--u)) calc(1.4 * var(--u)); }
+.sk[data-style] .sk-nama.sk-letak[data-sisi='tengah'], .sk[data-style='lampu'] .sk-nama.sk-letak { text-align: center; }
+.sk[data-style] .sk-nama.sk-letak[data-sisi='kanan']:not([data-style='lampu'] *) { text-align: right; }
+.sk-nama.sk-letak::before, .sk-nama.sk-letak::after { display: none; }
+.sk-nama.sk-letak:not([data-sisi='kiri']) img { margin-left: auto; }
+.sk-nama.sk-letak[data-sisi='tengah'] img { margin-right: auto; }
+
 @media (max-width: 1150px) {
   .sk-bar span { display: none; }
 }

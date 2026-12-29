@@ -1255,7 +1255,7 @@ return [
         'screen_wishes' => 'Show wishes on the hall display',
         'screen_wishes_about' => 'Wishes guests wrote on the card.',
         'screen_style' => 'Hall display style',
-        'screen_decor' => 'Hall screen background and logos',
+        'screen_decor' => 'Hall screen background, logos and text',
         'screen_decor_about' => 'Pick a background and place the logos. The open screen follows within a few seconds.',
         'screen_back' => 'Hall screen background',
         'screen_logos' => 'Hall screen logos',
