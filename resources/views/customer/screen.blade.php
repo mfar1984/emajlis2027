@@ -28,6 +28,11 @@
                     <p class="d-mu d-sm">{{ __('hias.about') }}</p>
                     <a class="d-btn d-wide d-mt" href="{{ lroute('urus.skrin.reka', ['event' => $event]) }}"><x-customer.icon name="back-photo" />{{ __('hias.open') }}</a>
                 </section>
+                <section class="d-box">
+                    <h2 class="d-h2">{{ __('cabut.title') }}</h2>
+                    <p class="d-mu d-sm">{{ __('cabut.about') }}</p>
+                    <a class="d-btn d-wide d-mt" href="{{ lroute('urus.skrin.cabut', ['event' => $event]) }}"><x-customer.icon name="gift" />{{ __('cabut.open') }}</a>
+                </section>
                 <form method="post" action="{{ lroute('urus.skrin', ['event' => $event]) }}" class="d-box">
                     @csrf
                     <h2 class="d-h2">{{ __('skrin.style') }}</h2>

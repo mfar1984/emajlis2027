@@ -27,6 +27,7 @@ class ScreenController extends Controller
         'g.style', 'g.music', 'g.show', 'g.qr', 'g.lang', 'lampu', 'lampu.about', 'songket', 'songket.about', 'album', 'album.about', 'dinding', 'dinding.about', 'filem', 'filem.about', 'taman', 'taman.about', 'langit', 'langit.about', 'mercun', 'mercun.about', 'sukan', 'sukan.about', 'sample', 'sample.on', 'sample.off',
         'bg', 'bg.gelap', 'bg.cerah', 'bg.kad', 'secs', 'secs.about', 'seconds', 'cap', 'cap.about', 'wishes', 'wishes.about', 'move', 'move.about',
         'song', 'song.none', 'song.own', 'song.own.about', 'song.error', 'volume', 'qr', 'qr.about', 'size', 'smaller', 'bigger', 'line', 'back', 'logo', 'logo.about', 'logo.off', 'lang', 'reset',
+        'draw', 'draw.soon', 'draw.won', 'draw.photo', 'draw.show',
     ];
 
     public function __construct(private readonly Invitation $invitation) {}
@@ -48,7 +49,7 @@ class ScreenController extends Controller
     public function screen(Event $event, array $items, ?string $feed, string $file, Closure $song): Response
     {
         $locales = array_keys(config('site.locales'));
-        $items = ['style' => $event->screen_style, 'decor' => ScreenDecor::of($event), 'count' => [0, 0], ...$items];
+        $items = ['style' => $event->screen_style, 'decor' => ScreenDecor::of($event), 'draw' => null, 'count' => [0, 0], ...$items];
 
         return $this->guarded(response()->view('kad.skrin', [
             'event' => $event,

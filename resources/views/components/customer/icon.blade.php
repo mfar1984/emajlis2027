@@ -43,6 +43,7 @@
     'pin' => 'M10 18s6-5.2 6-10A6 6 0 0 0 4 8c0 4.8 6 10 6 10zM10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
     'undo' => 'M7 5L3 9l4 4M3 9h9a4 4 0 0 1 0 8h-2',
     'redo' => 'M13 5l4 4-4 4M17 9H8a4 4 0 0 0 0 8h2',
+    'gift' => 'M3 7h14v3.5H3zM4.5 10.5V17h11v-6.5M10 7v10M10 7S9 3 6.8 3.4C5 3.8 5.6 7 10 7zM10 7s1-4 3.2-3.6C15 3.8 14.4 7 10 7z',
     'copy' => 'M7 7h10v10H7zM13 7V3H3v10h4',
 ])
 <svg {{ $attributes->merge(['class' => 'd-ic']) }} viewBox="0 0 20 20" aria-hidden="true" @if ($name === 'more') style="stroke-width:3" @endif><path d="{{ $paths[$name] }}"/></svg>
