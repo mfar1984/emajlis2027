@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\CardController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\EventDrawController;
 use App\Http\Controllers\Admin\EventScreenController;
 use App\Http\Controllers\Admin\EventStudioController;
 use App\Http\Controllers\Admin\HallController;
@@ -137,6 +138,10 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
                 Route::post('/', 'update');
                 Route::get('/try', 'preview')->name('events.screen.preview');
                 Route::get('/files/{file}', 'file')->whereAlphaNumeric('file')->name('events.screen.file');
+            });
+            Route::controller(EventDrawController::class)->middleware('can.do:events.edit')->group(function () {
+                Route::get('/draw', 'show')->name('events.draw');
+                Route::post('/draw', 'act')->middleware('throttle:60,1,cabut');
             });
             Route::put('/camera', 'updateCamera')->middleware('can.do:events.edit')->name('events.camera');
             // Membuka pakej tanpa bayaran sama kuasanya dengan membuat tempahan percuma.

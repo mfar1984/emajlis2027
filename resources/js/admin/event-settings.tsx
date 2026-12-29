@@ -152,6 +152,12 @@ export function CameraCard({ event, camera, hall }: { event: EventHead; camera: 
                         <small>{t('events.screen_decor_about')}</small>
                     </div>
                 )}
+                {hall && !locked && (
+                    <div className="row studio-link">
+                        <a className="button" href={`/events/${event.id}/draw`}><Icon name="users" />{t('events.lucky_draw')}</a>
+                        <small>{t('events.lucky_draw_about')}</small>
+                    </div>
+                )}
             </form>
         </Card>
     );

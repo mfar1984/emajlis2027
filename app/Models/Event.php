@@ -124,6 +124,11 @@ class Event extends Model
         return $this->hasMany(Media::class);
     }
 
+    public function draws(): HasMany
+    {
+        return $this->hasMany(LuckyDraw::class);
+    }
+
     public function coveredBy(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'covered_by');

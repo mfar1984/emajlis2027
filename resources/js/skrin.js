@@ -1,4 +1,5 @@
 import { calm } from './motion';
+import cabutan from './skrin/cabutan';
 import styles from './skrin/gaya';
 import { bar, panel } from './skrin/tetapan';
 
@@ -149,11 +150,12 @@ const start = () => {
         const words = Math.max(0, ...queue.slice(0, used).map((item) => item.wish ? 3000 + item.wish.length * 45 : 0));
         return Math.max(words, queue.slice(0, used).some((item) => item.fresh) ? base * 1.5 : base);
     };
+    let held = false; // Cabutan bertuah memenuhi skrin, dan gambar baharu menunggu di belakangnya
     let due = 0; // Bila yang sedang dipaparkan patut bertukar
     const plan = (ms = dwell(), cut = false) => {
         clearTimeout(timer);
         due = Date.now() + ms;
-        if (playing && ! empty()) timer = setTimeout(() => step(false, cut), ms);
+        if (playing && ! held && ! empty()) timer = setTimeout(() => step(false, cut), ms);
     };
     /** Gambar kecil di sekeliling gambar utama tidak menunggu giliran, supaya dinding dan tali terus penuh. */
     const adorn = async () => {
@@ -247,7 +249,7 @@ const start = () => {
 
     /** Beri laluan kepada gambar baharu. Gambar baharu yang lain tidak dipintas, cuma dipercepat. */
     const yieldNow = () => {
-        if (! playing || stepping) return;
+        if (! playing || held || stepping) return;
         const [left, shown] = [due - Date.now(), Date.now() - shownAt];
         if (queue.slice(0, used).some((item) => item.fresh)) {
             if (dwell() - shown < left) plan(Math.max(0, dwell() - shown));
@@ -330,6 +332,17 @@ const start = () => {
         $('contoh').innerHTML = '<span></span><button type="button" data-do="sample"></button>';
         words();
         if (! $('set').hidden) draws();
+    };
+
+    /* ---------- Cabutan bertuah ---------- */
+    const drift = setup.now - Date.now();
+    const lucky = cabutan($('cabut'), { t, move: () => S.move, now: () => Date.now() + drift, address, photos: () => real.photos, load: fetchImage });
+    const lot = () => {
+        const was = held;
+        held = lucky.set(real.draw);
+        body.toggleAttribute('data-cabut', held);
+        if (held) clearTimeout(timer);
+        else if (was) plan(1500);
     };
 
     /* ---------- Sebelum gambar pertama: ucapan di bawah kod QR ---------- */
@@ -532,7 +545,7 @@ const start = () => {
                 if (empty() && ! sample) demo(true);
             },
             bg() { S.bg = { ...S.bg, [style()]: value }; paint(); },
-            lang() { S.lang = value; paint(); },
+            lang() { S.lang = value; paint(); lucky.words(); },
             size() { S.size = Math.max(1, Math.min(8, S.size + Number(value))); paint(); },
         })[name]();
         // Panel dilukis semula, jadi fokus papan kekunci dikembalikan kepada butang yang sama.
@@ -617,7 +630,6 @@ const start = () => {
     /* ---------- Kiraan detik ---------- */
     const clock = $('detik');
     if (clock) {
-        const drift = setup.now - Date.now();
         const face = clock.querySelector('b');
         const tick = () => {
             const left = Math.ceil((setup.until - drift - Date.now()) / 1000);
@@ -647,6 +659,7 @@ const start = () => {
                 version = news.version;
                 real = news.items;
                 redeck(real.decor);
+                lot();
                 if (server !== real.style) { server = real.style; restyle(); }
                 // Gambar sebenar pertama menamatkan gambar contoh.
                 if (! sample) take(real);
@@ -669,6 +682,7 @@ const start = () => {
     paint();
     stir();
     begin(real);
+    lot();
     if (S.loud) sing();
     if (setup.feed) setTimeout(ask, ASK);
     addEventListener('resize', () => { squeeze(); if (! empty()) look.center?.(); });
