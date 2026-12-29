@@ -9,6 +9,7 @@ use App\Models\Media;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Rsvp;
+use App\Models\Song;
 use App\Support\HallScreen;
 use App\Support\Sales;
 use App\Support\SalesError;
@@ -43,7 +44,7 @@ class ScreenController extends Controller
     public function settings(Request $request, Event $event): RedirectResponse
     {
         $this->allowed($event);
-        $event->update($request->validate(['screen_review' => ['required', 'boolean'], 'screen_wishes' => ['required', 'boolean']]));
+        $event->update($request->validate(['screen_review' => ['required', 'boolean'], 'screen_wishes' => ['required', 'boolean'], 'screen_style' => ['sometimes', 'required', Rule::in(HallScreen::STYLES)]]));
 
         return back()->with('done', __('urus.saved'));
     }
@@ -89,12 +90,12 @@ class ScreenController extends Controller
     public function preview(Event $event, Screen $screen): Response
     {
         app()->setLocale($event->locale);
-        $guests = ['Mak Teh', 'Hafiz', 'Jia Wen', 'Aina', 'Pak Long', 'Kavitha', 'Farid', 'Mei Ling'];
 
         return $screen->screen($event, [
-            'photos' => array_map(fn (string $image, int $at) => ['id' => $at + 1, 'name' => $guests[$at], 'table' => 'M'.($at + 1), 'url' => asset("images/$image.webp")], $images = ['akad', 'ramai', 'tangan', 'lampu', 'kek', 'cincin', 'jamuan', 'satay'], array_keys($images)),
-            'wishes' => array_map(fn (int $n) => ['id' => "contoh-$n", 'name' => $guests[$n + 1], 'text' => __("kad.wish$n")], [1, 2]),
-        ]);
+            'photos' => $photos = Screen::samples(),
+            'count' => [count($photos), count($photos)],
+            'wishes' => array_map(fn (int $n, string $guest) => ['id' => "contoh-$n", 'name' => $guest, 'text' => __("kad.wish$n")], [1, 2], ['Pak Long', 'Jia Wen']),
+        ], null, fn (Song $song) => lroute('lagu', ['song' => $song]));
     }
 
     /**

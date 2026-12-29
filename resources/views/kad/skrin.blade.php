@@ -11,14 +11,14 @@
     @if ($design)<style>{!! $catalog->css([$design]) !!}</style>@endif
     @vite(['resources/css/app.css', 'resources/css/skrin.css', 'resources/js/skrin.js', ...(app()->getLocale() === 'zh' ? ['resources/css/zh.css'] : [])])
 </head>
-<body class="sk" @if ($design) data-design="{{ $design['slug'] }}" @endif @if ($over) data-over @else data-empty @endif>
-    <main class="sk-stage" id="gambar" aria-label="{{ __('urus.tab.urus.album') }}"></main>
+<body class="sk" data-style="{{ $event->screen_style }}" @if ($design) data-design="{{ $design['slug'] }}" @endif @if ($over) data-over @else data-empty @endif>
+    <main class="sk-pentas" id="pentas" aria-label="{{ __('urus.tab.urus.album') }}"></main>
     {{-- Kad penuh bersama nama, dengan lukisan asal kerana gambar kecil kabur pada TV. --}}
     @if ($design)<div @class(['sk-card', 'sk-long' => mb_strlen($event->name) > 20]) aria-hidden="true"><x-marketing.kad-cover :samples="collect([$content])" :card="[...$design, 'thumb' => $design['art'] ?? null]" /></div>@endif
     <aside class="sk-side">
         <header>
-            <p>{{ $content['kind'] }}</p>
-            <h1 data-huruf="{{ $design['font'] ?? 'klasik' }}" @class(['sk-long' => mb_strlen($event->name) > 20])>{{ $event->name }}</h1>
+            <p data-t="kind">{{ $content['kind'] }}</p>
+            <h1 data-huruf="{{ $design['font'] ?? 'klasik' }}" @class(['sk-long' => mb_strlen($event->name) > 20]) style="--huruf: {{ max(array_map('mb_strlen', explode(' ', $event->name))) }}">{{ $event->name }}</h1>
         </header>
         @if ($over)
             <p class="sk-end">{{ __('skrin.over') }}</p>
@@ -26,12 +26,18 @@
             <figure class="sk-wish" id="ucapan" hidden><blockquote></blockquote><figcaption></figcaption></figure>
             <div class="sk-qr">
                 <svg viewBox="-2 -2 {{ $qr['size'] + 4 }} {{ $qr['size'] + 4 }}" role="img" aria-label="{{ __('skrin.scan') }}"><path fill="#fff" d="M-2-2h{{ $qr['size'] + 4 }}v{{ $qr['size'] + 4 }}H-2z"/><path fill="#1c1917" d="{{ $qr['path'] }}"/></svg>
-                <p><b>{{ __('skrin.scan') }}</b><span>{{ __('skrin.scan.about') }}</span></p>
+                <p><b data-t="scan">{{ __('skrin.scan') }}</b><span data-t="scan.about">{{ __('skrin.scan.about') }}</span></p>
             </div>
         @endif
     </aside>
     @unless ($over)
-        <button type="button" class="sk-full" id="penuh" hidden aria-keyshortcuts="F"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M14 3h5v5M8 19H3v-5M14 19h5v-5"/></svg>{{ __('skrin.full') }}<kbd aria-hidden="true">F</kbd></button>
+        {{-- Semasa gambar berputar: nama di satu sudut dan kod QR yang boleh diseret. --}}
+        <header class="sk-nama" id="nama"><p data-t="kind">{{ $content['kind'] }}</p><h2 @class(['sk-panjang' => mb_strlen($event->name) > 20]) style="--huruf: {{ max(array_map('mb_strlen', explode(' ', $event->name))) }}">{{ $event->name }}</h2><p id="kira"></p><img id="logo" alt="" hidden></header>
+        <aside class="sk-kod" id="kod"><b></b></aside>
+        <p class="sk-contoh" id="contoh" hidden></p>
+        <div class="sk-bar" id="bar" role="toolbar" hidden></div>
+        <section class="sk-set" id="set" role="dialog" hidden></section>
+        @foreach (App\Support\HallScreen::STYLES as $style)<template id="mini-{{ $style }}"><x-skrin.gaya :name="$style" /></template>@endforeach
         <script type="application/json" id="tetapan">@json($setup, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE)</script>
     @endunless
 </body>

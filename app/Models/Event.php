@@ -17,12 +17,12 @@ use Illuminate\Support\Str;
  */
 #[Fillable(['customer_id', 'name', 'type', 'starts_at', 'venue', 'card', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
     'locale', 'hosts', 'address', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
-    'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes'])]
+    'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
 class Event extends Model
 {
     protected $attributes = ['active' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'given_hall' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
         'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
-        'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true];
+        'shots' => 15, 'film_tone' => 'choose', 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true, 'screen_style' => 'lampu'];
 
     /** Pembantu yang sedang membuka majlis ini, atau null jika pemiliknya. Ditetapkan oleh OwnEvent. */
     public ?EventHelper $viewer = null;

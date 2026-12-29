@@ -1,17 +1,18 @@
 import { calm } from './motion';
+import styles from './skrin/gaya';
+import { bar, panel } from './skrin/tetapan';
 
 /*
- | Skrin dewan. Gambar baharu didahulukan, kemudian semua gambar berputar mengikut giliran.
- | Gambar utama bergerak ke petak kecil apabila gambar seterusnya masuk.
+ | Skrin dewan. Gambar baharu didahulukan, kemudian semua gambar dan ucapan berputar mengikut giliran.
+ | Rupanya dilukis oleh skrin/gaya.js. Tetapan disimpan dalam pelayar komputer dewan sahaja.
  */
-const PHOTO = 8000; // Masa satu gambar menjadi gambar utama
-const BUSY = 5000; // Apabila banyak gambar baharu sedang menunggu
 const ASK = 6000; // Jarak antara pertanyaan kepada pelayan
+const AHEAD = 12; // Item yang disediakan, supaya jalur kecil pada gaya songket penuh
+const WISH = 4; // Satu ucapan selepas setiap beberapa gambar
 
-const stage = document.getElementById('gambar');
-const wish = document.getElementById('ucapan');
-const full = document.getElementById('penuh');
-const setup = JSON.parse(document.getElementById('tetapan')?.textContent ?? 'null');
+const $ = (id) => document.getElementById(id);
+const body = document.body;
+const setup = JSON.parse($('tetapan')?.textContent ?? 'null');
 
 /** Senarai yang berputar: yang baru tiba dahulu, kemudian yang paling lama tidak kelihatan. */
 const turns = () => {
@@ -29,172 +30,528 @@ const turns = () => {
             [...last.keys()].forEach((id) => ids.has(id) || last.delete(id));
         },
         has: (id) => items.some((item) => item.id === id),
-        fresh: () => items.filter((item) => ! last.has(item.id)).length,
-        next(skip = []) {
-            const waiting = items.filter((item) => ! skip.includes(item.id));
-            // Senarai bermula dengan yang terbaharu, tetapi yang baru tiba ditunjukkan mengikut turutan ia dihantar.
-            const item = waiting.findLast((each) => ! last.has(each.id)) ?? waiting.sort((a, b) => last.get(a.id) - last.get(b.id))[0];
+        size: () => items.length,
+        /** Yang belum pernah kelihatan, mengikut turutan ia dihantar. Senarai bermula dengan yang terbaharu. */
+        fresh() {
+            const item = items.findLast((each) => ! last.has(each.id));
+            if (item) last.set(item.id, ++turn);
+            return item;
+        },
+        next(skip) {
+            const item = items.filter((each) => ! skip.has(each.id)).sort((a, b) => (last.get(a.id) ?? 0) - (last.get(b.id) ?? 0))[0];
             if (item) last.set(item.id, ++turn);
             return item;
         },
     };
 };
 
-const photos = turns();
-const wishes = turns();
-let shown = []; // Gambar utama dahulu, kemudian petak kecil
-let version = setup?.version;
+const start = () => {
+    /* ---------- Tetapan ---------- */
+    const plain = () => ({ style: null, base: null, lang: setup.lang, bg: { lampu: 'gelap', songket: 'gelap', album: 'cerah' }, song: null, loud: false, vol: 60, secs: 7, cap: true, wish: true, move: ! calm(), qr: true, size: 4, line: '', at: null, logo: '' });
+    let S = plain();
+    try { S = { ...S, ...JSON.parse(setup.key && localStorage.getItem(setup.key) || '{}') }; } catch { /* Storan ditutup: tetapan asal digunakan. */ }
+    const save = () => { try { if (setup.key) localStorage.setItem(setup.key, JSON.stringify(S)); } catch { /* Sama seperti di atas. */ } };
+    const t = (key) => setup.text[S.lang]?.[key] ?? setup.text[setup.lang][key];
+    const many = (key, n) => { const forms = t(key).split('|'); return (n === 1 ? forms[0] : forms.at(-1)).replace(':n', n); };
 
-const load = async (photo) => {
-    const image = new Image();
-    image.src = photo.url;
-    image.alt = '';
-    try {
-        await image.decode();
-    } catch {
-        return null;
-    }
-    const frame = document.createElement('figure');
-    frame.style.viewTransitionName = `gambar-${photo.id}`;
-    const name = document.createElement('figcaption');
-    name.textContent = [photo.name && setup.from.replace(':name', photo.name), photo.table].filter(Boolean).join(', ');
-    frame.append(image, ...name.textContent ? [name] : []);
-    return { id: photo.id, frame, wide: image.naturalWidth > image.naturalHeight };
-};
+    let server = setup.items.style;
+    // Gaya yang dipilih di skrin ini kekal sehingga tuan rumah memilih gaya lain dari dashboard.
+    const style = () => S.style && S.base === server ? S.style : server;
+    const bg = () => S.bg[style()] === 'kad' && ! setup.design ? 'gelap' : S.bg[style()];
+    const looks = styles($('pentas'), { cap: () => S.cap, move: () => S.move, t, name: setup.name });
+    let look = looks[style()];
 
-const paint = (move = true) => {
-    const draw = () => {
-        const wide = shown[0]?.wide;
-        shown.splice(wide ? 5 : 3);
-        stage.dataset.lead = wide ? 'wide' : 'tall';
-        stage.dataset.count = shown.length;
-        document.body.toggleAttribute('data-empty', ! shown.length);
-        stage.replaceChildren(...shown.map((photo) => photo.frame));
-        fit();
+    /* ---------- Barisan gambar dan ucapan ---------- */
+    let photos = turns();
+    let wishes = turns();
+    let count = setup.items.count;
+    let version = setup.version;
+    let queue = []; // Yang sedang dipaparkan dahulu, kemudian yang akan datang
+    let past = [];
+    let used = 0;
+    let since = 0; // Gambar sejak ucapan terakhir
+    let playing = true;
+    let sample = false;
+    let real = setup.items;
+    let shownAt = 0;
+    let timer;
+    let run = 0; // Bertambah apabila barisan dimulakan semula, supaya muat turun yang lama diabaikan
+    const known = new Map(); // Nisbah setiap gambar yang sudah dimuatkan
+    const ready = new Set(); // Gambar penuh yang sudah ada dalam pelayar
+    const empty = () => ! queue.some((item) => ! item.wish);
+
+    const fetchImage = async (url) => {
+        const image = new Image();
+        image.src = url;
+        try { await image.decode(); } catch { return null; }
+        return image;
     };
-    if (! move || ! document.startViewTransition || calm() || document.hidden) return draw();
-    // Peralihan yang dipotong oleh peralihan seterusnya bukan ralat.
-    document.startViewTransition(draw).ready.catch(() => {});
-};
-
-/** Muat gambar seterusnya. Semasa petak mula-mula diisi (move = false), gambar terbaharu kekal sebagai gambar utama. Gambar yang disorok semasa ia dimuatkan tidak dipaparkan. */
-const advance = async (move = true) => {
-    const photo = photos.next(shown.map((each) => each.id));
-    const next = photo && await load(photo);
-    if (next && photos.has(next.id) && ! shown.some((each) => each.id === next.id)) shown[move ? 'unshift' : 'push'](next);
-    // Semua gambar sudah berada di skrin, atau talian terputus: yang ada bertukar tempat.
-    else if (move && ! next && shown.length > 1) shown.unshift(shown.pop());
-    else return false;
-    paint(move);
-    return true;
-};
-
-/** Isi semua petak sekali gus, supaya skrin tidak separuh kosong pada mulanya atau selepas gambar dibuang. */
-const fill = async () => {
-    for (let tries = 0; tries < 5 && shown.length < (shown[0]?.wide ? 5 : 3) && await advance(false); tries++);
-};
-
-const play = async () => {
-    await advance();
-    setTimeout(play, ! shown.length ? 1500 : photos.fresh() > 5 ? BUSY : PHOTO);
-};
-
-/** Ucapan panjang dikecilkan sehingga muat, kerana tiada siapa boleh menatal skrin dewan. */
-const fit = () => {
-    const text = wish.firstElementChild;
-    text.style.fontSize = '';
-    for (let size = parseFloat(getComputedStyle(text).fontSize); size > 12 && text.scrollHeight > text.clientHeight + 1; size *= .94) text.style.fontSize = `${size}px`;
-};
-
-let current = null;
-let turning;
-const speak = () => {
-    clearTimeout(turning);
-    const next = wishes.next([current?.id]) ?? (current && wishes.has(current.id) ? current : null);
-    if (next !== current) {
-        current = next;
-        wish.hidden = ! next;
-        if (next) {
-            const [text, name] = wish.children;
-            text.textContent = next.text;
-            name.textContent = next.name;
-            wish.dataset.size = next.text.length > 260 ? 's' : next.text.length > 110 ? 'm' : 'l';
-            fit();
-            wish.getAnimations().forEach((each) => each.cancel());
-            if (! calm()) wish.animate([{ opacity: 0, translate: '0 2vh' }, { opacity: 1, translate: '0 0' }], { duration: 700, easing: 'ease-out' });
+    const measure = async (item) => {
+        if (! known.has(item.id)) {
+            const image = await fetchImage(item.small);
+            if (! image) return false;
+            known.set(item.id, image.naturalWidth / image.naturalHeight);
         }
-    }
-    turning = setTimeout(speak, next ? 7000 + next.text.length * 45 : 2000);
-};
+        item.r = known.get(item.id);
+        return true;
+    };
+    const whole = async (item) => {
+        if (item.wish || ready.has(item.id)) return true;
+        const ok = !! await fetchImage(item.url);
+        if (ok) ready.add(item.id);
+        return ok;
+    };
+    const wishOf = (item) => item && { id: item.id, wish: item.text, name: item.name };
+    const alive = (item) => item.wish ? S.wish && wishes.has(item.id) : photos.has(item.id);
 
-const take = (items) => {
-    photos.set(items.photos);
-    wishes.set(items.wishes);
-    // Yang disorok atau dipadam hilang serta-merta, tanpa menunggu giliran.
-    const left = shown.filter((photo) => photos.has(photo.id));
-    if (left.length < shown.length) {
-        shown = left;
-        paint();
-        fill();
-    }
-    if (current && ! wishes.has(current.id)) speak();
-};
+    const draw = () => {
+        const waiting = new Set(queue.map((item) => item.id));
+        const wish = () => S.wish ? wishOf(wishes.next(waiting)) : null;
+        if (since >= WISH) {
+            since = 0;
+            const item = wish();
+            if (item) return item;
+        }
+        const photo = photos.next(waiting);
+        since++;
+        return photo ? { ...photo } : wish();
+    };
+    /** Sediakan barisan. Gambar yang gagal dimuatkan dilangkau, dan dicuba semula pada giliran seterusnya. */
+    let filling = null;
+    const fill = () => filling ??= (async () => {
+        const mine = run;
+        for (let bad = 0; queue.length < AHEAD && bad < 6;) {
+            const item = draw();
+            if (! item) break;
+            const ok = item.wish || await measure(item);
+            if (mine !== run) break;
+            if (! ok) bad++;
+            else if (alive(item)) queue.push(item);
+        }
+    })().finally(() => { filling = null; });
 
-/** Jika talian dewan terputus, gambar yang sudah ada terus berputar sementara skrin mencuba lagi. */
-const ask = async (wait = ASK) => {
-    let next = ASK;
-    try {
-        const reply = await fetch(`${setup.feed}?v=${version}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
-        // Alamat sudah ditukar atau majlis sudah tamat.
-        if ([404, 410].includes(reply.status)) return void location.reload();
-        if (reply.status === 200) {
-            const fresh = await reply.json();
-            take(fresh.items);
-            version = fresh.version;
-        } else if (! reply.ok) throw new Error(reply.status);
-    } catch {
-        next = Math.min(wait * 1.5, 30000);
-    }
-    setTimeout(ask, next, next);
-};
+    /* ---------- Tayangan ---------- */
+    const total = () => photos.size() + (S.wish ? wishes.size() : 0);
+    const dwell = () => {
+        const waiting = queue.slice(used).filter((item) => item.fresh).length;
+        const base = S.secs * 1000 * (style() === 'album' ? 1.4 : 1); // Album memuatkan lebih banyak gambar sekali gus
+        if (waiting > 5) return Math.min(base, 5000);
+        const words = Math.max(0, ...queue.slice(0, used).map((item) => item.wish ? 3000 + item.wish.length * 45 : 0));
+        return Math.max(words, queue.slice(0, used).some((item) => item.fresh) ? base * 1.5 : base);
+    };
+    const plan = (ms = dwell()) => {
+        clearTimeout(timer);
+        if (playing && ! empty()) timer = setTimeout(() => step(), ms);
+    };
+    const present = (back = false) => {
+        const was = body.hasAttribute('data-empty');
+        body.toggleAttribute('data-empty', empty());
+        if (empty()) {
+            clearTimeout(timer);
+            $('pentas').replaceChildren();
+            used = 0;
+            if (! was) tools();
+            return;
+        }
+        if (was) {
+            look.open([...queue, ...past]);
+            tools();
+        }
+        // Masa jalur kecil diketahui selepas gaya memberitahu berapa item yang digunakan.
+        used = look.show(queue, back);
+        body.style.setProperty('--lama', `${dwell()}ms`);
+        shownAt = Date.now();
+        plan();
+    };
+    const redraw = () => {
+        if (empty()) return present();
+        look.open([...queue, ...past]);
+        present();
+    };
 
-/** Komputer dewan tidak patut tidur di tengah majlis. */
-const awake = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').catch(() => {});
+    let stepping = false;
+    /** Ke hadapan atau ke belakang. Gambar penuh dimuatkan dahulu, jadi tiada petak kosong pada projektor. */
+    const step = async (back = false) => {
+        if (stepping) return;
+        stepping = true;
+        const mine = run;
+        try {
+            if (back) {
+                const before = past.pop();
+                if (! before) return plan();
+                queue.unshift(...before.filter(alive));
+            } else {
+                await fill();
+                if (mine !== run) return;
+                if (total() <= used && ! queue.slice(used).length) return plan();
+                if (used) past.push(queue.splice(0, used).map((item) => ({ ...item, fresh: false })));
+                past = past.slice(-20);
+                used = 0;
+                await fill();
+            }
+            const need = style() === 'album' ? 4 : 1;
+            for (let tries = 0; tries < 6; tries++) {
+                const next = queue.slice(0, need);
+                const ok = await Promise.all(next.map(whole));
+                if (mine !== run) return;
+                if (ok.every(Boolean)) break;
+                queue = queue.filter((item) => ! next.some((each, i) => each === item && ! ok[i]));
+            }
+            // Talian terputus: gambar terakhir yang berjaya dimuatkan kekal di skrin.
+            if (empty() && past.length && total()) queue.unshift(...past.pop().filter((item) => alive(item) && (item.wish || ready.has(item.id))));
+            queue = queue.filter(alive);
+            present(back);
+            queue.slice(used, used + need).forEach(whole);
+        } finally {
+            stepping = false;
+        }
+    };
 
-if (setup) {
-    take(setup.items);
-    (async () => {
+    /** Gambar yang baru tiba dimasukkan betul-betul selepas yang sedang dipaparkan. */
+    const welcome = async () => {
+        const mine = run;
+        let some = false;
+        for (let item; (item = photos.fresh());) {
+            const next = { ...item, fresh: true };
+            if (! await measure(next) || mine !== run || ! alive(next)) continue;
+            const at = Math.max(used, queue.findLastIndex((each) => each.fresh) + 1);
+            queue.splice(at, 0, next);
+            some = true;
+        }
+        for (let item; (item = wishes.fresh());) if (S.wish) queue.splice(Math.min(queue.length, used + 2), 0, wishOf(item));
+        if (! some) return;
+        queue.length = Math.min(queue.length, 60);
+        if (body.hasAttribute('data-empty')) return step();
+        // Yang sedang dipaparkan diberi sekurang-kurangnya tiga saat.
+        if (playing && ! queue.slice(0, used).some((item) => item.fresh)) plan(Math.max(300, 3000 - (Date.now() - shownAt)));
+        if (style() === 'songket') look.strip(queue);
+    };
+
+    const take = (items) => {
+        count = items.count;
+        photos.set(items.photos);
+        wishes.set(items.wishes);
+        // Yang disorok atau dipadam hilang serta-merta, tanpa menunggu giliran.
+        const gone = queue.slice(0, used).some((item) => ! alive(item));
+        used = queue.slice(0, used).filter(alive).length;
+        queue = queue.filter(alive);
+        past = past.map((each) => each.filter(alive)).filter((each) => each.length);
+        if (! body.hasAttribute('data-empty')) look.drop((id) => photos.has(id));
+        if (gone) {
+            // Gambar lama mesti hilang sekarang, jadi latar dilukis semula tanpa peralihan.
+            used = 0;
+            fill().then(async () => {
+                await Promise.all(queue.slice(0, 4).map(whole));
+                redraw();
+            });
+            if (empty()) present();
+        }
+        speak();
+        words();
+        welcome();
+    };
+
+    /** Mulakan semula dengan senarai lain: gambar contoh, atau gambar sebenar. */
+    const begin = async (items) => {
+        run++;
+        const mine = run;
+        clearTimeout(timer);
+        await filling;
+        if (mine !== run) return;
+        [photos, wishes, queue, past, used, since] = [turns(), turns(), [], [], 0, 0];
+        count = items.count;
+        photos.set(items.photos);
+        wishes.set(items.wishes);
+        speak();
+        words();
         await fill();
-        setTimeout(play, shown.length ? PHOTO : 1500);
-    })();
-    speak();
-    if (setup.feed) setTimeout(ask, ASK);
-    addEventListener('resize', fit);
-    document.fonts.ready.then(fit);
-    awake();
-    document.addEventListener('visibilitychange', awake);
+        if (mine !== run) return;
+        await Promise.all(queue.slice(0, 4).map(whole));
+        if (mine !== run) return;
+        queue = queue.filter((item) => item.wish || ready.has(item.id) || queue.indexOf(item) > 3);
+        body.setAttribute('data-empty', '');
+        present();
+        tools();
+    };
+    const demo = (on) => {
+        if (on === sample) return;
+        sample = on;
+        begin(on ? { photos: setup.samples, wishes: [], count: [setup.samples.length, setup.samples.length] } : real);
+        $('contoh').hidden = ! on;
+        $('contoh').innerHTML = '<span></span><button type="button" data-do="sample"></button>';
+        words();
+        if (! $('set').hidden) draws();
+    };
 
-    // Butang kekal seminit semasa skrin baru dibuka, supaya krew dewan sempat nampak. Selepas itu ia muncul apabila tetikus digerakkan sahaja.
+    /* ---------- Sebelum gambar pertama: ucapan di bawah kod QR ---------- */
+    const wish = $('ucapan');
+    let spoken = null;
+    let turning;
+    const speak = () => {
+        clearTimeout(turning);
+        const on = S.wish && body.hasAttribute('data-empty');
+        const next = on ? wishes.next(new Set([spoken?.id])) ?? (spoken && wishes.has(spoken.id) ? spoken : null) : null;
+        if (next?.id !== spoken?.id) {
+            wish.hidden = ! next;
+            if (next) {
+                const [text, name] = wish.children;
+                text.textContent = next.text;
+                name.textContent = next.name;
+                wish.dataset.size = next.text.length > 260 ? 's' : next.text.length > 110 ? 'm' : 'l';
+                squeeze();
+                if (S.move) wish.animate([{ opacity: 0, translate: '0 2vh' }, { opacity: 1, translate: '0 0' }], { duration: 700, easing: 'ease-out' });
+            }
+        }
+        spoken = next;
+        if (next) turning = setTimeout(speak, 7000 + next.text.length * 45);
+    };
+    /** Ucapan panjang dikecilkan sehingga muat, kerana tiada siapa boleh menatal skrin dewan. */
+    const squeeze = () => {
+        const text = wish.firstElementChild;
+        text.style.fontSize = '';
+        for (let size = parseFloat(getComputedStyle(text).fontSize); size > 12 && text.scrollHeight > text.clientHeight + 1; size *= .94) text.style.fontSize = `${size}px`;
+    };
+
+    /* ---------- Muzik ---------- */
+    const audio = new Audio();
+    audio.loop = true;
+    let own = null; // { name, url } lagu daripada komputer ini
+    let trouble = false;
+    const song = () => {
+        const id = S.song ?? String(setup.song ?? '');
+        return id === 'own' ? (own ? 'own' : '') : setup.songs.some((each) => String(each.id) === id) ? id : '';
+    };
+    const sing = async () => {
+        const id = song();
+        const url = id === 'own' ? own.url : setup.songs.find((each) => String(each.id) === id)?.url;
+        audio.volume = S.vol / 100;
+        if (! S.loud || ! url) return void audio.pause();
+        if (audio.dataset.url !== url) {
+            audio.src = url;
+            audio.dataset.url = url;
+        }
+        try {
+            await audio.play();
+            trouble = false;
+        } catch (error) {
+            // Pelayar tidak membenarkan bunyi sebelum sesiapa menekan sesuatu. Selepas itu, ketikan pertama menghidupkannya.
+            if (error.name === 'NotSupportedError') trouble = true;
+            if (error.name === 'NotAllowedError') document.addEventListener('pointerdown', sing, { once: true });
+        }
+        tools();
+    };
+
+    /* ---------- Rupa dan kawalan ---------- */
+    let tab = 'gaya';
+    const words = () => {
+        document.documentElement.lang = setup.tags[S.lang] ?? S.lang;
+        document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+        $('kira').textContent = count[0] ? [many('photos', count[0]), ...count[1] ? [many('guests', count[1])] : []].join(S.lang === 'zh' ? '，' : ', ') : '';
+        const qr = $('kod');
+        qr.querySelector('b').textContent = S.line || t('scan');
+        qr.hidden = ! S.qr;
+        qr.style.setProperty('--size', S.size);
+        qr.style.inset = S.at ? `${S.at.y}% auto auto ${S.at.x}%` : '';
+        $('logo').hidden = ! S.logo;
+        if (S.logo) $('logo').src = S.logo;
+        if (sample) {
+            const [label, button] = $('contoh').children;
+            label.textContent = t('sample');
+            button.textContent = t('sample.off');
+        }
+    };
+    const framed = window !== top; // Contoh kecil dalam dashboard tidak memerlukan kawalan
+    const tools = () => {
+        $('bar').hidden = framed;
+        const at = document.activeElement?.closest?.('#bar [data-do]')?.dataset.do;
+        $('bar').innerHTML = bar(t, { empty: empty(), playing, loud: S.loud && !! song() && ! audio.paused, full: !! document.fullscreenElement, canFull: document.fullscreenEnabled });
+        if (at) $('bar').querySelector(`[data-do="${at}"]`)?.focus({ preventScroll: true });
+    };
+    const draws = () => {
+        const box = $('set');
+        const scroll = box.querySelector('.sk-isi')?.scrollTop ?? 0;
+        box.setAttribute('aria-label', t('set'));
+        box.innerHTML = panel(t, { S, setup, style: style(), bg: bg(), tab, song: song(), own: own?.name, empty: empty(), sample });
+        if (trouble) {
+            const note = document.createElement('small');
+            note.setAttribute('role', 'alert');
+            note.textContent = t('song.error');
+            box.querySelector('#s-song').after(note);
+        }
+        box.querySelector('.sk-isi').scrollTop = scroll;
+    };
+    const paint = () => {
+        body.dataset.style = style();
+        body.dataset.bg = bg();
+        body.classList.toggle('sk-tenang', ! S.move);
+        body.classList.toggle('sk-henti', ! playing);
+        words();
+        tools();
+        if (! $('set').hidden) draws();
+        save();
+    };
+    const restyle = () => {
+        look = looks[style()];
+        paint();
+        if (! empty()) redraw();
+    };
+
+    const acts = {
+        prev: () => step(true),
+        next: () => step(),
+        play() { playing = ! playing; paint(); if (playing) step(); else clearTimeout(timer); },
+        full() { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); },
+        mute() {
+            S.loud = ! (S.loud && song() && ! audio.paused);
+            if (S.loud && ! song()) {
+                if (setup.songs.length) S.song = String(setup.songs[0].id);
+                else { tab = 'muzik'; if ($('set').hidden) acts.set(); }
+            }
+            sing().then(paint);
+        },
+        set() {
+            const box = $('set');
+            box.hidden = ! box.hidden;
+            if (box.hidden) return void $('bar').querySelector('[data-do=set]')?.focus({ preventScroll: true });
+            draws();
+            box.querySelector('header button').focus({ preventScroll: true });
+        },
+        sample: () => demo(! sample),
+        back() { S.at = null; paint(); },
+        nologo() { S.logo = ''; paint(); },
+        reset() { S = plain(); sing(); restyle(); },
+    };
+
+    document.addEventListener('click', (event) => {
+        const el = event.target.closest('#bar button, #set button, #contoh button');
+        if (! el) return;
+        const [name, value] = Object.entries(el.dataset)[0];
+        const area = el.closest('[id]').id;
+        ({
+            do: () => acts[value](),
+            style() {
+                if (style() !== value) { [S.style, S.base] = [value, server]; S.at = null; restyle(); }
+                if (empty() && ! sample) demo(true);
+            },
+            bg() { S.bg = { ...S.bg, [style()]: value }; paint(); },
+            lang() { S.lang = value; paint(); },
+            size() { S.size = Math.max(1, Math.min(8, S.size + Number(value))); paint(); },
+            tab() { tab = value; draws(); },
+        })[name]();
+        // Panel dilukis semula, jadi fokus papan kekunci dikembalikan kepada butang yang sama.
+        if (! el.isConnected) $(area).querySelector(`[data-${name}="${value}"]`)?.focus({ preventScroll: true });
+    });
+    $('set').addEventListener('input', ({ target }) => {
+        const key = target.dataset.key;
+        if (! key) return;
+        S[key] = target.type === 'checkbox' ? target.checked : target.type === 'range' ? Number(target.value) : target.value;
+        if (key === 'vol') audio.volume = S.vol / 100;
+        if (key === 'secs') { $('o-secs').textContent = t('seconds').replace(':n', S.secs); body.style.setProperty('--lama', `${dwell()}ms`); plan(); }
+        if (key === 'song') { S.loud = !! S.song; trouble = false; sing(); }
+        if (key === 'wish') { const now = queue[0]?.wish; used = queue.slice(0, used).filter(alive).length; queue = queue.filter(alive); speak(); if (now || style() === 'album') redraw(); }
+        if (key === 'cap' || key === 'move') { body.classList.toggle('sk-tenang', ! S.move); if (key === 'cap' && ! empty()) redraw(); }
+        words();
+        save();
+    });
+    $('set').addEventListener('change', async ({ target }) => {
+        const file = target.files?.[0];
+        if (! file) return;
+        if (target.dataset.file === 'own') {
+            if (own) URL.revokeObjectURL(own.url);
+            own = { name: file.name, url: URL.createObjectURL(file) };
+            [S.song, S.loud, trouble] = ['own', true, false];
+            await sing();
+        } else {
+            // Dikecilkan supaya muat dalam storan pelayar.
+            const image = await createImageBitmap(file).catch(() => null);
+            if (! image) return;
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 700 / Math.max(image.width, image.height));
+            [canvas.width, canvas.height] = [Math.round(image.width * scale), Math.round(image.height * scale)];
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            S.logo = canvas.toDataURL('image/webp', .9);
+        }
+        paint();
+    });
+
+    /* Seret kod QR ke mana-mana. */
+    const qr = $('kod');
+    qr.prepend(document.querySelector('.sk-qr svg').cloneNode(true));
+    qr.addEventListener('pointerdown', (event) => {
+        if (framed) return;
+        const box = qr.getBoundingClientRect();
+        const [dx, dy] = [event.clientX - box.left, event.clientY - box.top];
+        qr.setPointerCapture(event.pointerId);
+        const move = (now) => {
+            S.at = { x: Math.max(0, Math.min(innerWidth - box.width, now.clientX - dx)) / innerWidth * 100, y: Math.max(0, Math.min(innerHeight - box.height, now.clientY - dy)) / innerHeight * 100 };
+            words();
+        };
+        const end = () => { qr.removeEventListener('pointermove', move); save(); };
+        qr.addEventListener('pointermove', move);
+        qr.addEventListener('lostpointercapture', end, { once: true });
+    });
+
+    /* Bar kekal seminit semasa skrin baru dibuka, supaya petugas dewan sempat nampak. Selepas itu ia muncul apabila tetikus digerakkan sahaja. */
     const opened = Date.now();
     let begun = false;
     let still;
     const stir = () => {
         begun ||= !! document.fullscreenElement;
-        document.body.classList.remove('sk-still');
-        full.hidden = ! document.fullscreenEnabled || !! document.fullscreenElement || window !== top;
+        body.classList.remove('sk-still');
         clearTimeout(still);
-        still = setTimeout(() => document.body.classList.add('sk-still'), begun ? 4000 : Math.max(4000, opened + 60000 - Date.now()));
+        still = setTimeout(() => $('set').hidden ? body.classList.add('sk-still') : stir(), begun ? 4000 : Math.max(4000, opened + 60000 - Date.now()));
     };
     ['pointermove', 'pointerdown', 'keydown', 'fullscreenchange'].forEach((name) => document.addEventListener(name, stir));
-    const toggle = () => {
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        else if (! full.hidden) document.documentElement.requestFullscreen().catch(() => {});
+    document.addEventListener('fullscreenchange', tools);
+    if (! framed) {
+        // Klik dua kali di mana-mana atau kekunci F, seperti pemain video.
+        document.addEventListener('dblclick', (event) => event.target.closest('#bar, #set, #kod, #contoh') || document.fullscreenEnabled && acts.full());
+        document.addEventListener('keydown', (event) => {
+            if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.matches('input:not([type=checkbox]), select')) return;
+            const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+            if (key === 'Escape') { if (! $('set').hidden) acts.set(); }
+            else if (key === ' ') { if (! event.target.closest('button, input') && ! empty()) { event.preventDefault(); acts.play(); } }
+            else if (key === 'f') { if (document.fullscreenEnabled) acts.full(); }
+            else if (key === 'm' || key === 's') acts[key === 'm' ? 'mute' : 'set']();
+            else if (! empty() && (key === 'ArrowLeft' || key === 'ArrowRight')) step(key === 'ArrowLeft');
+        });
+    }
+
+    /* ---------- Pelayan ---------- */
+    /** Jika talian dewan terputus, gambar yang sudah ada terus berputar sementara skrin mencuba lagi. */
+    const ask = async (wait = ASK) => {
+        let next = ASK;
+        try {
+            const reply = await fetch(`${setup.feed}?v=${version}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+            // Alamat sudah ditukar atau majlis sudah tamat.
+            if ([404, 410].includes(reply.status)) return void location.reload();
+            if (reply.status === 200) {
+                const news = await reply.json();
+                version = news.version;
+                real = news.items;
+                if (server !== real.style) { server = real.style; restyle(); }
+                // Gambar sebenar pertama menamatkan gambar contoh.
+                if (! sample) take(real);
+                else if (real.photos.length) demo(false);
+            } else if (! reply.ok) throw new Error(reply.status);
+        } catch {
+            next = Math.min(wait * 1.5, 30000);
+        }
+        setTimeout(ask, next, next);
     };
-    full.addEventListener('click', toggle);
-    // Klik dua kali di mana-mana atau kekunci F, seperti pemain video.
-    document.addEventListener('dblclick', (event) => full.contains(event.target) || toggle());
-    document.addEventListener('keydown', (event) => {
-        if (event.key.toLowerCase() === 'f' && ! event.repeat && ! event.ctrlKey && ! event.metaKey && ! event.altKey) toggle();
-    });
+
+    /** Komputer dewan tidak patut tidur di tengah majlis. */
+    const awake = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').catch(() => {});
+
+    paint();
     stir();
-}
+    begin(real);
+    if (S.loud) sing();
+    if (setup.feed) setTimeout(ask, ASK);
+    addEventListener('resize', squeeze);
+    document.fonts.ready.then(squeeze);
+    awake();
+    document.addEventListener('visibilitychange', awake);
+};
+
+if (setup) start();

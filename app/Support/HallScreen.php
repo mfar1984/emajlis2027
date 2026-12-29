@@ -6,8 +6,10 @@ use App\Models\Event;
 use App\Models\EventHelper;
 use App\Models\Media;
 use App\Models\Rsvp;
+use App\Models\Song;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -19,6 +21,9 @@ use Illuminate\Support\Facades\Cache;
 class HallScreen
 {
     public const STATES = ['waiting', 'showing', 'off'];
+
+    /** Gaya tayangan: gambar pada tali lampu, satu gambar di sebalik songket, atau album yang diselak. */
+    public const STYLES = ['lampu', 'songket', 'album'];
 
     /** Gambar dan ucapan terbaharu yang berputar di skrin. */
     private const PHOTOS = 300;
@@ -93,17 +98,20 @@ class HallScreen
      * Apa yang dipaparkan sekarang, yang terbaharu dahulu. Tanpa tarikh, skrin tidak tahu bila ia patut ditutup,
      * jadi ia hanya memaparkan nama majlis dan kod QR.
      *
-     * @return array{photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>}
+     * @return array{style: string, photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>, count: array{int, int}}
      */
     public static function feed(Event $event): array
     {
         if (! $event->starts_at) {
-            return ['photos' => [], 'wishes' => []];
+            return ['style' => $event->screen_style, 'photos' => [], 'wishes' => [], 'count' => [0, 0]];
         }
 
         return [
+            'style' => $event->screen_style,
+            // Jumlah gambar, dan berapa telefon yang menghantarnya.
+            'count' => [self::photos($event)->count(), self::photos($event)->distinct()->count('device')],
             'photos' => self::photos($event)->latest('id')->limit(self::PHOTOS)->get(['id', 'guest', 'table_label'])
-                ->map(fn (Media $photo) => ['id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'url' => route('skrin.gambar', [$event->screen_token, $photo->id])])->all(),
+                ->map(fn (Media $photo) => ['id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'url' => $url = route('skrin.gambar', [$event->screen_token, $photo->id]), 'small' => "$url?small=1"])->all(),
             'wishes' => self::wishes($event)->latest('answered_at')->latest('id')->limit(self::WISHES)->get(['id', 'name', 'wish'])
                 // Ucapan yang disunting ialah ucapan baharu bagi skrin.
                 ->map(fn (Rsvp $rsvp) => ['id' => $rsvp->id.'-'.self::stamp($rsvp->wish), 'name' => $rsvp->name, 'text' => $rsvp->wish])->all(),
@@ -116,6 +124,17 @@ class HallScreen
     public static function stamp(string $wish): string
     {
         return substr(md5($wish), 0, 12);
+    }
+
+    /**
+     * Lagu yang boleh dimainkan di dewan: lagu pada kad ini dahulu, kemudian semua yang lesennya masih sah.
+     *
+     * @return Collection<int, Song>
+     */
+    public static function songs(Event $event): Collection
+    {
+        return Song::query()->where(fn (Builder $songs) => $songs->available()->orWhere('id', $event->song_id))->orderBy('title')->get()
+            ->sortByDesc(fn (Song $song) => $song->id === $event->song_id)->values();
     }
 
     private static function in(HasMany $rows, string $state, Event $event, ?string $hidden = null): HasMany

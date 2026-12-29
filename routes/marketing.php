@@ -82,6 +82,7 @@ Route::controller(ScreenController::class)->prefix('screen/{token}')->group(func
     Route::get('/', 'show')->name('skrin');
     Route::get('/items', 'feed')->name('skrin.data');
     Route::get('/photos/{media}', 'photo')->whereNumber('media')->name('skrin.gambar');
+    Route::get('/songs/{song}', 'song')->whereNumber('song')->name('skrin.lagu');
 });
 
 // CHIP memanggil laluan ini, jadi ia tiada sesi dan CSRF. Setiap panggilan disahkan dengan tandatangan.

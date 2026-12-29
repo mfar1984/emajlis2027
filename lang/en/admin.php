@@ -1223,6 +1223,8 @@ return [
         'screen_review_about' => 'Photos and wishes wait until the host approves them.',
         'screen_wishes' => 'Show wishes on the hall display',
         'screen_wishes_about' => 'Wishes guests wrote on the card.',
+        'screen_style' => 'Hall display style',
+        'screen_styles' => ['lampu' => 'String of lights', 'songket' => 'Songket curtain', 'album' => 'Wedding album'],
         'card' => 'Design',
         'hosts' => 'Hosts',
         'locale' => 'Card language',
