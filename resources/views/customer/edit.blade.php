@@ -47,7 +47,8 @@
                         <x-customer.input name="time" type="time" :label="__('tempah.time')" :value="$at?->format('H:i')" />
                         <x-customer.input name="ends" type="time" :label="__('urus.ends')" :value="$event->ends" />
                         <x-customer.input name="venue" :label="__('tempah.venue')" :value="$event->venue" maxlength="200" wide />
-                        <x-customer.input name="address" :label="__('urus.address')" :value="$event->address" maxlength="300" wide :hint="__('urus.address.hint')" />
+                        <x-customer.input name="address" :label="__('urus.address')" :value="$event->address" maxlength="300" wide />
+                        <x-customer.place :$event />
                     </div>
                 </x-customer.section>
                 <x-customer.section id="programme" icon="help" :$summary>

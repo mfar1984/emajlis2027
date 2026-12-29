@@ -1230,6 +1230,8 @@ return [
         'ends' => 'Masa tamat',
         'address' => 'Alamat',
         'address_hint' => 'Dipakai untuk butang Google Maps dan Waze.',
+        'pin' => 'Pin peta',
+        'pin_hint' => 'Latitud, longitud. Klik kanan pada tempat dalam Google Maps untuk menyalinnya. Tetamu dibawa ke titik ini, atau ke alamat jika ia kosong.',
         'programme' => 'Atur cara',
         'no_programme' => 'Belum ada acara.',
         'activity' => 'Acara',

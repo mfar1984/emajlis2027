@@ -1231,6 +1231,8 @@ return [
         'ends' => 'End time',
         'address' => 'Address',
         'address_hint' => 'Used for the Google Maps and Waze buttons.',
+        'pin' => 'Map pin',
+        'pin_hint' => 'Latitude, longitude. Right-click a place in Google Maps to copy it. Guests are taken to this exact spot, or to the address when it is empty.',
         'programme' => 'Programme',
         'no_programme' => 'No activities yet.',
         'activity' => 'Activity',
