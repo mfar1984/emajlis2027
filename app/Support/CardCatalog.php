@@ -237,7 +237,7 @@ class CardCatalog
     /**
      * Isi kad pelanggan: nama, tarikh dan tempat mereka sendiri di atas isi contoh.
      *
-     * @param  array{type: string, name: string, date: ?string, venue: ?string}  $own
+     * @param  array{type: string, type_name?: ?string, name: string, date: ?string, venue: ?string}  $own
      * @return array<string, mixed>
      */
     public function personal(array $card, array $own): array
@@ -245,6 +245,7 @@ class CardCatalog
         $names = preg_split('/\s+(?:&|dan|and|与)\s+/iu', $own['name'], 2);
 
         return array_replace($this->sample($this->types()[$own['type']], $card, $own['type']), array_filter([
+            'kind' => $own['type'] === EventForm::OTHER ? EventForm::typeName($own['type'], $own['type_name'] ?? null) : null,
             'name' => $own['name'],
             'stacked' => implode("\n&\n", $names),
             'initials' => implode(' & ', array_map(fn (string $name) => Str::upper(Str::substr($name, 0, 1)), $names)),

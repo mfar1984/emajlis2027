@@ -1,5 +1,5 @@
 @php
-    $own = collect(['type', 'name', 'date'])->mapWithKeys(fn ($field) => [$field => (string) old($field, ($field === 'type' ? $type : null) ?? $draft[$field] ?? '')])->all();
+    $own = collect(['type', 'type_name', 'name', 'date'])->mapWithKeys(fn ($field) => [$field => (string) old($field, ($field === 'type' ? $type : null) ?? $draft[$field] ?? '')])->all();
     $own['type'] = in_array($own['type'], $types, true) ? $own['type'] : $types[0];
     $today = now(config('admin.timezone'))->toImmutable();
 @endphp
@@ -16,6 +16,7 @@
                     <label class="field">{{ __('gambar.type') }}
                         <span class="shop-pick"><select name="type" x-model="type">@foreach ($types as $type)<option value="{{ $type }}" @selected($type === $own['type'])>{{ __("occasions.$type") }}</option>@endforeach</select><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></span>
                     </label>
+                    <div x-show="type === 'lain'" @if ($own['type'] !== 'lain') x-cloak @endif><x-customer.field name="type_name" :label="__('gambar.type.own')" :value="$own['type_name']" x-bind:required="type === 'lain'" maxlength="40" autocomplete="off" :placeholder="__('gambar.type.eg')" /></div>
                     <x-customer.field name="name" :label="__('gambar.name')" :value="$own['name']" required maxlength="60" autocomplete="off" placeholder="Countdown {{ $today->addMonths(2)->year }}" />
                     <div>
                         <x-customer.field name="date" type="date" :label="__('gambar.date')" :value="$own['date']" required min="{{ $today->toDateString() }}" />

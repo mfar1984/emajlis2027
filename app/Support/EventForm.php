@@ -19,6 +19,9 @@ class EventForm
      * Permulaan bagi acara kamera sahaja. Tetamunya datang untuk bergambar, jadi mereka terus boleh melihat dan menyimpan gambar.
      * Tuan rumah boleh menutup album itu dalam tetapan kamera.
      */
+    /** Jenis yang namanya ditaip sendiri dalam events.type_name. */
+    public const OTHER = 'lain';
+
     public const CAMERA_ONLY = ['camera_only' => true, 'rsvp_on' => false, 'wishes_on' => false, 'album_view' => 'live'];
 
     /**
@@ -32,6 +35,31 @@ class EventForm
     }
 
     /**
+     * Jenis majlis untuk majlis berkad. Jenis semasa kekal boleh disimpan, kerana staf boleh memilih jenis yang tiada dalam menu kad.
+     *
+     * @return list<string>
+     */
+    public static function cardTypes(?Event $event = null): array
+    {
+        return array_values(array_unique([...array_keys(app(CardCatalog::class)->occasions()), ...array_filter([$event?->type]), self::OTHER]));
+    }
+
+    public static function typeName(string $type, ?string $own = null): string
+    {
+        return $type === self::OTHER && filled($own) ? $own : __("occasions.$type");
+    }
+
+    /**
+     * Nama jenis majlis yang ditaip sendiri. Ia diabaikan bagi jenis yang lain.
+     *
+     * @return list<string>
+     */
+    public static function ownType(string $field = 'type'): array
+    {
+        return ['nullable', "required_if:$field,".self::OTHER, 'string', 'max:40'];
+    }
+
+    /**
      * Peraturan dan teks ralat borang kamera sahaja. Tarikh diwajibkan, kerana ia menentukan bila kamera dibuka.
      *
      * @return array{array<string, array<int, mixed>>, array<string, string>}
@@ -40,9 +68,10 @@ class EventForm
     {
         return [[
             'type' => ['required', Rule::in(self::cameraTypes())],
+            'type_name' => self::ownType(),
             'name' => ['required', 'string', 'max:60'],
             'date' => ['bail', 'required', 'date_format:Y-m-d', "after_or_equal:$from", 'before:+10 years', self::eve($request->input('type'))],
-        ], ['type' => __('tempah.error.type'), 'name' => __('gambar.error.name'), 'date.required' => __('gambar.error.date'), 'date.date_format' => __('gambar.error.date'), 'date.after_or_equal' => __('tempah.error.date'), 'date.before' => __('gambar.error.date')]];
+        ], ['type' => __('tempah.error.type'), 'type_name' => __('tempah.error.type_name'), 'name' => __('gambar.error.name'), 'date.required' => __('gambar.error.date'), 'date.date_format' => __('gambar.error.date'), 'date.after_or_equal' => __('tempah.error.date'), 'date.before' => __('gambar.error.date')]];
     }
 
     /**

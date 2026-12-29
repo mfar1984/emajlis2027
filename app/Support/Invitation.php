@@ -43,7 +43,7 @@ class Invitation
             $at = $event->localStart()?->locale(app()->getLocale());
             $card = $this->design($event);
             // Contoh milik kad (nama, jenis majlis) tidak boleh muncul pada kad pelanggan.
-            $own = $this->catalog->personal([...$card ?? [], 'slug' => $event->card, 'sample' => []], ['type' => $event->type, 'name' => $event->name, 'date' => $at?->toDateString(), 'venue' => $event->venue]);
+            $own = $this->catalog->personal([...$card ?? [], 'slug' => $event->card, 'sample' => []], ['type' => $event->type, 'type_name' => $event->type_name, 'name' => $event->name, 'date' => $at?->toDateString(), 'venue' => $event->venue]);
             $range = $at ? $this->clock($at) : null;
 
             return [

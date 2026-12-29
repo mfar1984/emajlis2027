@@ -17,13 +17,13 @@ const clamp = (value, least = 0, most = 100) => Math.min(most, Math.max(least, v
 /**
  * Latar dan logo skrin dewan. Pratonton ialah skrin sebenar dengan gambar contoh, dan pemegang lutsinar di atasnya boleh diseret.
  */
-export default ({ decor, urls, token, most, sizes, text }) => {
+export default ({ decor, urls, token, most, sizes, textSizes, text }) => {
     let line = Promise.resolve();
     let waiting = 0;
     let holding = false;
 
     return {
-        decor, chosen: '', asked: null, state: '', note: '', sending: '', wrong: {}, guide: { x: false, y: false },
+        decor, chosen: '', asked: null, state: '', note: '', sending: '', wrong: {}, guide: { x: false, y: false }, spot: { left: 0, top: 0, width: 0, height: 0 },
 
         init() {
             new ResizeObserver(([{ contentRect: box }]) => {
@@ -31,6 +31,8 @@ export default ({ decor, urls, token, most, sizes, text }) => {
                 this.$refs.stage.style.setProperty('--lebar', `${width}px`);
                 this.$refs.stage.style.setProperty('--skala', width / WIDTH);
             }).observe(this.$refs.stage);
+            // Hanya skrin sebenar tahu di mana gaya itu meletakkan tulisan acara, dan berapa besar ia.
+            addEventListener('message', ({ origin, source, data }) => { if (origin === location.origin && source === this.$refs.frame.contentWindow && data?.nama) this.spot = data.nama; });
             addEventListener('beforeunload', (event) => { if (waiting || this.state === 'salah') event.preventDefault(); });
         },
         address: (id) => urls.file.replace(':id', id),
@@ -55,6 +57,21 @@ export default ({ decor, urls, token, most, sizes, text }) => {
             this.save({ back: 'colour', colour });
         },
 
+        // Tulisan acara: diseret dan diubah saiz seperti logo, tetapi saiznya peratus saiz asal
+
+        /** Sebelum dialihkan ia tiada kedudukan sendiri, jadi ia bermula di tempat gaya itu meletakkannya. */
+        settle() {
+            const { left, top, width, height } = this.spot;
+            const at = (from, size) => (size < .999 ? Math.round(clamp(from / (1 - size) * 100) * 100) / 100 : 50);
+            if (this.decor.text.x === null) Object.assign(this.decor.text, { x: at(left, width), y: at(top, height) });
+        },
+        write(change) {
+            Object.assign(this.decor.text, change);
+            this.save({ text: this.decor.text });
+        },
+        reach(item) { return item === this.decor.text ? textSizes : sizes; },
+        keep(item) { this.save(item === this.decor.text ? { text: item } : { logos: [item] }); },
+
         // Logo
 
         /** Letak logo dengan sudut kiri atas pada titik ini. Yang disimpan ialah peratus ruang yang tinggal. */
@@ -68,50 +85,56 @@ export default ({ decor, urls, token, most, sizes, text }) => {
             this.show();
         },
         box(logo) {
-            const el = this.$refs.field.querySelector(`[data-logo="${logo.id}"]`);
+            const el = this.$refs.field.querySelector(`[data-logo="${logo.id ?? 'teks'}"]`);
             const field = this.$refs.field.getBoundingClientRect();
             const { left, top, width, height } = el.getBoundingClientRect();
-            return { el, left: left - field.left, top: top - field.top, width, height, unit: field.width / 100 };
+            return { el, left: left - field.left, top: top - field.top, width, height };
         },
         drag(event, logo, resize = false) {
             if (event.button) return;
             event.preventDefault();
-            const { el, left, top, width, height, unit } = this.box(logo);
-            const [startX, startY, before] = [event.clientX, event.clientY, JSON.stringify(logo)];
+            const { el, left, top, width, height } = this.box(logo);
+            const [startX, startY, before, first] = [event.clientX, event.clientY, JSON.stringify(logo), logo.size];
             el.focus({ preventScroll: true });
-            this.chosen = logo.id;
+            this.chosen = logo.id ?? 'teks';
             holding = true;
             el.setPointerCapture(event.pointerId);
             const move = (now) => {
                 const [dx, dy] = [now.clientX - startX, now.clientY - startY];
-                if (! resize) return this.put(logo, left + dx, top + dy, width, height, ! now.altKey);
+                if (! resize) {
+                    // Blok tulisan boleh bertukar bentuk apabila ia mula dialihkan.
+                    const box = logo.id ? { width, height } : this.box(logo);
+                    return this.put(logo, left + dx, top + dy, box.width, box.height, ! now.altKey);
+                }
                 // Sudut kiri atas kekal di tempatnya semasa bucu ditarik.
-                const size = clamp((width + Math.max(dx, dy * width / height)) / unit, ...sizes);
-                logo.size = Math.round(size * 10) / 10;
-                this.put(logo, left, top, logo.size * unit, height * logo.size * unit / width);
+                const scale = (width + Math.max(dx, dy * width / height)) / width;
+                logo.size = Math.round(clamp(first * scale, ...this.reach(logo)) * 10) / 10;
+                this.put(logo, left, top, width * logo.size / first, height * logo.size / first);
             };
             el.addEventListener('pointermove', move);
             el.addEventListener('lostpointercapture', () => {
                 el.removeEventListener('pointermove', move);
                 holding = false;
                 this.guide = { x: false, y: false };
-                if (JSON.stringify(logo) !== before) this.save({ logos: [logo] });
+                if (JSON.stringify(logo) !== before) this.keep(logo);
             }, { once: true });
         },
         nudge(event, logo) {
             const step = event.shiftKey ? 5 : .5;
-            const way = { ArrowLeft: ['x', -step], ArrowRight: ['x', step], ArrowUp: ['y', -step], ArrowDown: ['y', step], '+': ['size', 1], '=': ['size', 1], '-': ['size', -1] }[event.key];
-            if (event.key === 'Delete') { event.preventDefault(); return void this.drop(logo); }
+            const bit = logo.id ? 1 : 5;
+            const way = { ArrowLeft: ['x', -step], ArrowRight: ['x', step], ArrowUp: ['y', -step], ArrowDown: ['y', step], '+': ['size', bit], '=': ['size', bit], '-': ['size', -bit] }[event.key];
+            if (event.key === 'Delete') { event.preventDefault(); return void (logo.id ? this.drop(logo) : this.write({ on: false })); }
             if (! way) return;
             event.preventDefault();
-            logo[way[0]] = way[0] === 'size' ? clamp(logo.size + way[1], ...sizes) : clamp(logo[way[0]] + way[1]);
-            this.save({ logos: [logo] });
+            if (! logo.id) this.settle();
+            logo[way[0]] = way[0] === 'size' ? clamp(logo.size + way[1], ...this.reach(logo)) : clamp(logo[way[0]] + way[1]);
+            this.keep(logo);
         },
         /** Gelangsar saiz membesarkan logo dari tengahnya. */
         grow(logo, size) {
-            const { left, top, width, height, unit } = this.box(logo);
+            const { left, top, width, height } = this.box(logo);
+            const [wide, tall] = [width, height].map((side) => side * size / logo.size);
             logo.size = size;
-            const [wide, tall] = [size * unit, height * size * unit / width];
             this.put(logo, left + (width - wide) / 2, top + (height - tall) / 2, wide, tall);
         },
         drop(logo) {

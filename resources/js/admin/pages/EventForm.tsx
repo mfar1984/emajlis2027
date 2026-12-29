@@ -12,7 +12,7 @@ export default function EventForm({ customer, order, types }: Props) {
     const { t } = useText();
     const [person, setPerson] = useState(customer);
     const [cameraOnly, setCameraOnly] = useState(false);
-    const { data, setData, transform, post, processing, errors: raw } = useForm({ name: '', type: types[0].key, date: '', time: '11:00', venue: '' });
+    const { data, setData, transform, post, processing, errors: raw } = useForm({ name: '', type: types[0].key, type_name: '', date: '', time: '11:00', venue: '' });
     const errors = raw as Record<string, string | undefined>;
 
     transform((values) => ({ ...values, camera_only: cameraOnly, customer_id: person?.id ?? null, order_id: order?.id ?? null }));

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\AlbumLife;
 use App\Support\CardLook;
+use App\Support\EventForm;
 use App\Support\MapPlace;
 use App\Support\ScreenDecor;
 use Carbon\CarbonImmutable;
@@ -19,7 +20,7 @@ use Illuminate\Support\Str;
 /**
  * Satu majlis pelanggan.
  */
-#[Fillable(['customer_id', 'name', 'type', 'camera_only', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
+#[Fillable(['customer_id', 'name', 'type', 'type_name', 'camera_only', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
     'locale', 'hosts', 'address', 'pin', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
     'shots', 'film_tone', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
 class Event extends Model
@@ -258,6 +259,14 @@ class Event extends Model
     public function cameraUrl(?string $table = null): string
     {
         return route('kad.kamera', [$this->slug, ...$table ? ['m' => $table] : []]);
+    }
+
+    /**
+     * Jenis majlis dalam bahasa semasa, atau seperti yang ditaip oleh tuan rumah bagi jenis 'lain'.
+     */
+    public function typeName(): string
+    {
+        return EventForm::typeName($this->type, $this->type_name);
     }
 
     /**

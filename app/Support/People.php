@@ -41,17 +41,19 @@ class People
         $data = $request->validate([
             "{$prefix}name" => ['required', 'string', 'max:120'],
             "{$prefix}type" => ['required', Rule::in(array_keys(app(CardCatalog::class)->types()))],
+            "{$prefix}type_name" => EventForm::ownType("{$prefix}type"),
             // Tarikh menentukan bila kamera dibuka, jadi acara kamera sahaja tidak boleh dijual tanpanya.
             "{$prefix}date" => $cameraOnly ? ['bail', 'required', 'date_format:Y-m-d', EventForm::eve($request->input("{$prefix}type"))] : ['nullable', 'date_format:Y-m-d'],
             "{$prefix}time" => ['nullable', 'date_format:H:i'],
             "{$prefix}venue" => ['nullable', 'string', 'max:200'],
-        ]);
+        ], ["{$prefix}type_name.required_if" => __('tempah.error.type_name')]);
         $data = $prefix ? $data[rtrim($prefix, '.')] : $data;
         $date = $data['date'] ?? null;
 
         return [
             'name' => $data['name'],
             'type' => $data['type'],
+            'type_name' => $data['type'] === EventForm::OTHER ? $data['type_name'] : null,
             'venue' => $data['venue'] ?? null,
             'starts_at' => self::moment($date, $data['time'] ?? null),
             ...$cameraOnly ? EventForm::CAMERA_ONLY : [],
@@ -117,7 +119,7 @@ class People
         return [
             'id' => $event->id,
             'name' => $event->name,
-            'type' => __("occasions.$event->type"),
+            'type' => $event->typeName(),
             'mood' => app(CardCatalog::class)->types()[$event->type] ?? 'party',
             'at' => $event->starts_at?->toIso8601String(),
             'venue' => $event->venue,

@@ -236,4 +236,66 @@ class CameraOnlyTest extends TestCase
         $this->assertSame([true, 'camera', 90], [$sold->event->refresh()->active, $sold->event->plan, $sold->event->album_days]);
         $this->get("http://portal.localhost/events/{$sold->event->id}")->assertOk();
     }
+
+    public function test_a_customer_types_an_event_type_of_their_own(): void
+    {
+        $this->get('/book/camera?type=lain')->assertOk()->assertSee(['Hari sukan', 'Acara lain', 'Nama jenis acara']);
+        $this->form(['type' => 'lain', 'type_name' => ''])->assertSessionHasErrors('type_name');
+        $this->form(['type' => 'lain', 'type_name' => str_repeat('a', 41)])->assertSessionHasErrors('type_name');
+        $this->actingAs($this->customer, 'customer');
+        $this->form(['type' => 'lain', 'type_name' => 'Kejohanan futsal'])->assertRedirect(url('/book/package'));
+        $this->get('/book/package')->assertOk()->assertSee('Kejohanan futsal');
+        $this->post('/book/package', ['plan' => 'camera'])->assertSessionHasNoErrors();
+        $event = Event::query()->sole();
+        $this->assertSame(['lain', 'Kejohanan futsal'], [$event->type, $event->type_name]);
+        $this->get(Order::query()->sole()->url())->assertOk()->assertSee('Kejohanan futsal');
+
+        $event->forceFill(['active' => true, 'plan' => 'camera', 'album_days' => 90, 'hall_display' => true])->save();
+        $this->get('/events')->assertOk()->assertSee('Kejohanan futsal');
+        $this->get("/events/$event->id")->assertOk()->assertSee('Kejohanan futsal');
+        $this->get(app(HallScreen::class)->url($event))->assertOk()->assertSee('Kejohanan futsal');
+
+        $details = ['name' => 'Piala Dun', 'date' => '2027-03-06', 'locale' => 'ms'];
+        $this->post("/events/$event->id/details", [...$details, 'type' => 'lain', 'type_name' => 'Sukaneka'])->assertSessionHasNoErrors();
+        $this->assertSame('Sukaneka', $event->refresh()->typeName());
+        $this->post("/events/$event->id/details", [...$details, 'type' => 'hari-sukan', 'type_name' => 'Sukaneka'])->assertSessionHasNoErrors();
+        $this->assertSame('Hari sukan', $event->refresh()->typeName());
+    }
+
+    public function test_an_event_with_a_card_can_have_its_own_type_too(): void
+    {
+        $this->actingAs($this->customer, 'customer');
+        $this->get('/cards/songket/book')->assertOk()->assertSee('Acara lain');
+        $this->post('/cards/songket/book', ['type' => 'lain', 'name' => 'Rakan Surau'])->assertSessionHasErrors('type_name');
+        $this->post('/cards/songket/book', ['type' => 'lain', 'type_name' => 'Majlis tahlil', 'name' => 'Rakan Surau'])->assertRedirect(url('/book/package'));
+        $this->get('/book/package')->assertOk()->assertSee('Majlis tahlil');
+        $this->post('/book/package', [])->assertSessionHasNoErrors();
+        $event = Event::query()->sole();
+        $event->forceFill(['active' => true])->save();
+        $this->get($event->url())->assertOk()->assertSee('Majlis tahlil');
+        $this->get("/events/$event->id/card")->assertOk()->assertSee('Majlis tahlil');
+
+        // Jenis yang dipilih oleh staf tidak hilang apabila pelanggan membuka editor kad.
+        $event->update(['type' => 'hari-sukan']);
+        $page = $this->get("/events/$event->id/card")->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/<option value="hari-sukan"\s+selected/', $page));
+    }
+
+    public function test_staff_can_type_an_event_type_too(): void
+    {
+        $this->actingAs(Staff::factory()->administrator()->create(), 'staff');
+        $form = ['customer_id' => $this->customer->id, 'order_id' => null, 'camera_only' => true, 'name' => 'Piala Dun', 'type' => 'lain', 'date' => '2027-03-06', 'time' => '08:00', 'venue' => ''];
+        $this->post('http://portal.localhost/events', $form)->assertSessionHasErrors('type_name');
+        $this->post('http://portal.localhost/events', [...$form, 'type_name' => 'Kejohanan futsal'])->assertSessionHasNoErrors();
+        $event = Event::query()->sole();
+        $this->assertSame('Kejohanan futsal', $event->typeName());
+        $this->get("http://portal.localhost/events/$event->id")->assertOk()->assertSee('Kejohanan futsal');
+        $this->put("http://portal.localhost/events/$event->id", [...$form, 'type' => 'konsert', 'type_name' => 'Kejohanan futsal', 'guest_limit' => null, 'open_max' => 4])->assertSessionHasNoErrors();
+        $this->assertSame(['konsert', null], [$event->refresh()->type, $event->type_name]);
+
+        $sale = ['customer_id' => $this->customer->id, 'event_id' => null, 'card' => null, 'plan' => 'camera', 'addons' => [], 'discount' => '0', 'promo_code' => '', 'note' => ''];
+        $this->post('http://portal.localhost/orders', [...$sale, 'event' => $form])->assertSessionHasErrors('event.type_name');
+        $this->post('http://portal.localhost/orders', [...$sale, 'event' => [...$form, 'type_name' => 'Sukaneka']])->assertSessionHasNoErrors();
+        $this->assertSame('Sukaneka', Order::query()->sole()->event->typeName());
+    }
 }

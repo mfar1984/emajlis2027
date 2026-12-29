@@ -26,7 +26,7 @@ export default function OrderForm({ customer, event, types, cards, plans, addons
         customer_id: customer?.id ?? null,
         customer: { name: '', email: '', phone: '', locale: site.locale },
         event_id: event?.id ?? null,
-        event: { name: '', type: start ? 'countdown' : types[0].key, date: '', time: '11:00', venue: '' },
+        event: { name: '', type: start ? 'countdown' : types[0].key, type_name: '', date: '', time: '11:00', venue: '' },
         card: event?.card ?? null,
         plan: start,
         addons: [],

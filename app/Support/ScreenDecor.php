@@ -11,9 +11,9 @@ use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Latar dan logo yang diletakkan oleh tuan rumah pada skrin dewan, di atas mana-mana gaya.
+ * Latar, logo dan tulisan acara yang disusun oleh tuan rumah pada skrin dewan, di atas mana-mana gaya.
  *
- * Kedudukan logo ialah peratus ruang yang tinggal: 0 rapat ke kiri atau atas, 100 rapat ke kanan atau bawah.
+ * Kedudukan logo dan tulisan ialah peratus ruang yang tinggal: 0 rapat ke kiri atau atas, 100 rapat ke kanan atau bawah.
  * Oleh itu logo tidak pernah terkeluar, walaupun skrin dewan lebih tinggi atau lebih lebar daripada pratonton.
  */
 class ScreenDecor
@@ -24,6 +24,12 @@ class ScreenDecor
     public const SIZES = [3, 60];
 
     public const FADE = 80;
+
+    /** Saiz tulisan acara, dalam peratus saiz asal gaya. */
+    public const TEXT_SIZES = [40, 250];
+
+    /** Jenis, nama dan jumlah gambar. Tanpa x dan y, tulisan duduk di tempat asal setiap gaya. */
+    private const TEXT = ['on' => true, 'kind' => true, 'name' => true, 'count' => true, 'x' => null, 'y' => null, 'size' => 100];
 
     /** Tempat logo yang baru dimuat naik, supaya beberapa logo tidak bertindih. */
     private const SPOTS = [[50, 97], [34, 97], [66, 97], [18, 97], [82, 97], [50, 3], [34, 3], [66, 3], [18, 3], [82, 3], [2, 50], [98, 50]];
@@ -47,6 +53,11 @@ class ScreenDecor
             'logos.*.y' => ['required', 'numeric', 'between:0,100'],
             'logos.*.size' => ['required', 'numeric', 'between:'.implode(',', self::SIZES)],
             'logos.*.plate' => ['required', 'boolean'],
+            'text' => ['sometimes', 'array:'.implode(',', array_keys(self::TEXT))],
+            ...array_fill_keys(['text.on', 'text.kind', 'text.name', 'text.count'], ['sometimes', 'required', 'boolean']),
+            'text.x' => ['nullable', 'required_with:text.y', 'numeric', 'between:0,100'],
+            'text.y' => ['nullable', 'required_with:text.x', 'numeric', 'between:0,100'],
+            'text.size' => ['sometimes', 'required', 'numeric', 'between:'.implode(',', self::TEXT_SIZES)],
             'remove' => ['sometimes', 'required', 'string', 'max:60'],
             'back_file' => ['sometimes', 'required', ...EventForm::IMAGE],
             'logo_file' => ['sometimes', 'required', ...EventForm::IMAGE],
@@ -56,7 +67,7 @@ class ScreenDecor
     /**
      * Apa yang dilukis oleh skrin. Alamat fail dibina oleh skrin daripada id.
      *
-     * @return array{back: ?string, colour: string, fade: int, file: ?string, light: bool, logos: list<array{id: string, x: float, y: float, size: float, plate: bool}>}
+     * @return array{back: ?string, colour: string, fade: int, file: ?string, light: bool, text: array{on: bool, kind: bool, name: bool, count: bool, x: ?float, y: ?float, size: float}, logos: list<array{id: string, x: float, y: float, size: float, plate: bool}>}
      */
     public static function of(Event $event): array
     {
@@ -70,6 +81,7 @@ class ScreenDecor
         return [
             'back' => $back, 'colour' => $colour, 'fade' => $fade, 'file' => $file ? CardLook::id($file) : null,
             'light' => $back === 'photo' ? self::light($kept['tone'] ?? '#808080', $fade) : self::light($colour),
+            'text' => [...self::TEXT, ...$kept['text'] ?? []],
             'logos' => array_map(fn (array $logo) => ['id' => CardLook::id($logo['path']), 'x' => (float) $logo['x'], 'y' => (float) $logo['y'], 'size' => (float) $logo['size'], 'plate' => (bool) $logo['plate']], $kept['logos'] ?? []),
         ];
     }
@@ -95,6 +107,11 @@ class ScreenDecor
                 if (array_key_exists($name, $data)) {
                     $kept[$name] = $name === 'fade' ? (int) $data[$name] : $data[$name];
                 }
+            }
+
+            if ($text = $data['text'] ?? null) {
+                $text = [...self::TEXT, ...$kept['text'] ?? [], ...$text];
+                $kept['text'] = [...array_map(boolval(...), array_slice($text, 0, 4)), ...array_map(fn (mixed $value) => $value === null ? null : round((float) $value, 2), array_slice($text, 4))];
             }
 
             if ($photo) {

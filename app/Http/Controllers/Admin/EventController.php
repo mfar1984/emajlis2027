@@ -35,7 +35,7 @@ class EventController extends Controller
 
     private const TABS = ['details', 'card', 'rsvp', 'album', 'seating', 'payment'];
 
-    private const FIELDS = ['name', 'type', 'starts_at', 'venue', 'guest_limit', 'open_max'];
+    private const FIELDS = ['name', 'type', 'type_name', 'starts_at', 'venue', 'guest_limit', 'open_max'];
 
     private const CARD = ['card', 'song_id', 'rsvp_on', 'wishes_on', 'gift_on', 'map_on', 'count_on', 'hosts', 'locale', 'ends', 'address', 'pin', 'programme', 'gift_bank', 'gift_name', 'gift_account'];
 
@@ -383,7 +383,7 @@ class EventController extends Controller
         $bought = $event->bought();
 
         return [
-            'values' => ['name' => $event->name, 'type' => $event->type, 'date' => $at?->format('Y-m-d') ?? '', 'time' => $at?->format('H:i') ?? '', 'venue' => $event->venue ?? '', 'guest_limit' => $event->guest_limit, 'open_max' => $event->open_max],
+            'values' => ['name' => $event->name, 'type' => $event->type, 'type_name' => $event->type_name ?? '', 'date' => $at?->format('Y-m-d') ?? '', 'time' => $at?->format('H:i') ?? '', 'venue' => $event->venue ?? '', 'guest_limit' => $event->guest_limit, 'open_max' => $event->open_max],
             'types' => People::types(),
             'rights' => [
                 'plan' => self::package($event),

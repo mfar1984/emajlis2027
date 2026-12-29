@@ -58,8 +58,8 @@ return [
     ],
 
     // Acara yang hanya memerlukan kamera, dengan suasananya. Ia dijual di /book/camera dan tidak muncul dalam katalog kad.
-    // 'countdown' juga memaparkan kiraan detik ke tengah malam pada skrin dewan.
-    'camera_occasions' => ['countdown' => 'party', 'konsert' => 'party', 'karnival' => 'party', 'hari-sukan' => 'corporate'],
+    // 'countdown' juga memaparkan kiraan detik ke tengah malam pada skrin dewan. 'lain' ditaip sendiri (events.type_name), dan boleh dipilih untuk majlis berkad juga.
+    'camera_occasions' => ['countdown' => 'party', 'konsert' => 'party', 'karnival' => 'party', 'hari-sukan' => 'corporate', 'lain' => 'gathering'],
 
     // Dropdown Ciri: peringkat majlis => gambar dan [teks => sauh di laman utama, ikon]
     'menu_features' => [

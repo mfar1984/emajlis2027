@@ -91,7 +91,8 @@ class CardController extends Controller
                 }
             }],
             'name' => ['required', 'string', 'max:60'],
-            'type' => ['required', Rule::in(array_keys($this->catalog->occasions()))],
+            'type' => ['required', Rule::in(EventForm::cardTypes($event))],
+            'type_name' => EventForm::ownType(),
             'date' => ['nullable', 'date_format:Y-m-d', 'after:2020-01-01', 'before:+10 years'],
             'time' => ['nullable', 'date_format:H:i'],
             'venue' => ['nullable', 'string', 'max:200', EventForm::noLink(...)],
@@ -109,7 +110,7 @@ class CardController extends Controller
             ...array_fill_keys(['back_file', 'seal_file', 'gallery_file'], ['nullable', ...EventForm::IMAGE]),
             'gallery_order' => ['sometimes', 'array'],
         ], [
-            'name' => __('tempah.error.name'), 'type' => __('tempah.error.type'), 'date' => __('urus.error.date'), 'time' => __('tempah.error.time'), 'ends' => __('tempah.error.time'),
+            'name' => __('tempah.error.name'), 'type' => __('tempah.error.type'), 'type_name' => __('tempah.error.type_name'), 'date' => __('urus.error.date'), 'time' => __('tempah.error.time'), 'ends' => __('tempah.error.time'),
             'gift_account' => __('urus.error.account'), 'photo' => __('urus.error.image'), 'gift_qr' => __('urus.error.image'),
             'hosts.max' => __('urus.error.long'), 'venue.max' => __('urus.error.long'), 'address.max' => __('urus.error.long'), 'gift_bank.max' => __('urus.error.long'), 'gift_name.max' => __('urus.error.long'),
             'programme.max' => __('urus.error.programme'), 'programme.*.time' => __('tempah.error.time'), 'programme.*.what' => __('urus.error.long'),

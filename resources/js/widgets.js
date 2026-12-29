@@ -625,7 +625,7 @@ export const offer = (price, plans, promo = {}) => ({
  * Pemecahan nama di sini mesti sama dengan CardCatalog::personal().
  */
 export const order = (cards, first, own) => Object.defineProperties(kad(Object.values(cards)), Object.getOwnPropertyDescriptors({
-    cards, at: own.type || (basket.event in cards ? basket.event : first), names: own.name, day: own.date, time: own.time, venue: own.venue,
+    cards, at: own.type || (basket.event in cards ? basket.event : first), kind: own.type_name, names: own.name, day: own.date, time: own.time, venue: own.venue,
     get card() {
         const card = this.cards[this.at];
         const name = this.names.trim();
@@ -636,6 +636,7 @@ export const order = (cards, first, own) => Object.defineProperties(kad(Object.v
 
         return {
             ...card,
+            ...(this.at === 'lain' && this.kind.trim() && { kind: this.kind.trim() }),
             ...(name && { name, stacked: couple.join('\n&\n'), initials: couple.map((part) => part[0].toUpperCase()).join(' & ') }),
             ...(date && ! Number.isNaN(date.getTime()) && { at, date: date.toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' }) }),
             ...(this.venue.trim() && { venue: this.venue.trim(), place: '' }),

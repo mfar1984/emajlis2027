@@ -171,11 +171,13 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-reka .d-pentas { background: #e9e5e2; }
 .d-reka .d-panel { border-left: 1px solid var(--d-line); padding-top: 18px; }
 .d-reka .d-pentas > p { text-align: center; }
-.d-layar { display: grid; min-height: 0; flex: 1; place-items: center; overflow: hidden; }
+.d-layar { display: grid; min-height: 0; flex: 1; place-items: center; overflow: clip; overflow-clip-margin: 14px; }
+.d-reka .d-sw { border-top: 0; }
 .d-layar > div { --u: calc(var(--lebar, 640px) / 100); position: relative; width: var(--lebar, 640px); aspect-ratio: 16 / 9; background: #171312; box-shadow: 0 18px 40px -18px rgb(40 15 10 / .6); }
 .d-layar iframe { position: absolute; top: 0; left: 0; width: 1600px; height: 900px; border: 0; transform: scale(var(--skala, .4)); transform-origin: 0 0; pointer-events: none; }
-.d-logo-semua { position: absolute; inset: 0; overflow: hidden; }
+.d-logo-semua { position: absolute; inset: 0; }
 .d-logo-semua > div { position: absolute; cursor: grab; touch-action: none; user-select: none; }
+.d-logo-semua > .d-teks { left: calc(var(--l) * 100%); top: calc(var(--t) * 100%); width: calc(var(--w) * 100%); height: calc(var(--h) * 100%); outline: 1px dashed rgb(47 125 225 / .75); outline-offset: 2px; }
 .d-logo-semua > div:active { cursor: grabbing; }
 .d-logo-semua > .d-alas { padding: calc(1 * var(--u)); }
 .d-logo-semua img { display: block; width: 100%; height: auto; opacity: 0; pointer-events: none; }

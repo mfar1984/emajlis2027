@@ -134,6 +134,7 @@ class AdminSecurityTest extends TestCase
 
     public function test_an_unused_panel_signs_out_by_itself(): void
     {
+        $this->freezeTime(); // Baki masa dikira dalam saat, jadi mesin yang perlahan tidak boleh mengubahnya.
         $this->save(['idle_minutes' => 30]);
         $this->get(self::HOST.'/login')->assertInertia(fn (AssertableInertia $page) => $page->where('mayRemember', false));
         $this->signIn(remember: true)->assertCookieMissing(auth('staff')->getRecallerName());

@@ -9,7 +9,7 @@
 @endphp
 <x-customer.dash :title="$event->name" :event="$event" at="urus">
     <div class="d-in">
-        <div class="d-hd"><div><h1 class="d-h1">{{ $event->name }}</h1><p>{{ implode(', ', array_filter([__("occasions.$event->type"), $at?->isoFormat('dddd, LL') ?? __('majlis.no.date'), $days === null ? null : ($event->isOver() ? __('urus.over') : ($days ? trans_choice('urus.days', $days, ['n' => $days]) : __('urus.today')))])) }}</p></div></div>
+        <div class="d-hd"><div><h1 class="d-h1">{{ $event->name }}</h1><p>{{ implode(', ', array_filter([$event->typeName(), $at?->isoFormat('dddd, LL') ?? __('majlis.no.date'), $days === null ? null : ($event->isOver() ? __('urus.over') : ($days ? trans_choice('urus.days', $days, ['n' => $days]) : __('urus.today')))])) }}</p></div></div>
         @unless ($event->active)<div class="d-ban"><span>{{ __('gambar.unpaid') }}</span>@if ($pending)<a class="d-btn d-pri" href="{{ $pending->url() }}">{{ __('majlis.pay') }}</a>@endif</div>@endunless
         <x-customer.verify />
         <x-customer.album-ends :$event><a class="d-btn d-pri" href="{{ $album }}">{{ __('album.see') }}</a></x-customer.album-ends>
@@ -36,12 +36,13 @@
                     <p class="d-mu d-sm d-mt">{{ __($event->album_view === 'private' ? 'gambar.seen.private' : 'gambar.seen.guests') }}@if ($event->may('album', true)) <a class="d-lk" href="{{ $album }}">{{ __('urus.change') }}</a>@endif</p>
                 </section>@endif
                 @if ($event->active && $screen)<a class="d-li d-tile d-mt" href="{{ lroute('urus.skrin', ['event' => $event]) }}"><x-customer.icon name="screen" /><span><b>{{ __('menu.wall') }}</b><small>{{ __($event->type === 'countdown' ? 'gambar.screen' : 'skrin.more') }}</small></span><x-customer.icon name="go" /></a>@endif
-                @if ($edit)<form method="post" action="{{ lroute('urus.butiran', ['event' => $event]) }}" class="d-box d-mt" id="butiran">
+                @if ($edit)<form method="post" action="{{ lroute('urus.butiran', ['event' => $event]) }}" class="d-box d-mt" id="butiran" x-data="{ type: @js(old('type', $event->type)) }">
                     @csrf
                     <h2 class="d-h2">{{ __('gambar.details') }}</h2>
                     <div class="d-fm d-mt">
                         <x-customer.input name="name" :label="__('gambar.name')" :value="$event->name" maxlength="60" required wide />
-                        <label class="d-f">{{ __('gambar.type') }}<select name="type">@foreach (array_unique([...$types, $event->type]) as $type)<option value="{{ $type }}" @selected(old('type', $event->type) === $type)>{{ __("occasions.$type") }}</option>@endforeach</select></label>
+                        <label class="d-f">{{ __('gambar.type') }}<select name="type" x-model="type">@foreach (array_unique([...$types, $event->type]) as $type)<option value="{{ $type }}" @selected(old('type', $event->type) === $type)>{{ __("occasions.$type") }}</option>@endforeach</select></label>
+                        <div x-show="type === 'lain'" @if (old('type', $event->type) !== 'lain') x-cloak @endif><x-customer.input name="type_name" :label="__('gambar.type.own')" :value="$event->type_name" maxlength="40" x-bind:required="type === 'lain'" :placeholder="__('gambar.type.eg')" /></div>
                         <x-customer.input name="date" type="date" :label="__('gambar.date')" :value="$at?->toDateString()" required />
                         <label class="d-f">{{ __('gambar.locale') }}<select name="locale">@foreach (array_intersect_key(config('site.locales'), site_locales() + [$event->locale => 1]) as $code => $each)<option value="{{ $code }}" @selected(old('locale', $event->locale) === $code)>{{ $each['name'] }}</option>@endforeach</select></label>
                     </div>
