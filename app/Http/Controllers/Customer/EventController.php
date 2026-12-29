@@ -141,7 +141,7 @@ class EventController extends Controller
         $kad = lroute('urus.kad', ['event' => $event]);
 
         $steps = array_filter([
-            ['key' => 'card', 'done' => (bool) $event->card, 'about' => __('urus.step.card.about'), 'url' => "$kad#design"],
+            ['key' => 'card', 'done' => (bool) $event->card, 'about' => __($event->plan ? 'urus.step.card.about' : 'urus.step.card.fixed'), 'url' => "$kad#design"],
             ['key' => 'details', 'done' => $at && $event->venue && $event->hosts, 'about' => match (true) {
                 ! $at => __('urus.step.details.date'),
                 ! $event->venue => __('urus.step.details.venue'),

@@ -72,6 +72,7 @@ class AdminEventsTest extends TestCase
 
         $card = ['card' => 'wisteria', 'song_id' => null, 'rsvp_on' => false, 'gift_on' => true, 'map_on' => true];
         $this->put("http://portal.localhost/events/$event->id/card", $card)->assertSessionHasNoErrors();
+        $this->assertTrue($event->refresh()->active);
         $this->assertSame(['wisteria', false], [$event->refresh()->card, $event->rsvp_on]);
         $this->put("http://portal.localhost/events/$event->id/card", [...$card, 'card' => 'tiada'])->assertSessionHasErrors('card');
         $this->put("http://portal.localhost/events/$event->id/card", [...$card, 'song_id' => 99])->assertSessionHasErrors('song_id');

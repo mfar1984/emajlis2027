@@ -33,7 +33,8 @@
                         </div>
                         <p id="nota-kod" class="mt-2 font-medium" :class="wrong ? 'text-terra-deep' : 'text-sage'" role="status" x-show="note" x-text="note">{{ $errors->first('code') }}</p>
                     </div>
-                    <button class="btn btn-primary mt-5 w-full">{{ __('order.pay') }}</button>
+                    <p class="mt-5 t-small text-muted">{{ __('tempah.fixed') }}</p>
+                    <button class="btn btn-primary mt-3 w-full">{{ __('order.pay') }}</button>
                     <p class="mt-3 t-small text-muted">{{ __('receipt.methods', ['methods' => implode(', ', config('site.payments'))]) }}</p>
                     <x-marketing.agree text="order" class="mt-2" />
                 </div>

@@ -49,6 +49,7 @@ body.dash { display: flex; gap: 0; min-height: 100svh; flex-direction: column; m
 .d-lk { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; color: var(--d-acc); }
 .d-rd { color: var(--d-bad); }
 .d-mt { margin-top: 18px; }
+.d-mb { margin-bottom: 18px; }
 .d-mu { color: var(--d-mute); }
 .d-sm { font-size: 13px; }
 .d-num { font-variant-numeric: tabular-nums; color: var(--d-mute); }

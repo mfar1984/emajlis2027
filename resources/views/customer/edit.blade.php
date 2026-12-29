@@ -2,25 +2,29 @@
 @php
     $at = $event->localStart();
     $locked = $cards->reject($fits);
+    // Pilihan pertama bagi majlis aktif tanpa kamera terus dikunci.
+    $once = $event->active && ! $event->plan && ! $fixed;
     $preview = lroute('urus.pratonton', ['event' => $event]);
 @endphp
 <x-customer.dash :title="__('urus.tab.urus.kad')" :event="$event" at="urus.kad">
     <x-slot:head><style>{!! $catalog->css($cards) !!}</style></x-slot:head>
-    <div class="d-in" x-data="sunting(@js(['programme' => $event->programme ?? [], 'gift' => $event->gift_on, 'photo' => $event->photo !== null, 'gift_qr' => $event->gift_qr !== null, 'card' => $event->card, 'saving' => __('urus.saving'), 'saved' => __('urus.saved'), 'wrong' => __('urus.wrong'), 'lost' => __('urus.lost')]))" x-bind:data-design="card" data-design="{{ $event->card }}">
+    <div class="d-in" x-data="sunting(@js(['programme' => $event->programme ?? [], 'gift' => $event->gift_on, 'photo' => $event->photo !== null, 'gift_qr' => $event->gift_qr !== null, 'card' => $event->card, 'fixed' => $fixed, 'saving' => __('urus.saving'), 'saved' => __('urus.saved'), 'wrong' => __('urus.wrong'), 'lost' => __('urus.lost')]))" x-bind:data-design="card" data-design="{{ $event->card }}">
         <div class="d-hd"><div><h1 class="d-h1">{{ __('urus.tab.urus.kad') }}</h1><p>{{ __('urus.edit.about') }}</p></div><span class="d-save" role="status" x-bind:data-state="state" x-text="note"></span></div>
         <div class="d-ed">
             <form method="post" action="{{ lroute('urus.kad', ['event' => $event]) }}" enctype="multipart/form-data" x-ref="form" x-on:input="later" x-on:change="later" x-on:submit.prevent="save">
                 @csrf
                 <x-customer.section id="design" icon="card" :$summary>
+                    @if ($once)<p class="d-mu d-mb">{{ __('urus.cards.once') }}</p>@endif
                     <div class="d-cards">
                         @foreach ($cards as $card)
                             <label>
-                                <input type="radio" name="card" value="{{ $card['slug'] }}" x-model="card" @checked($card['slug'] === $event->card) @disabled(! $fits($card))>
+                                @unless ($fixed)<input type="radio" name="card" value="{{ $card['slug'] }}" x-model="card" @checked($card['slug'] === $event->card) @if ($fits($card)) x-bind:disabled="fixed" @else disabled @endif @if ($once) x-on:click="confirm(@js(__('urus.cards.confirm'))) || $event.preventDefault()" @endif>@endunless
                                 <x-marketing.kad-thumb :card="$card" :samples="collect([[...$catalog->personal($card, ['type' => $event->type, 'name' => $event->name, 'date' => $at?->toDateString(), 'venue' => $event->venue]), 'photo' => null]])" />
-                                <b>{{ $catalog->name($card) }}</b><small>{{ $event->plan ? __('receipt.free') : "RM{$card['price']}" }}</small>
+                                <b>{{ $catalog->name($card) }}</b>@unless ($fixed)<small>{{ $event->plan ? __('receipt.free') : "RM{$card['price']}" }}</small>@endunless
                             </label>
                         @endforeach
                     </div>
+                    <p class="d-mu d-mt" x-show="fixed" @unless ($fixed) x-cloak @endunless>{{ __('urus.cards.fixed') }} @if ($event->active && ! $event->viewer)<a class="d-lk" href="{{ lroute('urus.kamera', ['event' => $event]) }}">{{ __('urus.camera.add') }}</a>@endif</p>
                     <span class="d-err" data-ralat="card"></span>
                     @if ($locked->isNotEmpty())<p class="d-mu d-mt">{{ __('urus.cards.locked') }} @if ($event->active && ! $event->viewer)<a class="d-lk" href="{{ lroute('urus.kamera', ['event' => $event]) }}">{{ __('urus.camera.add') }}</a>@endif</p>@endif
                     <div class="d-upload d-mt" x-show="@js($cards->filter(fn ($card) => ! $card['art'])->keys()).includes(card)" x-cloak>

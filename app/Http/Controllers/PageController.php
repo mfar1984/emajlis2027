@@ -10,7 +10,7 @@ use Illuminate\View\View;
 class PageController extends Controller
 {
     /** Tarikh teks polisi terakhir diubah. Kemas kini apabila maksudnya berubah. */
-    private const POLICY_DATE = '2026-12-28';
+    private const POLICY_DATE = '2026-12-29';
 
     public function contact(): View
     {

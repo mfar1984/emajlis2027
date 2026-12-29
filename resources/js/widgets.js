@@ -336,8 +336,8 @@ export const keluarga = (people, max, reply, done) => ({
 });
 
 /** Editor kad: setiap perubahan disimpan sendiri, kemudian kad sebenar dimuat semula di sebelahnya. */
-export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => ({
-    form: null, frame: null, kept: {}, card, gift, has: { photo, gift_qr }, heard: '', state: '', note: '', timer: 0, busy: false, again: false, key: programme.length,
+export const sunting = ({ programme, gift, photo, gift_qr, card, fixed, ...text }) => ({
+    form: null, frame: null, kept: {}, card, fixed, gift, has: { photo, gift_qr }, heard: '', state: '', note: '', timer: 0, busy: false, again: false, key: programme.length,
     programme: programme.map((row, key) => ({ ...row, key })),
     init() {
         // Disimpan di sini, kerana butang dalam baris aturcara yang dibuang tidak lagi mengenal $refs.
@@ -389,6 +389,7 @@ export const sunting = ({ programme, gift, photo, gift_qr, card, ...text }) => (
                 this.kept = now;
                 files.forEach((input) => { input.value = ''; });
                 this.has = { photo: answer.photo, gift_qr: answer.gift_qr };
+                this.fixed = answer.fixed;
                 Object.entries(answer.summary).forEach(([part, line]) => { form.querySelector(`[data-ringkas=${part}]`).textContent = line; });
                 this.say('', text.saved);
                 this.refresh();
