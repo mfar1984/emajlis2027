@@ -3,7 +3,7 @@
 import { SECONDS, SHOTS, freeze, grab, seen, sheet } from './kamera/booth';
 import { drawStamp, loadStampFont, stampPlace, stampTime } from './kamera/cap';
 import { LEVELS, PARTS, createEffects } from './kamera/kesan';
-import { crop, gap, lens, step } from './kamera/zum';
+import { crop, gap, lens, level, place, step } from './kamera/zum';
 
 const EDGE = 2560;
 /** Masa untuk kamera menyesuaikan pendedahan selepas lampu menyala, dalam milisaat. */
@@ -98,6 +98,8 @@ export default (setup) => {
         light: 'off', torch: false, firing: false,
         // Zoom: 'optical' bermaksud telefon sendiri yang mengezum. Selain itu, bahagian tengah bingkai dibesarkan.
         zoom: 1, optical: false, low: 1, top: 1,
+        // Jarak jari dari tengah tombol slider zoom semasa ia diseret, atau null.
+        grip: null,
         // Photo booth: 'taken' ialah bilangan gambar yang sudah diambil dalam pusingan ini, 'count' ialah kiraan yang sedang dipaparkan.
         booth: false, running: false, taken: 0, count: 0,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
@@ -119,6 +121,9 @@ export default (setup) => {
         get lit() { return this.live && this.left > 0 && (this.light === 'hold' || (this.light === 'on' && this.running)); },
         /** Pembesaran pada skrin. Gambar dipotong dengan nilai yang sama. */
         get digital() { return this.optical ? 1 : this.zoom; },
+        /** Tempat tombol pada slider zoom, dari 0 di bawah hingga 1 di atas. */
+        get slid() { return place(this.zoom, this.low, this.top); },
+        get zoomed() { return `${Number(this.zoom.toFixed(1))}×`; },
         get lightNote() { return text[this.back ? (this.torch ? 'lightback' : 'lightnone') : 'lightfront']; },
         get effectNote() {
             if (! PARTS.some((part) => this.look[part] > 0)) return text.original;
@@ -262,7 +267,7 @@ export default (setup) => {
         gear() {
             glass = lens(stream?.getVideoTracks()[0]);
             reach = 0;
-            pinch = null;
+            pinch = this.grip = null;
             this.zoom = 1;
             this.optical = Boolean(glass);
             ({ low: this.low, top: this.top } = glass ?? crop(this.$refs.video));
@@ -294,6 +299,18 @@ export default (setup) => {
             aiming = false;
         },
         zoomBy(way) { this.zoomTo(step(this.zoom, way)); },
+        /** Seret slider ke atas untuk zoom dekat. Tombol yang dipegang tidak melompat, dan ketikan pada landasan membawanya ke situ. touchstart dihalang, kerana Chrome mengabaikan ketikan pertama selepas seretan yang laju. */
+        slide({ type, target, currentTarget, clientY, pointerId, button }) {
+            const rail = currentTarget.querySelector('div').getBoundingClientRect(), knob = currentTarget.querySelector('b').getBoundingClientRect();
+            if (type === 'pointerdown') {
+                if (button) return;
+                currentTarget.setPointerCapture(pointerId);
+                this.grip = target.tagName === 'B' ? clientY - (knob.top + knob.height / 2) : 0;
+            }
+            if (this.grip === null || pinch) return;
+            const at = (rail.bottom - knob.height / 2 - (clientY - this.grip)) / (rail.height - knob.height);
+            this.zoomTo(level(at, this.low, this.top));
+        },
         /** Cubit dengan dua jari. Satu jari masih menggerakkan slider dan pilihan dalam panel. */
         pinching(event) {
             if (event.touches.length !== 2 || ! this.live) return void (pinch = null);

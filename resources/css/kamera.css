@@ -78,15 +78,20 @@ html:has(> .km) { font-size: 16px; }
 .km-akhir[data-state='waiting'] img { opacity: .6; }
 .km-akhir[data-state='lost'] img { border-color: #ff6b5e; }
 
+/* Slider zoom di sebelah kanan. --zum ialah tempat tombolnya, dari 0 di bawah hingga 1 di atas. */
+.km-zum { position: absolute; top: calc(var(--atas) + 62px); right: calc(var(--kanan) - 4px); bottom: calc(var(--bawah) + 158px); display: grid; width: 46px; height: 250px; max-height: calc(100% - var(--atas) - var(--bawah) - 220px); grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 4px; margin-block: auto; border-radius: 99px; background: var(--kaca); padding-block: 9px; cursor: grab; touch-action: none; }
+.km-zum .km-ic { width: 18px; height: 18px; pointer-events: none; }
+.km-zum > div { position: relative; width: 100%; }
+.km-zum > div::before { content: ''; position: absolute; inset: 0 calc(50% - 1.5px); border-radius: 9px; background: linear-gradient(to top, #e58d6b calc(var(--zum) * 100%), rgb(255 255 255 / .38) 0); }
+.km-zum b { position: absolute; bottom: calc(var(--zum) * (100% - 40px)); left: 3px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #f6ece6; font-size: 13px; font-variant-numeric: tabular-nums; color: #2a130a; box-shadow: 0 1px 8px rgb(0 0 0 / .4); transition: scale .12s; }
+.km-zum[data-seret='true'] { cursor: grabbing; }
+.km-zum[data-seret='true'] b { scale: 1.15; }
+
 /* Mesej dan pilihan mod, di atas butang ambil gambar */
 .km-tengah { position: absolute; right: var(--kanan); bottom: calc(var(--bawah) + 96px); left: var(--kiri); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .km-tengah > * { pointer-events: auto; }
 .km-pesan { max-width: 440px; border-radius: 14px; background: rgb(15 9 7 / .74); padding: 8px 14px; font-size: 14px; line-height: 1.4; text-align: center; }
 .km-mod { display: flex; border-radius: 99px; background: var(--kaca); padding: 3px; }
-.km-zum { display: flex; border-radius: 99px; background: var(--kaca); }
-.km-zum button { display: grid; min-width: 44px; height: 44px; place-items: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.km-zum button:nth-child(2) { min-width: 50px; }
-.km-zum button:disabled { opacity: .35; }
 .km-mod button { min-height: 44px; border-radius: 99px; padding: 0 16px; font-size: 14px; font-weight: 600; }
 .km-mod [aria-pressed='true'], .km-tahap [aria-pressed='true'] { background: #f6ece6; color: #2a130a; }
 .km-kira { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
@@ -126,7 +131,7 @@ html:has(> .km) { font-size: 16px; }
 .km-penuh[data-cerah='true'] .km-shot { border-color: #2a130a; }
 
 /* Telefon menegak yang kecil: mesej di sebelah butang di kiri, bukan di atasnya. */
-@media (orientation: portrait) and (max-height: 600px) { .km-pesan { margin-left: 62px; } }
+@media (orientation: portrait) and (max-height: 600px) { .km-pesan { margin-left: 62px; } .km-zum { height: 176px; margin-top: 0; } }
 @media (max-width: 359px) { .km-tahap button { padding: 0 10px; } .km-panel-flash .km-tahap button { padding: 0 8px; font-size: 14px; } }
 
 /* Telefon melintang: butang ambil gambar di kanan, di bawah ibu jari. */
@@ -144,7 +149,9 @@ html:has(> .km) { font-size: 16px; }
     /* Mod di atas, mesej di bawah tetapi di atas cap tarikh. */
     .km-tengah { top: var(--atas); right: 0; bottom: calc(var(--bawah) + 26px); left: 0; justify-content: flex-end; }
     :is(.km-mod, .km-titik) { order: -1; margin-bottom: auto; }
-    .km-pesan { max-width: min(440px, 100vw - 260px); }
+    .km-pesan { max-width: min(440px, 100vw - 324px); }
+    /* Di sebelah kiri lajur butang, di bawah baki gambar. */
+    .km-zum { top: calc(var(--atas) + 46px); right: calc(var(--kanan) + 100px); bottom: var(--bawah); height: 230px; max-height: calc(100% - var(--atas) - var(--bawah) - 72px); margin-block: 0; }
     .km-panel { right: calc(var(--kanan) + 100px); bottom: var(--bawah); left: var(--kiri); max-width: 640px; grid-template: 'laras laras tutup' 'tahap bahagian bahagian' 'nota nota nota' / auto minmax(0, 1fr) auto; margin-inline: 0; padding-bottom: 6px; }
     .km-panel-tona { width: fit-content; grid-template: 'tahap tutup' / minmax(0, 1fr) auto; }
     .km-panel :is(.km-tahap, .km-bahagian) button { padding: 0 11px; font-size: 14px; }

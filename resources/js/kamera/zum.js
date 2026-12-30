@@ -17,7 +17,14 @@ export function lens(track) {
 /** Zoom digital: antara 1.5× dan 2×, mengikut saiz bingkai kamera. */
 export const crop = ({ videoWidth, videoHeight }) => ({ low: 1, top: Math.min(2, Math.max(1.5, Math.max(videoWidth, videoHeight) / LEAST)) });
 
-/** Langkah seterusnya untuk butang tambah (1) dan tolak (-1). */
+/** Slider: setiap gandaan mengambil jarak yang sama, jadi 1× ke 2× terasa sama seperti 2× ke 4×. Ia melekat sedikit pada 1×. */
+export const place = (zoom, low, top) => Math.log(zoom / low) / Math.log(top / low) || 0;
+export const level = (at, low, top) => {
+    const zoom = low * (top / low) ** Math.min(1, Math.max(0, at));
+    return Math.abs(zoom - 1) < .04 ? 1 : zoom;
+};
+
+/** Langkah seterusnya untuk kekunci anak panah: dekat (1) dan jauh (-1). */
 export const step = (now, way) => (way > 0 ? STEPS.find((each) => each > now + .05) : [...STEPS].reverse().find((each) => each < now - .05)) ?? now;
 
 export const gap = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
