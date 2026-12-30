@@ -162,6 +162,19 @@ class HallScreenTest extends TestCase
         $mark('photo', 99999, true);
     }
 
+    public function test_a_removed_photo_can_be_deleted_for_good(): void
+    {
+        $photo = $this->photo();
+        $board = $this->postJson("$this->home/items", ['kind' => 'photo', 'id' => $photo->id, 'show' => false])->assertOk();
+        $this->get($this->home)->assertOk()->assertSee('Padam membuangnya dari kedua-duanya');
+
+        // Butang Padam memakai alamat gambar yang sama seperti dalam senarai.
+        $this->deleteJson($board->json('items.off.0.src'))->assertOk();
+        $this->assertModelMissing($photo);
+        Storage::disk('local')->assertMissing($photo->path);
+        $this->getJson("$this->home/items")->assertJsonPath('counts', ['waiting' => 0, 'showing' => 0, 'off' => 0]);
+    }
+
     public function test_the_screen_asks_cheaply_and_closes_after_the_event(): void
     {
         $this->photo();

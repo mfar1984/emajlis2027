@@ -429,7 +429,7 @@ class EventController extends Controller
             ],
             'camera' => $event->plan ? [
                 'values' => [...$event->only(self::CAMERA), 'album_at' => $event->album_at?->setTimezone(config('admin.timezone'))->format('Y-m-d\TH:i') ?? ''],
-                'shots' => collect([...config('site.camera.shots'), $event->shots])->unique()->sort()->values(),
+                'shots' => config('site.camera.shots'),
                 'tones' => array_map(fn (string $tone) => ['key' => $tone, 'name' => __("tone.$tone")], Album::TONES),
                 'styles' => HallScreen::STYLES,
                 'frames' => ShareFrame::STYLES,

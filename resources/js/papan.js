@@ -1,6 +1,6 @@
 /** Papan kawalan skrin dewan. Ia bertanya sendiri supaya gambar baharu muncul pada telefon tuan rumah. */
 export default (board, { url, token }) => ({
-    ...board, tab: board.counts.waiting ? 'waiting' : 'showing', busy: null, failed: false, asked: 0, rows: 60,
+    ...board, tab: board.counts.waiting ? 'waiting' : 'showing', busy: null, failed: false, sure: null, armed: 0, asked: 0, rows: 60,
     init() {
         const ask = async () => {
             if (! document.hidden && ! this.busy) await this.load();
@@ -32,6 +32,24 @@ export default (board, { url, token }) => ({
         if (this.busy) return;
         this.busy = item.key;
         await this.load({ kind: item.kind, id: item.id, show, stamp: item.stamp });
+        this.busy = null;
+    },
+    /** Tekan sekali untuk bertanya, sekali lagi untuk memadam gambar dari skrin dan album. */
+    async remove(item) {
+        if (this.busy) return;
+        if (this.sure !== item.key) return void Object.assign(this, { sure: item.key, armed: Date.now() });
+        // Ketikan berganda yang tidak disengajakan bukan pengesahan.
+        if (Date.now() - this.armed < 500) return;
+        this.busy = item.key;
+        this.sure = null;
+        try {
+            const reply = await fetch(item.src, { signal: AbortSignal.timeout(15000), method: 'DELETE', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } });
+            // 404: sudah dipadam dari telefon lain.
+            if (! reply.ok && reply.status !== 404) throw new Error(reply.status);
+            await this.load();
+        } catch {
+            this.failed = true;
+        }
         this.busy = null;
     },
 });

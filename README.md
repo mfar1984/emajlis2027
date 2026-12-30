@@ -107,7 +107,7 @@ php artisan admin:reset-2fa nama@contoh.my
 | Nota suara tetamu, dan suisnya bagi setiap acara (`events.voice_on`) | `record()` dalam `resources/js/kamera.js`, `store()` dalam `app/Http/Controllers/CameraController.php` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
 | Masa kamera dibuka dan ditutup bagi setiap acara (`events.camera_from`, `camera_until`, `camera_closed_at`), dan butang tutup, buka semula dan lanjutkan. Kosong bermaksud 12 pagi hari acara hingga 12 tengah hari esoknya | `app/Support/CameraHours.php`, `Event::cameraState()`, `resources/views/components/customer/camera-hours.blade.php`, `HoursCard` dalam `resources/js/admin/event-settings.tsx` |
-| Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
+| Had paling tinggi bagi gambar setiap tetamu (tuan rumah menaip bilangannya sendiri) dan had album | `camera` dalam `config/site.php` |
 | Pengesahan e-mel pelanggan | `app/Support/EmailVerification.php`, `app/Notifications/VerifyEmail.php`, `resources/views/customer/verify.blade.php` |
 | Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
 | Panel admin: skrin, rupa dan teks | `resources/js/admin/`, `resources/css/admin.css`, `lang/{en,ms}/admin.php` |

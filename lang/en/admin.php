@@ -1293,7 +1293,7 @@ return [
         'camera' => 'Camera and album',
         'camera_hall' => 'Camera, album and hall display',
         'shots' => 'Photos per guest',
-        'n_shots' => ':n photos',
+        'shots_range' => 'From 1 to :n photos.',
         'film_tone' => 'Film tone',
         'tone_choose' => 'Guests choose',
         'album_view' => 'Who can see the album',
