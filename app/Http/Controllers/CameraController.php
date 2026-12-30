@@ -48,7 +48,7 @@ class CameraController extends Controller
                 'pair' => (int) min($bytes, (ini_parse_quantity((string) ini_get('post_max_size')) ?: PHP_INT_MAX) * .46),
                 'stamp' => $event->photo_stamp ? ['name' => $event->name, 'zone' => config('admin.timezone')] : null,
                 'retouch' => (bool) config('site.camera.retouch'),
-                'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full', 'original', 'effectloading', 'effectslow', 'effectfailed', 'closed', 'closing'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")]),
+                'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full', 'original', 'effectloading', 'effectslow', 'effectfailed', 'closed', 'closing'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")])->put('booth', __('booth.about')),
             ],
         ]));
     }

@@ -1,6 +1,6 @@
 /** Kamera tetamu. Gambar disimpan dalam telefon dahulu, kemudian dihantar sendiri apabila ada talian. */
 
-import { SECONDS, SHOTS, grab, sheet } from './kamera/booth';
+import { SECONDS, SHOTS, freeze, grab, sheet } from './kamera/booth';
 import { drawStamp, loadStampFont, stampPlace, stampTime } from './kamera/cap';
 import { LEVELS, PARTS, createEffects } from './kamera/kesan';
 
@@ -79,14 +79,16 @@ export default (setup) => {
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
-    let effects = null, clock = 0, deadline = Infinity, before = 'nama';
+    let effects = null, turning = null, clock = 0, deadline = Infinity, before = 'nama';
     const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
 
     return {
         step: 'nama', name: '', tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
         used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', closing: '', until: '', roll: [], view: null,
         // Kesan "Cantik". Kamera tetap berfungsi seperti biasa apabila ia tertutup, belum siap atau gagal.
-        retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, panel: false, effect: 'idle', painted: false, slow: false,
+        retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, part: 'smoothing', effect: 'idle', painted: false, slow: false,
+        // Panel yang terapung di atas kamera: '', 'cantik' atau 'tona'.
+        panel: '',
         // Photo booth: 'taken' ialah bilangan gambar yang sudah diambil dalam pusingan ini, 'count' ialah kiraan yang sedang dipaparkan.
         booth: false, running: false, taken: 0, count: 0,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
@@ -97,6 +99,12 @@ export default (setup) => {
             if (setup.preview) return text.preview;
             if (this.pending) return text[this.offline ? 'waiting' : 'sending'].replace(':n', this.pending);
             return this.roll.some((shot) => shot.state === 'sent') ? text.sent : '';
+        },
+        /** Mesej di atas kamera. 'Semua sudah dihantar' tidak perlu menutup paparan. */
+        get message() {
+            if (this.note) return this.note;
+            if (this.booth && ! this.roll.length) return text.booth;
+            return setup.preview || this.pending ? this.status : '';
         },
         get effectNote() {
             if (! PARTS.some((part) => this.look[part] > 0)) return text.original;
@@ -281,6 +289,10 @@ export default (setup) => {
             draw();
             clearInterval(clock);
             clock = setInterval(draw, 1000);
+            // Telefon yang dipusing mengubah saiz dan arah cap serta-merta.
+            turning?.disconnect();
+            turning = new ResizeObserver(draw);
+            turning.observe(cap.parentElement);
         },
 
         async shoot() {
@@ -290,13 +302,7 @@ export default (setup) => {
             this.busy = true;
             this.flash();
             // Bingkai dibekukan sekarang, kerana memampatkannya mengambil masa sedikit.
-            const frame = Object.assign(document.createElement('canvas'), { width: video.videoWidth, height: video.videoHeight });
-            const pen = frame.getContext('2d');
-            if (! this.back) {
-                pen.translate(frame.width, 0);
-                pen.scale(-1, 1);
-            }
-            pen.drawImage(video, 0, 0);
+            const frame = freeze(video, ! this.back);
             await this.save(frame, frame.width, frame.height);
         },
         flash() {
@@ -312,7 +318,7 @@ export default (setup) => {
             this.running = true;
             this.taken = 0;
             this.note = '';
-            this.panel = false;
+            this.panel = '';
             const frames = [];
             while (frames.length < SHOTS) {
                 for (this.count = SECONDS; this.count > 0; this.count--) {
