@@ -181,8 +181,8 @@ export function HoursCard({ event, hours }: { event: EventHead; hours: Hours }) 
 }
 
 /* Kamera, album dan skrin dewan */
-type CameraValues = { shots: number; film_tone: string; photo_stamp: boolean; photo_share: boolean; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; recap_show: boolean; voice_on: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
-export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[]; styles: string[]; video: boolean };
+type CameraValues = { shots: number; film_tone: string; photo_stamp: boolean; photo_share: boolean; photo_frame: string; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; recap_show: boolean; voice_on: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
+export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[]; styles: string[]; frames: string[]; video: boolean };
 
 export function CameraCard({ event, camera, hall }: { event: EventHead; camera: CameraData; hall: boolean }) {
     const { t } = useText();
@@ -210,6 +210,9 @@ export function CameraCard({ event, camera, hall }: { event: EventHead; camera: 
                         {(['private', 'live', 'later'] as const).map((view) => <option key={view} value={view}>{t(`events.album_views.${view}`)}</option>)}
                     </Select>
                     {data.album_view === 'later' && <Field label={t('events.album_at')} type="datetime-local" required disabled={locked} value={data.album_at} error={errors.album_at} onChange={(change) => set({ album_at: change.target.value })} />}
+                    {data.photo_share && <Select label={t('events.photo_frame')} value={data.photo_frame} disabled={locked} error={errors.photo_frame} onChange={(photo_frame) => set({ photo_frame })}>
+                        {camera.frames.map((frame) => <option key={frame} value={frame}>{t(`events.photo_frames.${frame}`)}</option>)}
+                    </Select>}
                     {hall && <Select label={t('events.screen_style')} value={data.screen_style} disabled={locked} error={errors.screen_style} onChange={(screen_style) => set({ screen_style })}>
                         {camera.styles.map((style) => <option key={style} value={style}>{t(`events.screen_styles.${style}`)}</option>)}
                     </Select>}

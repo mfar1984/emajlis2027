@@ -10,13 +10,16 @@ use Closure;
  */
 class ShareFrame
 {
+    /** Reka bentuk frame yang boleh dipilih oleh tuan rumah. Rupanya dalam STYLES, resources/js/kamera/kongsi.js. */
+    public const STYLES = ['polaroid', 'penuh', 'emas', 'filem'];
+
     private const TEXT = ['error', 'saved'];
 
     /**
      * Null bermaksud tuan rumah menutupnya.
      *
      * @param  ?Closure(string): string  $logo  Alamat logo daripada idnya
-     * @return ?array{name: string, line: string, dark: bool, logos: list<string>, site: string, file: string, text: array<string, string>}
+     * @return ?array{name: string, line: string, style: string, logos: list<string>, site: string, file: string, text: array<string, string>}
      */
     public static function of(Event $event, ?Closure $logo = null): ?array
     {
@@ -29,8 +32,7 @@ class ShareFrame
         return [
             'name' => $event->name,
             'line' => implode('  ·  ', array_filter([$event->typeName(), $event->localStart()?->locale(app()->getLocale())->isoFormat('LL')])),
-            // Countdown, konsert dan sukan memakai frame gelap. Majlis lain memakai kertas krim.
-            'dark' => $event->camera_only,
+            'style' => $event->photo_frame,
             'logos' => array_map($logo, self::logos($event)),
             'site' => 'emajlis.my',
             'file' => str($event->name)->slug()->limit(40, '')->toString() ?: 'gambar',

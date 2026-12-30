@@ -130,6 +130,7 @@ class EventForm
             'film_tone' => ['required', Rule::in(['choose', ...Album::TONES])],
             'photo_stamp' => ['sometimes', 'required', 'boolean'],
             'photo_share' => ['sometimes', 'required', 'boolean'],
+            'photo_frame' => ['sometimes', 'required', Rule::in(ShareFrame::STYLES)],
             'album_view' => ['required', Rule::in(Album::VIEWS)],
             'album_at' => ['nullable', 'required_if:album_view,later', 'date_format:Y-m-d\TH:i'],
             'album_review' => ['required', 'boolean'],

@@ -4,10 +4,22 @@
  *
  * Dibuka dengan $dispatch('kongsi', { url, tone, cap }). Tona dan cap hanya diberi untuk gambar yang belum dicuci oleh pelayan.
  */
-const WIDE = 1080, PAD = 44;
-const THEMES = { false: { paper: '#fffaf3', ink: '#33211b', soft: '#8a6a58', line: '#d9a441' }, true: { paper: '#1d1310', ink: '#fff6ef', soft: '#d9b9a6', line: '#ff7a2e' } };
+const WIDE = 1080;
 const SERIF = '"Playfair Display", "Noto Serif SC", "Songti SC", Georgia, serif';
 const SANS = '"Plus Jakarta Sans Variable", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+const MONO = '"JetBrains Mono Variable", ui-monospace, Menlo, "PingFang SC", "Noto Sans SC", monospace';
+
+/**
+ * Reka bentuk frame, seperti ShareFrame::STYLES. `edge` ialah tepi kiri dan kanan, `top` ruang di atas gambar, `end` ruang di bawah.
+ * `name` ialah saiz terbesar nama acara dan hurufnya.
+ */
+const STYLES = {
+    polaroid: { paper: '#ffffff', ink: '#2d211c', soft: '#8b7a70', dark: false, edge: 52, top: 52, end: 14, name: [104, (size) => `400 ${size}px "Great Vibes", ${SERIF}`], line: SANS },
+    penuh: { paper: '#1a0f0a', ink: '#ffffff', soft: '#ffd9c2', dark: true, edge: 0, top: 0, end: 8, name: [88, (size) => `500 ${size}px ${SERIF}`], line: SANS },
+    emas: { paper: '#fbf5e9', ink: '#6d2c3a', soft: '#8a6424', dark: false, edge: 92, top: 92, end: 70, name: [94, (size) => `400 ${size}px Marcellus, ${SERIF}`], line: SANS },
+    filem: { paper: '#14100e', ink: '#ff7a2e', soft: '#f3e3d6', dark: true, edge: 95, top: 48, end: 20, name: [62, (size) => `700 ${size}px ${MONO}`], line: MONO, upper: true },
+};
+const looks = (frame) => STYLES[frame.style] ?? STYLES.polaroid;
 
 const sheet = (width, height) => Object.assign(document.createElement('canvas'), { width: Math.round(width), height: Math.round(height) });
 
@@ -98,42 +110,33 @@ function fit(pen, text, most, size, least, font) {
     return { size, text: all.length < [...text].length ? `${all.join('').trimEnd()}…` : text };
 }
 
-export async function compose(shot, frame, logos) {
-    const photo = await develop(shot, WIDE - PAD * 2), ink = THEMES[Boolean(frame.dark)];
-    await Promise.all([document.fonts?.load(`500 60px ${SERIF}`, frame.name), document.fonts?.load(`600 28px ${SANS}`, frame.line)]).catch(() => {});
-    const ready = logos.map((logo) => trim(logo, frame.dark)).filter(Boolean), lines = rows(ready, WIDE - PAD * 2);
-    const foot = 190 + lines.reduce((sum, line) => sum + line.tall, lines.length ? 44 : 0) + 74;
-    const canvas = sheet(WIDE, PAD + photo.height + foot), pen = canvas.getContext('2d'), middle = WIDE / 2;
-    pen.fillStyle = ink.paper;
-    pen.fillRect(0, 0, canvas.width, canvas.height);
-    pen.drawImage(photo, (WIDE - photo.width) / 2, PAD);
+/** Nama acara, tarikh, logo dan alamat laman, bermula pada y = 0. Tanpa `draw`, ia hanya memulangkan tingginya. */
+function footer(pen, frame, logos, width, draw) {
+    const style = looks(frame), middle = width / 2, room = width - Math.max(style.edge, 60) * 2, lines = rows(logos, room), sans = (size) => `600 ${size}px ${style.line}`;
+    if (! draw) return 180 + lines.reduce((sum, line) => sum + line.tall, lines.length ? 16 : 0) + 62 + style.end;
     pen.textAlign = 'center';
     pen.textBaseline = 'alphabetic';
-    let y = PAD + photo.height;
-
-    const serif = (size) => `500 ${size}px ${SERIF}`, sans = (size) => `600 ${size}px ${SANS}`;
-    const name = fit(pen, frame.name, WIDE - PAD * 2, 72, 40, serif);
-    pen.fillStyle = ink.ink;
-    pen.fillText(name.text, middle, y + 102);
-    const line = fit(pen, frame.line, WIDE - PAD * 2, 30, 20, sans);
-    pen.fillStyle = ink.soft;
-    pen.fillText(line.text, middle, y + 158);
-    y += 190;
+    const title = style.upper ? frame.name.toLocaleUpperCase() : frame.name;
+    // Huruf tangan sukar dibaca jika nama ditaip dengan huruf besar semuanya.
+    const face = frame.style === 'polaroid' && title === title.toLocaleUpperCase() ? (size) => `500 ${size * .8}px ${SERIF}` : style.name[1];
+    const name = fit(pen, title, room, style.name[0], 30, face);
+    pen.fillStyle = style.ink;
+    pen.fillText(name.text, middle, 104);
+    const line = fit(pen, frame.line, room, 30, 20, sans);
+    pen.fillStyle = style.soft;
+    pen.fillText(line.text, middle, 160);
+    let y = 180;
 
     if (lines.length) {
-        pen.fillStyle = ink.line;
-        pen.fillRect(middle - 40, y + 4, 80, 3);
-        y += 34;
+        y += 8;
         pen.imageSmoothingQuality = 'high';
         for (const row of lines) {
             let x = middle - row.full * row.scale / 2;
             for (const { canvas: logo, w, h, pad, plate } of row.items) {
                 const [wide, high] = [w * row.scale, h * row.scale], edge = pad * row.scale, top = y + (row.tall - high) / 2;
                 if (plate) {
-                    pen.fillStyle = frame.dark ? '#fff' : '#33211b';
-                    pen.beginPath();
-                    // Safari lama tiada roundRect.
-                    pen.roundRect ? pen.roundRect(x, top - edge, wide + edge * 2, high + edge * 2, 12) : pen.rect(x, top - edge, wide + edge * 2, high + edge * 2);
+                    pen.fillStyle = style.dark ? '#fff' : '#33211b';
+                    box(pen, x, top - edge, wide + edge * 2, high + edge * 2, 12);
                     pen.fill();
                 }
                 pen.drawImage(logo, x + edge, top, wide, high);
@@ -141,12 +144,120 @@ export async function compose(shot, frame, logos) {
             }
             y += row.tall;
         }
-        y += 10;
+        y += 8;
     }
 
     pen.font = sans(24);
-    pen.fillStyle = ink.soft;
-    pen.fillText(frame.site, middle, y + 34);
+    pen.fillStyle = style.soft;
+    pen.fillText(frame.site, middle, y + 40);
+}
+
+/** Segi empat berbucu bulat. Safari lama tiada roundRect. */
+function box(pen, x, y, w, h, r) {
+    pen.beginPath();
+    pen.moveTo(x + r, y);
+    pen.arcTo(x + w, y, x + w, y + h, r);
+    pen.arcTo(x + w, y + h, x, y + h, r);
+    pen.arcTo(x, y + h, x, y, r);
+    pen.arcTo(x, y, x + w, y, r);
+    pen.closePath();
+}
+
+/** Garis emas dengan daun di setiap bucu, atau lubang roll filem di kiri dan kanan. */
+function adorn(pen, frame, w, h) {
+    if (frame.style === 'filem') {
+        const count = Math.round(h / 88), step = h / count;
+        pen.fillStyle = '#f3e3d6';
+        for (let n = 0; n < count; n++) for (const x of [22, w - 62]) {
+            box(pen, x, (n + .5) * step - 22, 40, 44, 7);
+            pen.fill();
+        }
+    }
+    if (frame.style !== 'emas') return;
+    pen.strokeStyle = pen.fillStyle = '#b98a35';
+    pen.lineWidth = 2.5;
+    for (const [inset, radius] of [[32, 34], [46, 24]]) {
+        box(pen, inset, inset, w - inset * 2, h - inset * 2, radius);
+        pen.stroke();
+    }
+    const leaf = new Path2D('M0 0c20-8 42 2 48 22-20 5-40-2-48-22zM0 0c-8 20 2 42 22 48 5-20-2-40-22-48z');
+    for (const [x, y, right, down] of [[60, 60, 1, 1], [w - 60, 60, -1, 1], [w - 60, h - 60, -1, -1], [60, h - 60, 1, -1]]) {
+        pen.save();
+        pen.translate(x, y);
+        pen.scale(right, down);
+        pen.globalAlpha = .28;
+        pen.fill(leaf);
+        pen.globalAlpha = 1;
+        pen.stroke(leaf);
+        pen.beginPath();
+        pen.arc(0, 0, 6, 0, 7);
+        pen.fill();
+        pen.restore();
+    }
+}
+
+/** Kertas dengan ruang gambar setinggi `tall`, dan kaki frame pada skala `scale` bermula pada `tall`. */
+async function mount(frame, logos, width, tall, scale = 1) {
+    const style = looks(frame);
+    await Promise.all([style.name[1](60), `600 28px ${style.line}`, `500 60px ${SERIF}`].map((face) => document.fonts?.load(face, frame.name + frame.line))).catch(() => {});
+    const ready = logos.map((logo) => trim(logo, style.dark)).filter(Boolean), base = width / scale;
+    const canvas = sheet(width, tall + footer(null, frame, ready, base) * scale), pen = canvas.getContext('2d');
+    pen.fillStyle = style.paper;
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    adorn(pen, frame, canvas.width, canvas.height);
+    pen.imageSmoothingQuality = 'high';
+    return { canvas, pen, foot(from = tall) {
+        pen.save();
+        pen.translate(0, from);
+        pen.scale(scale, scale);
+        footer(pen, frame, ready, base, true);
+        pen.restore();
+    } };
+}
+
+export async function compose(shot, frame, logos) {
+    const style = looks(frame), photo = await develop(shot, WIDE - style.edge * 2), { width: w, height: h } = photo, upright = h > w * 1.1;
+
+    if (frame.style === 'penuh') {
+        const made = await mount(frame, logos, WIDE, h), { canvas, pen } = made, foot = canvas.height - h;
+        // Gambar tegak: tulisan di atas gambar. Gambar melintang: di bawahnya, supaya muka dan cap tarikh tidak tertutup.
+        const out = upright ? sheet(w, h) : canvas, ink = upright ? out.getContext('2d') : pen, from = upright ? h - foot - 170 : h - 90;
+        ink.drawImage(photo, 0, 0);
+        const shade = ink.createLinearGradient(0, from, 0, upright ? h - foot + 60 : h);
+        shade.addColorStop(0, 'rgb(26 15 10 / 0)');
+        shade.addColorStop(1, upright ? 'rgb(26 15 10 / .86)' : 'rgb(26 15 10)');
+        ink.fillStyle = shade;
+        ink.fillRect(0, from, w, h - from);
+        if (! upright) {
+            made.foot();
+            return canvas;
+        }
+        const words = await mount(frame, logos, WIDE, 0);
+        words.pen.clearRect(0, 0, WIDE, foot);
+        words.foot(0);
+        ink.drawImage(words.canvas, 0, h - foot);
+        return out;
+    }
+
+    const made = await mount(frame, logos, WIDE, style.top + h), { canvas, pen } = made, [x, y] = [style.edge, style.top];
+    pen.save();
+    if (frame.style === 'emas' && upright) {
+        // Lengkung yang rendah, supaya cap tarikh di tepi kanan tidak terpotong.
+        const rise = Math.min(h * .25, w * .36);
+        pen.beginPath();
+        pen.moveTo(x, y + h);
+        pen.lineTo(x, y + rise);
+        pen.ellipse(x + w / 2, y + rise, w / 2, rise, 0, Math.PI, 0);
+        pen.lineTo(x + w, y + h);
+        pen.closePath();
+        pen.clip();
+    } else if (frame.style !== 'polaroid') {
+        box(pen, x, y, w, h, 16);
+        pen.clip();
+    }
+    pen.drawImage(photo, x, y);
+    pen.restore();
+    made.foot();
     return canvas;
 }
 

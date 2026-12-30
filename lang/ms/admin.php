@@ -1301,6 +1301,8 @@ return [
         'photo_stamp_about' => 'Nama acara, tarikh dan masa dicetak di tepi setiap gambar baharu, seperti kamera filem. Gambar asal disimpan tanpa cap.',
         'photo_share' => 'Butang kongsi dengan frame',
         'photo_share_about' => 'Tetamu boleh menyimpan atau berkongsi gambar dengan nama acara dan tarikh di bawahnya. Logo pada skrin dewan turut dimasukkan.',
+        'photo_frame' => 'Reka bentuk frame',
+        'photo_frames' => ['polaroid' => 'Polaroid', 'penuh' => 'Gambar penuh', 'emas' => 'Lengkung emas', 'filem' => 'Roll filem'],
         'album_review' => 'Semak gambar dahulu',
         'album_review_about' => 'Gambar baharu disorok daripada tetamu sehingga tuan rumah menunjukkannya.',
         'hours' => [

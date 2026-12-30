@@ -137,6 +137,13 @@ class GuestCameraTest extends TestCase
         $this->assertSame('isi', $this->get("$this->url/album/$photo->id?share=1")->assertOk()->streamedContent());
         $this->get("$this->url/album")->assertOk()->assertSee('x-data="kongsi(', false);
 
+        // Reka bentuk asal ikut jenis acara, sehingga tuan rumah memilihnya.
+        $this->assertSame(['emas', 'filem'], [$this->event->photo_frame, (new Event(['camera_only' => true]))->photo_frame]);
+        $form = ['shots' => 5, 'film_tone' => 'choose', 'album_view' => 'live', 'album_review' => 0];
+        $this->post("/events/{$this->event->id}/album", [...$form, 'photo_frame' => 'polaroid'])->assertSessionHasNoErrors();
+        $this->assertSame('polaroid', ShareFrame::of($this->event->refresh())['style']);
+        $this->post("/events/{$this->event->id}/album", [...$form, 'photo_frame' => 'lain'])->assertSessionHasErrors('photo_frame');
+
         // Tuan rumah menutupnya.
         $this->post("/events/{$this->event->id}/album", ['shots' => 5, 'film_tone' => 'choose', 'photo_share' => 0, 'album_view' => 'live', 'album_review' => 0])->assertSessionHasNoErrors();
         $this->assertFalse($this->event->refresh()->photo_share);

@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable(['customer_id', 'voice_on', 'recap_show', 'name', 'type', 'type_name', 'camera_only', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
     'locale', 'hosts', 'address', 'pin', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
-    'shots', 'film_tone', 'photo_stamp', 'photo_share', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
+    'shots', 'film_tone', 'photo_stamp', 'photo_share', 'photo_frame', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
 class Event extends Model
 {
     protected $attributes = ['voice_on' => true, 'recap_show' => true, 'active' => false, 'camera_only' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'given_hall' => false, 'recap_on' => false, 'given_recap' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
@@ -73,6 +73,12 @@ class Event extends Model
     protected function pin(): Attribute
     {
         return Attribute::set(fn (?string $value) => MapPlace::point($value));
+    }
+
+    /** Sebelum tuan rumah memilih: roll filem bagi acara kamera sahaja seperti countdown, dan lengkung emas bagi majlis berkad. */
+    protected function photoFrame(): Attribute
+    {
+        return Attribute::get(fn (?string $style) => $style ?? ($this->camera_only ? 'filem' : 'emas'));
     }
 
     protected function venue(): Attribute

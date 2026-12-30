@@ -19,6 +19,7 @@ use App\Support\Invitation;
 use App\Support\People;
 use App\Support\Recap;
 use App\Support\Seating;
+use App\Support\ShareFrame;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +42,7 @@ class EventController extends Controller
 
     private const CARD = ['card', 'song_id', 'rsvp_on', 'wishes_on', 'gift_on', 'map_on', 'count_on', 'hosts', 'locale', 'ends', 'address', 'pin', 'programme', 'gift_bank', 'gift_name', 'gift_account'];
 
-    private const CAMERA = ['shots', 'film_tone', 'photo_stamp', 'photo_share', 'album_view', 'album_at', 'album_review', 'recap_show', 'voice_on', 'screen_review', 'screen_wishes', 'screen_style'];
+    private const CAMERA = ['shots', 'film_tone', 'photo_stamp', 'photo_share', 'photo_frame', 'album_view', 'album_at', 'album_review', 'recap_show', 'voice_on', 'screen_review', 'screen_wishes', 'screen_style'];
 
     public function index(Request $request): Response
     {
@@ -431,6 +432,7 @@ class EventController extends Controller
                 'shots' => collect([...config('site.camera.shots'), $event->shots])->unique()->sort()->values(),
                 'tones' => array_map(fn (string $tone) => ['key' => $tone, 'name' => __("tone.$tone")], Album::TONES),
                 'styles' => HallScreen::STYLES,
+                'frames' => ShareFrame::STYLES,
                 'video' => Recap::available($event),
             ] : null,
             'hours' => $event->plan ? [...CameraHours::of($event), 'note' => $event->cameraNote(), 'steps' => CameraHours::HOURS] : null,

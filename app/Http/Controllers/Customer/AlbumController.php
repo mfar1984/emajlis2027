@@ -60,7 +60,7 @@ class AlbumController extends Controller
         // Hanya ubah apa yang ditukar dalam borang ini. Tab lama yang masih terbuka tidak boleh membuka semula album yang sudah ditutup.
         $before = json_decode((string) $request->string('dulu'), true) ?: [];
         $same = fn (string $field) => array_key_exists($field, $before) && (string) $before[$field] === (string) $request->input($field);
-        $kept = array_filter(['shots', 'film_tone', 'photo_stamp', 'photo_share', 'album_review', 'recap_show', 'voice_on'], $same);
+        $kept = array_filter(['shots', 'film_tone', 'photo_stamp', 'photo_share', 'photo_frame', 'album_review', 'recap_show', 'voice_on'], $same);
         $event->update(Arr::except($data, [...$kept, ...$same('album_view') && $same('album_at') ? ['album_view', 'album_at'] : []]));
 
         return back()->with('done', __('urus.saved'));
