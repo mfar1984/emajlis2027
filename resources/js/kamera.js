@@ -1,5 +1,6 @@
 /** Kamera tetamu. Gambar disimpan dalam telefon dahulu, kemudian dihantar sendiri apabila ada talian. */
 
+import { SECONDS, SHOTS, grab, sheet } from './kamera/booth';
 import { drawStamp, loadStampFont, stampPlace, stampTime } from './kamera/cap';
 import { LEVELS, PARTS, createEffects } from './kamera/kesan';
 
@@ -74,7 +75,7 @@ async function squeeze(source, width, height, limit) {
 
 export default (setup) => {
     // Di luar data Alpine: strim dan perakam tidak boleh dibungkus sebagai proxy.
-    let stream = null, recorder = null, chunks = [], timer = 0, retry = 0, sending = false, wait = 4000, clip = null, turn = 0;
+    let stream = null, recorder = null, chunks = [], timer = 0, retry = 0, sending = false, wait = 4000, clip = null, turn = 0, round = 0;
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
@@ -86,6 +87,8 @@ export default (setup) => {
         used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', closing: '', until: '', roll: [], view: null,
         // Kesan "Cantik". Kamera tetap berfungsi seperti biasa apabila ia tertutup, belum siap atau gagal.
         retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, panel: false, effect: 'idle', painted: false, slow: false,
+        // Photo booth: 'taken' ialah bilangan gambar yang sudah diambil dalam pusingan ini, 'count' ialah kiraan yang sedang dipaparkan.
+        booth: false, running: false, taken: 0, count: 0,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
 
         get left() { return Math.max(0, setup.shots - this.used); },
@@ -204,6 +207,7 @@ export default (setup) => {
         close() {
             // Permintaan kamera yang masih berjalan menjadi lapuk, dan strimnya dihentikan apabila tiba.
             turn++;
+            this.running = false;
             stream?.getTracks().forEach((track) => track.stop());
             stream = null;
             this.live = false;
@@ -280,11 +284,11 @@ export default (setup) => {
         },
 
         async shoot() {
-            const { video, flash } = this.$refs;
+            if (this.booth) return void (this.running ? this.stop() : this.series());
+            const { video } = this.$refs;
             if (! this.live || this.busy || ! this.left || ! video.videoWidth) return;
             this.busy = true;
-            if (! matchMedia('(prefers-reduced-motion: reduce)').matches) flash.animate([{ opacity: .9 }, { opacity: 0 }], 380);
-            navigator.vibrate?.(12);
+            this.flash();
             // Bingkai dibekukan sekarang, kerana memampatkannya mengambil masa sedikit.
             const frame = Object.assign(document.createElement('canvas'), { width: video.videoWidth, height: video.videoHeight });
             const pen = frame.getContext('2d');
@@ -295,6 +299,56 @@ export default (setup) => {
             pen.drawImage(video, 0, 0);
             await this.save(frame, frame.width, frame.height);
         },
+        flash() {
+            if (! matchMedia('(prefers-reduced-motion: reduce)').matches) this.$refs.flash.animate([{ opacity: .9 }, { opacity: 0 }], 380);
+            navigator.vibrate?.(12);
+        },
+
+        /** Empat gambar dengan kiraan 3, 2, 1 sebelum setiap satu. Ia menjadi satu gambar, jadi ia memakai satu filem sahaja. */
+        async series() {
+            const { video } = this.$refs;
+            if (! this.live || this.busy || ! this.left || ! video.videoWidth) return;
+            const mine = turn, run = ++round, going = () => this.running && mine === turn && run === round;
+            this.running = true;
+            this.taken = 0;
+            this.note = '';
+            this.panel = false;
+            const frames = [];
+            while (frames.length < SHOTS) {
+                for (this.count = SECONDS; this.count > 0; this.count--) {
+                    await new Promise((done) => setTimeout(done, 1000));
+                    if (! going()) return;
+                }
+                this.flash();
+                frames.push(grab(video, ! this.back));
+                this.taken = frames.length;
+            }
+            this.busy = true;
+            this.running = false;
+            await this.keepSeries(frames);
+            this.busy = false;
+        },
+        stop() {
+            this.running = false;
+            this.count = this.taken = 0;
+        },
+        async keepSeries(frames) {
+            const at = new Date();
+            try {
+                const [nice, plain] = [sheet(), sheet()];
+                let changed = false;
+                for (const [n, frame] of frames.entries()) {
+                    const made = await this.retouched(frame, frame.width, frame.height);
+                    changed ||= Boolean(made);
+                    nice.put(made?.canvas ?? frame, n);
+                    plain.put(frame, n);
+                }
+                await this.store(nice.canvas, changed ? plain.canvas : null, at, { booth: true });
+            } catch {
+                this.note = text.failed;
+            }
+        },
+
         /** Pelayar dalam WhatsApp atau TikTok kadang-kadang menyekat kamera. Aplikasi kamera telefon dipakai sebagai ganti. */
         async pick({ target }) {
             const [file] = target.files;
@@ -316,16 +370,19 @@ export default (setup) => {
             const at = new Date();
             try {
                 const made = await this.retouched(source, width, height);
-                // Dua fail berkongsi had satu permintaan. Gambar tanpa kesan disimpan sebagai salinan asal untuk tuan rumah.
-                const { blob, canvas } = await squeeze(made?.canvas ?? source, made?.canvas.width ?? width, made?.canvas.height ?? height, made ? setup.pair : setup.bytes);
-                const original = made && (await squeeze(made.base, made.base.width, made.base.height, setup.pair)).blob;
-                this.used++;
-                this.note = '';
-                await this.queue({ kind: 'photo', tone: this.tone, bytes: await blob.arrayBuffer(), ...await this.stamped(canvas, at), original: original ? await original.arrayBuffer() : undefined, type: 'image/jpeg' });
+                await this.store(made?.canvas ?? source, made?.base, at);
             } catch {
                 this.note = text.failed;
             }
             this.busy = false;
+        },
+        /** Dua fail berkongsi had satu permintaan. Gambar tanpa kesan disimpan sebagai salinan asal untuk tuan rumah. */
+        async store(photo, base, at, more = {}) {
+            const { blob, canvas } = await squeeze(photo, photo.naturalWidth ?? photo.width, photo.naturalHeight ?? photo.height, base ? setup.pair : setup.bytes);
+            const original = base && (await squeeze(base, base.width, base.height, setup.pair)).blob;
+            this.used++;
+            this.note = '';
+            await this.queue({ kind: 'photo', tone: this.tone, bytes: await blob.arrayBuffer(), ...await this.stamped(canvas, at), original: original ? await original.arrayBuffer() : undefined, type: 'image/jpeg', ...more });
         },
 
         /** Cap dihantar berasingan. Pelayan menampalnya selepas tona, dan gambar asal kekal tanpanya. */
@@ -359,7 +416,7 @@ export default (setup) => {
             this.send();
         },
         keep(item, state) {
-            this.roll.unshift({ key: item.key, tone: item.tone, state, url: URL.createObjectURL(new Blob([item.bytes], { type: item.type })), cap: item.cap ? URL.createObjectURL(new Blob([item.cap], { type: 'image/png' })) : '', place: item.place, ratio: item.ratio });
+            this.roll.unshift({ key: item.key, tone: item.tone, state, url: URL.createObjectURL(new Blob([item.bytes], { type: item.type })), cap: item.cap ? URL.createObjectURL(new Blob([item.cap], { type: 'image/png' })) : '', place: item.place, ratio: item.ratio, booth: Boolean(item.booth) });
         },
         async send() {
             if (sending || setup.preview) return;

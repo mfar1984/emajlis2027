@@ -115,4 +115,16 @@ html:has(> .km) { font-size: 16px; }
 .km-siap img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 4px; }
 .km-siap[aria-busy='true'] img { opacity: .5; }
 .km-kongsi .km-tones { margin: 0; }
+.km-kongsi .km-tones button { padding: 0 14px; white-space: nowrap; font-size: 15px; }
 .km-kongsi-baru { display: flex; min-height: 48px; align-items: center; justify-content: center; gap: 9px; width: fit-content; margin: 8px auto 0; border: 1px solid #6d5549; border-radius: 99px; padding: 0 20px; font-weight: 600; }
+
+/* Photo booth: pilihan mod, kiraan 3, 2, 1 dan empat titik kemajuan */
+.km-mod { position: absolute; top: 10px; left: 50%; display: flex; width: max-content; border-radius: 99px; background: rgb(15 9 7 / .6); padding: 3px; translate: -50% 0; }
+.km-mod button { min-height: 44px; border-radius: 99px; padding: 0 16px; font-size: 14px; font-weight: 600; }
+.km-mod [aria-pressed='true'] { background: #f6ece6; color: #2a130a; }
+.km-kira { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.km-kira b { font-family: var(--font-serif); font-size: clamp(120px, 42vw, 200px); font-weight: 500; font-variant-numeric: lining-nums; line-height: 1; text-shadow: 0 4px 34px rgb(0 0 0 / .55); }
+.km-kira p { position: absolute; bottom: 20px; display: flex; gap: 10px; border-radius: 99px; background: rgb(15 9 7 / .6); padding: 9px 14px; }
+.km-kira i { width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; }
+.km-kira i[data-siap='true'] { background: #ff7a2e; border-color: #ff7a2e; }
+.km-shot[data-henti='true'] { border-radius: 24px; background: #d5392e; }
