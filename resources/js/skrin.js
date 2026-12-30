@@ -630,23 +630,28 @@ const start = () => {
     }
 
     /* ---------- Kiraan detik ---------- */
-    const clock = $('detik');
-    if (clock) {
-        const face = clock.querySelector('b');
-        const tick = () => {
-            const left = Math.ceil((setup.until - drift - Date.now()) / 1000);
-            const two = (n) => String(n).padStart(2, '0');
-            clock.hidden = left <= -CHEER;
-            // Sepuluh saat terakhir dan ucapan selepasnya memenuhi skrin, supaya seluruh dewan boleh mengira bersama.
-            clock.dataset.state = left > 10 ? 'wait' : left > 0 ? 'last' : 'done';
-            body.dataset.detik = clock.hidden ? '' : clock.dataset.state;
-            const text = left > 10 ? `${left >= 3600 ? `${Math.floor(left / 3600)}:` : ''}${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`
-                : left > 0 ? String(left) : t(setup.year ? 'count.year' : 'count.done').replace(':y', setup.year);
-            if (face.textContent !== text) face.textContent = text;
-            if (left > -CHEER) setTimeout(tick, 1000 - (((Date.now() + drift - setup.until) % 1000) + 1000) % 1000 + 5);
-        };
+    const clock = $('detik'), face = clock.querySelector('b');
+    let target = { until: setup.until, year: setup.year }, beat;
+    const tick = () => {
+        clearTimeout(beat);
+        const left = target.until ? Math.ceil((target.until - drift - Date.now()) / 1000) : -CHEER;
+        const two = (n) => String(n).padStart(2, '0');
+        clock.hidden = left <= -CHEER;
+        // Sepuluh saat terakhir dan ucapan selepasnya memenuhi skrin, supaya seluruh dewan boleh mengira bersama.
+        clock.dataset.state = left > 10 ? 'wait' : left > 0 ? 'last' : 'done';
+        body.dataset.detik = clock.hidden ? '' : clock.dataset.state;
+        const text = left > 10 ? `${left >= 3600 ? `${Math.floor(left / 3600)}:` : ''}${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`
+            : left > 0 ? String(left) : t(target.year ? 'count.year' : 'count.done').replace(':y', target.year);
+        if (face.textContent !== text) face.textContent = text;
+        if (left > -CHEER) beat = setTimeout(tick, 1000 - (((Date.now() + drift - target.until) % 1000) + 1000) % 1000 + 5);
+    };
+    /** Tarikh acara dibetulkan semasa skrin terbuka: kiraan bertukar tanpa memuat semula halaman. */
+    const retime = (next) => {
+        if (! next || next.until === target.until) return;
+        target = next;
         tick();
-    }
+    };
+    tick();
 
     /* ---------- Pelayan ---------- */
     /** Jika talian dewan terputus, gambar yang sudah ada terus berputar sementara skrin mencuba lagi. */
@@ -661,6 +666,7 @@ const start = () => {
                 version = news.version;
                 real = news.items;
                 redeck(real.decor);
+                retime(real.clock);
                 lot();
                 if (server !== real.style) { server = real.style; restyle(); }
                 // Gambar sebenar pertama menamatkan gambar contoh.

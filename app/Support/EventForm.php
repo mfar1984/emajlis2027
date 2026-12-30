@@ -76,11 +76,12 @@ class EventForm
 
     /**
      * Kamera dibuka mulai 12 pagi pada tarikh acara, jadi countdown pada 1 Januari akan menutupnya semasa orang menunggu tengah malam.
+     * Tarikh beberapa hari sebelum 31 Disember pula membuatkan skrin dewan mengira ke tengah malam yang salah.
      */
     public static function eve(mixed $type): Closure
     {
         return function (string $field, mixed $value, Closure $fail) use ($type) {
-            if ($type === 'countdown' && str_ends_with($value, '-01-01')) {
+            if ($type === 'countdown' && in_array(substr($value, 5), ['12-26', '12-27', '12-28', '12-29', '12-30', '01-01'], true)) {
                 $fail(__('gambar.error.eve'));
             }
         };
