@@ -32,6 +32,7 @@ class CameraController extends Controller
             'setup' => [
                 'slug' => $preview ? "cuba-$event->id" : $event->slug,
                 'post' => $event->cameraUrl(),
+                'hours' => $preview ? null : ['url' => route('kad.waktu', $event->slug), ...self::hours($event)],
                 'preview' => $preview,
                 // Acara kamera sahaja: kamera terbuka terus, dan nama tidak diwajibkan.
                 'quick' => $event->camera_only,
@@ -47,7 +48,7 @@ class CameraController extends Controller
                 'pair' => (int) min($bytes, (ini_parse_quantity((string) ini_get('post_max_size')) ?: PHP_INT_MAX) * .46),
                 'stamp' => $event->photo_stamp ? ['name' => $event->name, 'zone' => config('admin.timezone')] : null,
                 'retouch' => (bool) config('site.camera.retouch'),
-                'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full', 'original', 'effectloading', 'effectslow', 'effectfailed'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")]),
+                'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full', 'original', 'effectloading', 'effectslow', 'effectfailed', 'closed', 'closing'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")]),
             ],
         ]));
     }
@@ -57,6 +58,26 @@ class CameraController extends Controller
         $event = $this->withCamera($slug);
 
         return $this->camera($event, is_string($request->query('m')) ? $request->query('m') : null);
+    }
+
+    /**
+     * Ditanya setiap minit oleh kamera yang terbuka, supaya ia berhenti apabila tuan rumah menutup kamera atau melanjutkan masanya.
+     */
+    public function state(string $slug): JsonResponse
+    {
+        return response()->json(self::hours($this->withCamera($slug)), headers: ['Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Baki masa dalam saat, bukan waktu jam, kerana jam telefon tetamu mungkin salah.
+     *
+     * @return array{open: bool, left: int|null, until: string|null}
+     */
+    private static function hours(Event $event): array
+    {
+        $open = $event->cameraOpen();
+
+        return ['open' => $open, 'left' => $open ? (int) now()->diffInSeconds($event->cameraClosesAt()) : null, 'until' => $open ? $event->cameraTime('closes') : null];
     }
 
     /**
@@ -77,6 +98,7 @@ class CameraController extends Controller
             'tone' => ['nullable', 'string', Rule::in(Album::TONES)],
             'seconds' => ['nullable', 'integer'],
             'table' => ['nullable', 'string', 'max:12'],
+            'age' => ['nullable', 'integer'],
             'file' => ['required', 'file', 'max:'.($request->input('kind') === 'voice' ? 2048 : 8192), function (string $field, mixed $file, callable $fail) use ($request) {
                 if (! $file instanceof UploadedFile || ! Album::readable($file, (string) $request->input('kind'))) {
                     $fail(__('kamera.say.failed'));
@@ -87,6 +109,11 @@ class CameraController extends Controller
         // Halaman yang dibuka sebelum tuan rumah menutup nota suara masih mempunyai butang rakam.
         abort_if($data['kind'] === 'voice' && ! $event->voice_on, 403);
 
+        // Halaman yang dibuka sebelum versi ini tidak menghantar umur gambar, dan gambarnya diterima seperti dahulu.
+        if (isset($data['age']) && $event->tookLate((int) $data['age'])) {
+            return response()->json(['closed' => true, 'left' => Album::left($event, $data['device'], $data['kind']), 'hours' => self::hours($event)], 403, ['Cache-Control' => 'no-store']);
+        }
+
         // Tona yang dipilih tuan rumah mengatasi apa yang dihantar oleh telefon.
         $tone = in_array($data['tone'] ?? null, Album::tones($event), true) ? $data['tone'] : Album::tones($event)[0];
         $photo = $data['kind'] === 'photo';
@@ -96,7 +123,7 @@ class CameraController extends Controller
             'seconds' => $photo ? null : max(1, min((int) ($data['seconds'] ?? 1), config('site.camera.seconds'))),
         ], $photo ? $this->original($request) : null, $photo && $event->photo_stamp && is_a($request->file('stamp'), UploadedFile::class) ? $request->file('stamp') : null);
 
-        return response()->json(['left' => Album::left($event, $data['device'], $data['kind']), 'full' => ! $kept], $kept ? 200 : 409, ['Cache-Control' => 'no-store']);
+        return response()->json(['left' => Album::left($event, $data['device'], $data['kind']), 'full' => ! $kept, 'hours' => self::hours($event)], $kept ? 200 : 409, ['Cache-Control' => 'no-store']);
     }
 
     public function album(string $slug): Response

@@ -104,6 +104,7 @@ php artisan admin:reset-2fa nama@contoh.my
 | Video ringkasan (`/events/.../video`): susunan babak dan lukisan (`lukis.js`), pilihan automatik (`pilih.js`), rentak lagu (`lagu.js`) dan fail MP4 (`rakam.js`) | `app/Support/Recap.php`, `app/Http/Controllers/Customer/RecapController.php`, `resources/js/ringkasan.js`, `resources/js/video/` |
 | Nota suara tetamu, dan suisnya bagi setiap acara (`events.voice_on`) | `record()` dalam `resources/js/kamera.js`, `store()` dalam `app/Http/Controllers/CameraController.php` |
 | Simpanan gambar, tona filem dan ZIP | `app/Support/Album.php` |
+| Masa kamera dibuka dan ditutup bagi setiap acara (`events.camera_from`, `camera_until`, `camera_closed_at`), dan butang tutup, buka semula dan lanjutkan. Kosong bermaksud 12 pagi hari acara hingga 12 tengah hari esoknya | `app/Support/CameraHours.php`, `Event::cameraState()`, `resources/views/components/customer/camera-hours.blade.php`, `HoursCard` dalam `resources/js/admin/event-settings.tsx` |
 | Pilihan gambar setiap tetamu dan had album | `camera` dalam `config/site.php` |
 | Pengesahan e-mel pelanggan | `app/Support/EmailVerification.php`, `app/Notifications/VerifyEmail.php`, `resources/views/customer/verify.blade.php` |
 | Pelan meja, dikongsi oleh admin dan pelanggan | `resources/js/admin/floor.tsx`, `resources/js/admin/floor-plan.ts`, `app/Support/FloorItems.php`, `app/Support/Seating.php` |
@@ -131,7 +132,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Panel Tetapan di sebelah kanan sama bagi setiap gaya. Ia menukar gaya, latar, masa, muzik, kod QR, bahasa dan logo untuk komputer itu sahaja. Nilainya disimpan dalam pelayar, tidak dihantar ke pelayan. Gaya yang dipilih di skrin kekal sehingga tuan rumah memilih gaya lain.
 - Muzik datang daripada menu Songs, dengan lesen yang masih sah, atau fail daripada komputer dewan itu sendiri.
 - Cabutan bertuah dimulakan oleh tuan rumah, pembantunya atau staf (`/screen/draw`, `app/Support/Draws.php`, `skrin/cabutan.js`). Pelayan memilih pemenang; skrin hanya memainkan animasinya. Setiap telefon mendapat satu peluang tanpa mengira jumlah gambar, dan telefon yang menang tidak dipilih lagi (`lucky_draws`). Hanya gambar yang boleh dipaparkan di skrin dikira. Nama pemenang dipadam bersama gambar album.
-- Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis.
+- Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis, atau bersama kamera jika kamera dijadualkan terbuka lebih lama.
 - Acara jenis Countdown tahun baru memaparkan kiraan detik ke tengah malam pada penghujung hari acara (`Event::countsTo()`). Sepuluh saat terakhir memenuhi skrin.
 
 ## Video ringkasan
@@ -156,7 +157,9 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - E-mel hanya keluar melalui SMTP yang diisi dalam Integrations, tab SMTP. Selagi ia kosong, tiada e-mel dihantar.
 - Butang Send a test email di tab itu menghantar e-mel sebenar ke alamat yang ditaip, dan menunjukkan sebabnya jika gagal. Penerimanya direkodkan dalam Logs. Test now hanya log masuk ke pelayan e-mel tanpa menghantar apa-apa.
 - Pelanggan menerima pautan pengesahan semasa mendaftar dan selepas menukar e-mel. Pautan itu sah selama 3 hari.
-- Staf boleh mengesahkan e-mel secara manual dengan butang Confirm email di halaman pelanggan. Tindakan itu direkodkan dalam Logs.
+- Staf boleh menghantar pautan itu dengan butang Send confirmation email di halaman pelanggan. Butang Mark as confirmed di sebelahnya menanda e-mel sebagai sah tanpa menghantar apa-apa. Kedua-duanya direkodkan dalam Logs.
+- Semua e-mel dihantar terus semasa atau sejurus selepas permintaan melalui `app/Support/Post.php`, tanpa queue. Hanya amaran pemadaman album dan semakan sambungan harian yang memerlukan cron.
+- Setiap e-mel direkodkan dalam Logs, tab Emails, dan 10 yang terakhir pada halaman pelanggan (`mail_records`). Isi dan pautannya tidak disimpan, dan rekod dibuang selepas 90 hari. Sent bermaksud pelayan e-mel menerimanya, bukan bahawa ia sampai ke peti masuk.
 - Pengesahan ini hanya peringatan. Pelanggan yang belum mengesahkan e-mel masih boleh membayar dan mengurus majlis, dan peringatan tidak muncul selagi SMTP belum disambungkan.
 
 ## Penghujung album

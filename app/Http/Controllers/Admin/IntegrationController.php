@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ChipTest;
+use App\Models\MailRecord;
 use App\Models\WebhookCall;
 use App\Support\Audit;
 use App\Support\ConfirmPassword;
 use App\Support\ConnectionCheck;
 use App\Support\IntegrationTester;
 use App\Support\PaymentTester;
+use App\Support\Post;
 use App\Support\Settings;
 use App\Support\StaffAlert;
 use Illuminate\Http\RedirectResponse;
@@ -102,6 +104,11 @@ class IntegrationController extends Controller
         [$ok, $detail, $reason] = $tester->run($service, (string) $to);
 
         $settings->recordTest($service, $ok, $detail, $reason);
+
+        if ($to) {
+            Post::record('test_email', $to, $ok ? MailRecord::SENT : MailRecord::FAILED, $ok ? null : $detail, $reason);
+        }
+
         Audit::security('integration_tested', $service, $to ? [['field' => 'to', 'old' => null, 'new' => $to]] : [], status: $ok ? 'ok' : 'bad');
         Inertia::flash('done', $ok ? 'test_ok' : 'test_failed');
 

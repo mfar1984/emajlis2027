@@ -144,6 +144,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
                 Route::post('/draw', 'act')->middleware('throttle:60,1,cabut');
             });
             Route::put('/camera', 'updateCamera')->middleware('can.do:events.edit')->name('events.camera');
+            Route::post('/hours', 'updateHours')->middleware('can.do:events.edit')->name('events.hours');
             // Membuka pakej tanpa bayaran sama kuasanya dengan membuat tempahan percuma.
             Route::put('/rights', 'updateRights')->middleware('can.do:events.edit,orders.add')->name('events.rights');
             Route::get('/files/{file}', 'file')->whereIn('file', ['photo', 'gift_qr'])->middleware('can.do:events.view')->name('events.file');
@@ -167,6 +168,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active'])->group(functio
         Route::get('/{customer}', 'show')->middleware('can.do:customers.view')->name('customers.show');
         Route::put('/{customer}', 'update')->middleware('can.do:customers.edit');
         Route::post('/{customer}/link', 'link')->middleware(['can.do:customers.edit', 'throttle:10,1'])->name('customers.link');
+        Route::post('/{customer}/send-verification', 'sendVerification')->middleware(['can.do:customers.edit', 'throttle:10,1'])->name('customers.send-verification');
         Route::post('/{customer}/verify', 'verify')->middleware('can.do:customers.edit')->name('customers.verify');
         Route::post('/{customer}/block', 'block')->middleware('can.do:customers.edit')->name('customers.block');
         Route::delete('/{customer}', 'destroy')->middleware('can.do:customers.delete');

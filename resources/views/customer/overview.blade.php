@@ -58,6 +58,7 @@
                         <p class="d-mu d-mt">{{ __('urus.latest.none') }}</p>
                     @endforelse
                 </section>
+                @if ($event->plan && $event->may('album'))<x-customer.camera-hours :$event />@endif
                 @if ($shots->isNotEmpty())
                     <section class="d-box">
                         <div class="d-hd"><h2 class="d-h2">{{ __('album.latest') }}</h2><a class="d-lk" href="{{ lroute('urus.album', ['event' => $event]) }}">{{ __('album.see') }}</a></div>

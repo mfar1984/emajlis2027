@@ -44,6 +44,10 @@ class Event extends Model
                 $event->card_version = null;
             }
 
+            if ($event->isDirty('starts_at')) {
+                $event->moveHours();
+            }
+
             if ($event->isDirty(['starts_at', 'album_days', 'album_extra', 'album_keep'])) {
                 $event->forceFill(AlbumLife::PROMISE);
             }
@@ -56,7 +60,7 @@ class Event extends Model
     protected function casts(): array
     {
         return [
-            'starts_at' => 'immutable_datetime', 'voice_on' => 'boolean', 'recap_show' => 'boolean', 'active' => 'boolean', 'camera_only' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean', 'recap_on' => 'boolean', 'given_recap' => 'boolean', 'recap' => 'array',
+            'starts_at' => 'immutable_datetime', 'camera_from' => 'immutable_datetime', 'camera_until' => 'immutable_datetime', 'camera_closed_at' => 'immutable_datetime', 'voice_on' => 'boolean', 'recap_show' => 'boolean', 'active' => 'boolean', 'camera_only' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean', 'recap_on' => 'boolean', 'given_recap' => 'boolean', 'recap' => 'array',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
             'programme' => 'array', 'look' => 'array', 'look_files' => 'array', 'screen_decor' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
             'shots' => 'integer', 'photo_stamp' => 'boolean', 'photo_share' => 'boolean', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
@@ -216,24 +220,105 @@ class Event extends Model
     }
 
     /**
-     * Kamera dibuka sepanjang hari majlis sehingga tengah hari esoknya, kerana ada majlis yang tamat lewat malam.
+     * Masa asal kamera: sepanjang hari majlis sehingga tengah hari esoknya, kerana ada majlis yang tamat lewat malam.
+     *
+     * @return array{CarbonImmutable, CarbonImmutable}|null
      */
-    public function cameraOpen(): bool
+    public function usualHours(): ?array
     {
         $day = $this->localStart()?->startOfDay();
 
-        return $this->plan && $day && now()->between($day, $day->addDay()->addHours(12));
+        return $day ? [$day, $day->addDay()->addHours(12)] : null;
+    }
+
+    public function cameraOpensAt(): ?CarbonImmutable
+    {
+        return $this->starts_at ? $this->camera_from?->setTimezone(config('admin.timezone')) ?? $this->usualHours()[0] : null;
     }
 
     /**
-     * Skrin dewan berhenti bersama kamera, supaya alamat yang tertinggal pada komputer dewan tidak terus membuka gambar.
+     * Masa tutup yang dijadualkan, walaupun kamera sudah ditutup dengan tangan sebelum itu.
+     */
+    public function cameraClosesAt(): ?CarbonImmutable
+    {
+        return $this->starts_at ? $this->camera_until?->setTimezone(config('admin.timezone')) ?? $this->usualHours()[1] : null;
+    }
+
+    /**
+     * Keadaan kamera sekarang: none (tiada pakej kamera), undated, before, open atau closed.
+     */
+    public function cameraState(): string
+    {
+        return match (true) {
+            ! $this->plan => 'none',
+            ! $this->starts_at => 'undated',
+            $this->camera_closed_at !== null => 'closed',
+            now()->lt($this->cameraOpensAt()) => 'before',
+            now()->lte($this->cameraClosesAt()) => 'open',
+            default => 'closed',
+        };
+    }
+
+    public function cameraOpen(): bool
+    {
+        return $this->cameraState() === 'open';
+    }
+
+    /**
+     * Masa buka atau tutup dalam ayat. "12 tengah malam" mengelirukan, jadi buka pada tengah malam ditulis sebagai tarikh sahaja,
+     * dan tutup pada tengah malam sebagai 11:59 malam sebelumnya.
+     */
+    public function cameraTime(string $which): string
+    {
+        $at = $which === 'opens' ? $this->cameraOpensAt() : ($this->camera_closed_at?->setTimezone(config('admin.timezone')) ?? $this->cameraClosesAt());
+        $midnight = $at->format('H:i') === '00:00';
+        $chinese = app()->getLocale() === 'zh';
+
+        return ($which === 'closes' && $midnight ? $at->subMinute() : $at)->locale(app()->getLocale())->isoFormat(match (true) {
+            $which === 'opens' && $midnight => $chinese ? 'M月D日' : 'D MMMM',
+            $chinese => 'M月D日Ah:mm',
+            default => 'D MMMM, h:mm A',
+        });
+    }
+
+    /**
+     * Keadaan kamera dalam satu ayat, untuk tuan rumah.
+     */
+    public function cameraNote(): string
+    {
+        return match ($this->cameraState()) {
+            'open' => __('waktu.open', ['date' => $this->cameraTime('closes')]),
+            'before' => __('waktu.before', ['from' => $this->cameraTime('opens'), 'until' => $this->cameraTime('closes')]),
+            'closed' => __($this->camera_closed_at ? 'waktu.closed.hand' : 'waktu.closed', ['date' => $this->cameraTime('closes')]),
+            default => __('kamera.undated'),
+        };
+    }
+
+    /**
+     * Masa yang ditetapkan sendiri bergerak bersama tarikh acara. Kamera yang ditutup dengan tangan pada tarikh lama tidak lagi ditutup.
+     */
+    private function moveHours(): void
+    {
+        $old = $this->getOriginal('starts_at')?->setTimezone(config('admin.timezone'))->startOfDay();
+        $new = $this->localStart()?->startOfDay();
+
+        if ($old && $new && $old->eq($new)) {
+            return;
+        }
+
+        $days = $old && $new ? (int) round($old->diffInDays($new)) : null;
+        $move = fn (?CarbonImmutable $at) => $days === null ? null : $at?->addDays($days);
+        $this->forceFill(['camera_from' => $move($this->camera_from), 'camera_until' => $move($this->camera_until), 'camera_closed_at' => null]);
+    }
+
+    /**
+     * Skrin dewan berhenti pada tengah hari esoknya, supaya alamat yang tertinggal pada komputer dewan tidak terus membuka gambar.
+     * Ia kekal selagi kamera dijadualkan terbuka, tetapi tidak berhenti awal bersama kamera kerana majlis mungkin belum tamat.
      * Sebelum hari majlis ia sudah boleh dibuka untuk menguji projektor.
      */
     public function screenOver(): bool
     {
-        $day = $this->localStart()?->startOfDay();
-
-        return $day && now()->gt($day->addDay()->addHours(12));
+        return $this->starts_at && now()->gt($this->usualHours()[1]->max($this->cameraClosesAt()));
     }
 
     /**
@@ -241,9 +326,21 @@ class Event extends Model
      */
     public function takesUploads(): bool
     {
-        $day = $this->localStart()?->startOfDay();
+        $days = config('site.camera.late_days');
 
-        return $this->plan && $day && now()->between($day, $day->addDays(1 + config('site.camera.late_days')));
+        return $this->plan && $this->starts_at && now()->between(
+            $this->cameraOpensAt(),
+            $this->localStart()->startOfDay()->addDays(1 + $days)->max($this->cameraClosesAt()->addDays($days)),
+        );
+    }
+
+    /**
+     * Sama ada gambar yang diambil sekian saat lalu diambil selepas kamera ditutup. Umurnya dipakai dan bukan masanya, kerana jam telefon
+     * mungkin salah. Telefon mengetahui kamera ditutup dengan tangan dalam seminit, jadi beberapa minit diberi ruang.
+     */
+    public function tookLate(int $age): bool
+    {
+        return $this->cameraState() === 'closed' && now()->subSeconds(max(0, $age))->gt(($this->camera_closed_at ?? $this->cameraClosesAt())->addMinutes(5));
     }
 
     /**
@@ -344,10 +441,14 @@ class Event extends Model
     public function scopeDuring(Builder $query, string $tab): void
     {
         $today = CarbonImmutable::today(config('admin.timezone'));
+        // Acara semalam atau acara beberapa hari kekal dalam senarai hari ini selagi kameranya terbuka.
+        $running = fn (Builder $query) => $query->whereNotNull('plan')->whereNull('camera_closed_at')->where(fn (Builder $query) => $query
+            ->where('camera_until', '>=', now())
+            ->when(now()->lte($today->addHours(12)), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->whereNull('camera_until')->where('starts_at', '>=', $today->subDay()->utc()))));
 
         match ($tab) {
-            'today' => $query->where('starts_at', '>=', $today->utc())->where('starts_at', '<', $today->addDay()->utc()),
-            'past' => $query->where('starts_at', '<', $today->utc()),
+            'today' => $query->where('starts_at', '<', $today->addDay()->utc())->where(fn (Builder $query) => $query->where('starts_at', '>=', $today->utc())->orWhere($running)),
+            'past' => $query->where('starts_at', '<', $today->utc())->whereNot($running),
             default => $query->where(fn (Builder $query) => $query->whereNull('starts_at')->orWhere('starts_at', '>=', $today->addDay()->utc())),
         };
     }

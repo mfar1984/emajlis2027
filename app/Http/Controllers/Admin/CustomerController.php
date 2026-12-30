@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Event;
+use App\Models\MailRecord;
 use App\Models\Payment;
 use App\Notifications\CustomerLink;
 use App\Support\Audit;
 use App\Support\Csv;
+use App\Support\EmailVerification;
 use App\Support\People;
 use App\Support\Post;
 use Illuminate\Database\Eloquent\Builder;
@@ -76,6 +78,7 @@ class CustomerController extends Controller
             'events' => $staff->allows('events.view') ? $customer->events()->orderByDesc('starts_at')->get()->map(fn (Event $event) => People::brief($event)) : null,
             'orders' => $staff->allows('orders.view') ? $customer->orders()->with(['customer', 'event', 'items'])->orderByDesc('id')->get()->map(OrderController::row(...)) : null,
             'tickets' => $staff->allows('tickets.view') ? $customer->tickets()->latest('last_at')->limit(10)->get()->map(TicketController::row(...)) : null,
+            'mails' => $customer->hasMany(MailRecord::class)->with('staff')->latest('id')->limit(10)->get()->map->row(),
             'locales' => $this->locales(),
             'deletable' => ! $customer->events()->exists() && ! $customer->orders()->exists(),
         ]);
@@ -108,13 +111,34 @@ class CustomerController extends Controller
         $hours = config('admin.invitation_days') * 24;
         $url = $customer->issueLink($hours);
         Audit::security('link_created', $customer->name);
-        Inertia::flash('link', ['url' => $url, 'name' => $customer->name, 'sent' => Post::send($customer, new CustomerLink($url, $hours)), 'isNew' => $customer->password === null]);
+        Inertia::flash('link', ['url' => $url, 'name' => $customer->name, 'sent' => Post::send($customer, new CustomerLink($url, $hours)), 'mail' => Post::ready(), 'isNew' => $customer->password === null]);
 
         return back();
     }
 
     /**
-     * Staf mengesahkan e-mel bagi pihak pelanggan, contohnya selepas bertanya melalui WhatsApp.
+     * Hantar pautan pengesahan bagi pihak pelanggan, sama seperti butang dalam dashboardnya.
+     */
+    public function sendVerification(Customer $customer): RedirectResponse
+    {
+        $result = match (true) {
+            ! $customer->email, (bool) $customer->email_verified_at => 'changed',
+            ! Post::ready() => 'off',
+            default => EmailVerification::send($customer),
+        };
+
+        if ($result !== EmailVerification::SENT) {
+            throw ValidationException::withMessages(['mail' => __("admin.customers.verify_send.$result")]);
+        }
+
+        Audit::activity('customer_verification_sent', $customer->name);
+        Inertia::flash('done', 'verification_sent');
+
+        return back();
+    }
+
+    /**
+     * Staf menanda e-mel sebagai sah tanpa menghantar apa-apa, bagi pihak pelanggan, contohnya selepas bertanya melalui WhatsApp.
      */
     public function verify(Request $request, Customer $customer): RedirectResponse
     {

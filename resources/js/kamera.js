@@ -78,12 +78,12 @@ export default (setup) => {
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
-    let effects = null, clock = 0;
+    let effects = null, clock = 0, deadline = Infinity, before = 'nama';
     const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
 
     return {
         step: 'nama', name: '', tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
-        used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', roll: [], view: null,
+        used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', closing: '', until: '', roll: [], view: null,
         // Kesan "Cantik". Kamera tetap berfungsi seperti biasa apabila ia tertutup, belum siap atau gagal.
         retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, panel: false, effect: 'idle', painted: false, slow: false,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
@@ -113,6 +113,11 @@ export default (setup) => {
                 this.$nextTick(() => this.start());
             }
 
+            if (setup.hours) {
+                this.heed(setup.hours);
+                setInterval(() => this.watch(), 5000);
+                setInterval(() => { if (! document.hidden) this.ask(); }, 60000);
+            }
             if (! setup.preview) {
                 const waiting = await store.all(slug);
                 this.pending = waiting.length;
@@ -122,11 +127,45 @@ export default (setup) => {
                 this.send();
             }
             document.addEventListener('visibilitychange', () => {
+                if (setup.hours && ! document.hidden) {
+                    this.watch();
+                    this.ask();
+                }
                 if (this.step !== 'kamera') return;
                 // iPhone membekukan kamera apabila tetamu bertukar aplikasi.
                 document.hidden ? this.close() : this.start();
                 if (! document.hidden) this.send();
             });
+        },
+
+        /** Tuan rumah boleh menutup kamera atau melanjutkan masanya pada bila-bila masa. Tanpa talian, masa tutup yang terakhir diketahui dipakai. */
+        async ask() {
+            try {
+                const reply = await fetch(setup.hours.url, { credentials: 'omit', headers: { Accept: 'application/json' } });
+                if (reply.ok) this.heed(await reply.json());
+            } catch { /* Tiada talian */ }
+        },
+        heed(hours) {
+            if (! hours) return;
+            // Halaman yang dibuka semasa kamera ditutup tidak mempunyai kamera, jadi ia dimuat semula.
+            if (hours.open && ! setup.open) return void location.reload();
+            deadline = hours.open ? Date.now() + hours.left * 1000 : 0;
+            this.until = hours.until;
+            this.watch();
+        },
+        watch() {
+            if (! setup.open) return;
+            const left = deadline - Date.now();
+            this.closing = left > 0 && left < 15 * 60000 ? text.closing.replace(':date', this.until) : '';
+            if (left <= 0 && this.step !== 'tutup') {
+                before = this.step;
+                this.step = 'tutup';
+                this.close();
+            } else if (left > 0 && this.step === 'tutup') {
+                this.note = '';
+                this.step = before;
+                if (before === 'kamera') this.$nextTick(() => this.start());
+            }
         },
 
         enter() {
@@ -328,7 +367,7 @@ export default (setup) => {
             clearTimeout(retry);
             for (const item of await store.all(slug)) {
                 const body = new FormData();
-                Object.entries({ kind: item.kind, guest: item.guest, device, key: item.key, tone: item.tone, seconds: item.seconds, table: item.table })
+                Object.entries({ kind: item.kind, guest: item.guest, device, key: item.key, tone: item.tone, seconds: item.seconds, table: item.table, age: Math.max(0, Math.round((Date.now() - item.at) / 1000)) })
                     .forEach(([field, value]) => { if (value !== undefined && value !== null) body.append(field, value); });
                 body.append('file', new Blob([item.bytes], { type: item.type }), item.kind === 'photo' ? 'gambar.jpg' : 'suara');
                 if (item.original) body.append('original', new Blob([item.original], { type: item.type }), 'asal.jpg');
@@ -352,7 +391,8 @@ export default (setup) => {
                 const answer = await reply.json().catch(() => ({}));
                 const shot = this.roll.find((each) => each.key === item.key);
                 if (shot) shot.state = reply.ok ? 'sent' : 'lost';
-                if (! reply.ok) this.note = answer.full ? text.full : text.failed;
+                if (! reply.ok) this.note = answer.closed ? text.closed : answer.full ? text.full : text.failed;
+                this.heed(answer.hours);
                 if (answer.left !== undefined) this.recount(item.kind, answer.left);
             }
             sending = false;

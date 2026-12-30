@@ -20,7 +20,7 @@ export type LogRow = {
     at: string;
 };
 
-export type PrivateLink = { url: string; name: string; sent: boolean; isNew: boolean };
+export type PrivateLink = { url: string; name: string; sent: boolean; mail: boolean; isNew: boolean };
 
 /** Peraturan kata laluan staf semasa. */
 export type PasswordRule = { min: number; needs: ('mixed' | 'numbers' | 'symbols')[] };

@@ -133,7 +133,7 @@ return [
             ],
             'camera' => ['Guest camera and album',
                 [
-                    'The camera opens on the event day and closes at noon the next day. Photos still waiting on a guest’s phone are accepted for :late_days days after the event.',
+                    'The camera opens on the event day and closes at noon the next day, unless the host sets other hours. Photos still waiting on a guest’s phone are accepted for :late_days days after the event.',
                     'You choose how many photos each guest can take. Each guest can also send :voices voice notes of up to :seconds seconds. One album holds up to :most files.',
                     'The album period in your package is counted from the event date. Guests cannot open the album after that, and the files are later deleted as explained in the [Privacy Policy](:privacy_url#keeping).',
                     'Set your event date correctly, because the camera and album follow it.',

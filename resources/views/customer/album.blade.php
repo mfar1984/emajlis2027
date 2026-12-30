@@ -33,16 +33,19 @@
                         <h2>{{ match (true) {
                             $event->cameraOpen() => __('album.open.now'),
                             ! $at => __('kamera.undated'),
-                            $event->isOver() => __('album.none'),
-                            default => __('kamera.before', ['date' => $at->isoFormat('D MMMM')]),
+                            $event->cameraState() === 'closed' => __('album.none'),
+                            default => __('kamera.before', ['date' => $event->cameraTime('opens')]),
                         } }}</h2>
                         <p>{{ __('album.about') }} {{ $until ? __('urus.album.until', ['date' => $until]) : __('urus.album.days', ['n' => $event->album_days]) }}</p>
                         <div class="d-row"><a class="d-btn" href="{{ lroute('urus.cuba-kamera', ['event' => $event]) }}" target="_blank"><x-customer.icon name="cam" />{{ __('album.try') }}</a><a class="d-btn" href="{{ lroute('urus.kad-qr', ['event' => $event]) }}"><x-customer.icon name="print" />{{ __($event->camera_only ? 'gambar.print' : 'menu.table') }}</a></div>
                     </div>
                 </div>
+                <x-customer.camera-hours :$event />
                 @if ($edit)<section class="d-box"><h2 class="d-h2">{{ __('album.settings') }}</h2><div class="d-mt"><x-customer.camera-settings :$event /></div></section>@endif
             </div>
         @endif
+
+        @if ($any)<x-customer.camera-hours :$event class="d-jarak" />@endif
 
         @if ($any && App\Support\Recap::offered($event) && $event->may('video'))<a class="d-li d-tile d-vid" href="{{ lroute('urus.video', ['event' => $event]) }}"><x-customer.icon name="play" /><span><b>{{ __('video.title') }}</b><small>{{ __('video.more') }}</small></span><x-customer.icon name="go" /></a>@endif
 
@@ -94,7 +97,7 @@
 
         @if ($any)
             <p class="d-mu d-sm d-mt">{{ __('urus.album.until', ['date' => $until]) }} {{ __('album.size', ['n' => number_format($size, 1)]) }}</p>
-            @if ($edit)<dialog class="d-sheet" x-ref="kamera" x-on:click.self="$el.close()" aria-labelledby="tajuk-kamera" @if ($errors->any()) x-init="$el.showModal()" @endif>
+            @if ($edit)<dialog class="d-sheet" x-ref="kamera" x-on:click.self="$el.close()" aria-labelledby="tajuk-kamera" @if ($errors->any() && ! $errors->hasAny(['from', 'until'])) x-init="$el.showModal()" @endif>
                 <button type="button" class="d-ib d-close" x-on:click="$refs.kamera.close()" aria-label="{{ __('urus.close') }}"><x-customer.icon name="x" /></button>
                 <h2 id="tajuk-kamera">{{ __('album.settings') }}</h2>
                 <div class="d-mt"><x-customer.camera-settings :$event /></div>

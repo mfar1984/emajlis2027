@@ -52,7 +52,8 @@ class AdminEventsTest extends TestCase
     {
         $this->travelTo('2027-01-08 17:30:00'); // 9 Januari, 1.30 pagi di Malaysia
         $today = $this->event(['name' => 'Hari ini', 'starts_at' => '2027-01-09 03:00:00']);
-        $this->event(['name' => 'Semalam', 'starts_at' => '2027-01-08 03:00:00']);
+        // Kameranya ditutup, kerana acara semalam yang kameranya masih terbuka kekal dalam senarai hari ini.
+        $this->event(['name' => 'Semalam', 'starts_at' => '2027-01-08 03:00:00'])->forceFill(['camera_closed_at' => now()])->save();
         $this->event(['name' => 'Tiada tarikh', 'starts_at' => null]);
 
         $names = fn (string $url) => collect($this->get($url)->assertOk()->inertiaProps('events.rows'))->pluck('name')->all();
