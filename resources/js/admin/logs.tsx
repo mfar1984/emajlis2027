@@ -17,7 +17,7 @@ const EVENT_ICONS: Record<string, IconName> = {
     promotion_created: 'tag', promotion_updated: 'tag', promotion_deleted: 'trash', promotion_rewarded: 'pay',
     orders_exported: 'down', transactions_exported: 'down', webhook_retried: 'plug', webhook_connected: 'plug',
     event_created: 'ring', event_updated: 'ring', event_rights_updated: 'shield', event_deleted: 'trash', event_rsvp_added: 'users', event_rsvp_updated: 'users', event_rsvp_deleted: 'users', event_seating_updated: 'plan',
-    event_album_updated: 'cam', event_album_warned: 'mail', event_album_last_warned: 'mail', event_album_deleted: 'trash', event_media_hidden: 'eye', event_media_shown: 'eye', event_media_deleted: 'trash', customer_deleted: 'trash', customer_blocked: 'cross', customers_exported: 'down',
+    event_album_updated: 'cam', event_album_warned: 'mail', event_album_last_warned: 'mail', event_album_deleted: 'trash', event_media_hidden: 'eye', event_media_shown: 'eye', event_media_deleted: 'trash', customer_deleted: 'trash', customer_verification_sent: 'mail', customer_blocked: 'cross', customers_exported: 'down',
     ticket_created: 'tick', ticket_replied: 'chat', ticket_resolved: 'check', ticket_reopened: 'undo', ticket_deleted: 'trash',
     attack_injection: 'shield', attack_probe: 'find', attack_webhook: 'alert', address_blocked: 'lock', address_opened: 'check',
     settings_updated: 'cog', integration_saved: 'plug', integration_tested: 'plug', payment_tested: 'pay', integration_removed: 'plug',

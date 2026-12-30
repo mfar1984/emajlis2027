@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\BlockedAddress;
+use App\Models\MailRecord;
 use App\Models\Staff;
 use App\Support\Audit;
 use App\Support\Csv;
@@ -18,6 +19,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LogController extends Controller
 {
+    private const EMAILS = 'emails';
+
     /** Tapisan setiap tab => awalan nama peristiwa. "look" ialah rekod yang bertanda merah. */
     private const KINDS = [
         AuditLog::SECURITY => [
@@ -36,6 +39,15 @@ class LogController extends Controller
 
     public function index(Request $request): Response
     {
+        if ($request->query('tab') === self::EMAILS) {
+            return Inertia::render('Mails', [
+                'status' => $this->mailStatus($request),
+                'search' => $this->search($request),
+                'failed' => MailRecord::query()->where('status', '!=', MailRecord::SENT)->where('created_at', '>=', now()->subDay())->count(),
+                'mails' => Paging::of($this->mails($request)->paginate(50)->withQueryString(), fn (MailRecord $mail) => $mail->row()),
+            ]);
+        }
+
         $logs = $this->query($request)->paginate(50)->withQueryString();
 
         return Inertia::render('Logs', [
@@ -59,6 +71,14 @@ class LogController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
+        if ($request->query('tab') === self::EMAILS) {
+            Audit::security('logs_exported', self::EMAILS);
+
+            return Csv::download('log-emails', ['time', 'email_type', 'to', 'result', 'reply', 'staff'], $this->mails($request)->lazy(500)->map(fn (MailRecord $mail) => [
+                Csv::time($mail->created_at), $mail->kind, $mail->email, $mail->status, $mail->detail, $mail->staff?->name,
+            ]));
+        }
+
         $channel = $this->channel($request);
         $query = $this->query($request);
         Audit::security('logs_exported', $channel);
@@ -87,6 +107,23 @@ class LogController extends Controller
             'device' => $log->device,
             'at' => $log->created_at->toIso8601String(),
         ];
+    }
+
+    /**
+     * @return Builder<MailRecord>
+     */
+    private function mails(Request $request): Builder
+    {
+        return MailRecord::query()->with('staff')
+            ->when($this->mailStatus($request), fn (Builder $query) => $query->where('status', '!=', MailRecord::SENT))
+            ->when($this->search($request), fn (Builder $query, string $search) => $query->where('email', 'like', "%$search%"))
+            ->orderByDesc('id');
+    }
+
+    /** "failed" termasuk e-mel yang tidak dihantar kerana SMTP belum disambungkan. */
+    private function mailStatus(Request $request): ?string
+    {
+        return $request->query('status') === MailRecord::FAILED ? MailRecord::FAILED : null;
     }
 
     private function channel(Request $request): string

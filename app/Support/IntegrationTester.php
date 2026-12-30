@@ -32,8 +32,18 @@ class IntegrationTester
                 'whatsapp' => $this->whatsapp(),
             }, null];
         } catch (Throwable $error) {
-            return [false, Str::limit($this->withoutSecrets($service, $error->getMessage()), 240), $service === 'smtp' ? $this->reason($error) : null];
+            return [false, Str::limit(self::withoutSecrets($service, $error->getMessage()), 240), $service === 'smtp' ? self::reason($error) : null];
         }
+    }
+
+    /**
+     * Jawapan pelayan e-mel tanpa kata laluan, dan sebabnya.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function explain(Throwable $error): array
+    {
+        return [Str::limit(self::withoutSecrets('smtp', $error->getMessage()), 240), self::reason($error)];
     }
 
     /**
@@ -101,7 +111,7 @@ class IntegrationTester
     /**
      * Punca kegagalan SMTP yang boleh dibaiki oleh staf. Penerangannya ada dalam admin.integrations.reasons.
      */
-    private function reason(Throwable $error): string
+    private static function reason(Throwable $error): string
     {
         $message = strtolower($error->getMessage());
         $has = fn (string ...$words) => Str::contains($message, $words);
@@ -137,7 +147,7 @@ class IntegrationTester
         throw new RuntimeException('HTTP '.$response->status().': '.(is_string($message) ? $message : ''));
     }
 
-    private function withoutSecrets(string $service, string $message): string
+    private static function withoutSecrets(string $service, string $message): string
     {
         $secret = (string) config(Settings::FIELDS[$service][Settings::SECRETS[$service]]);
 

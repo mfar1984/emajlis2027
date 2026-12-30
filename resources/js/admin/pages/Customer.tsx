@@ -2,6 +2,8 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { inShell, Page } from '../layout';
 import { useMe, useText } from '../lib';
+import { MailEntry } from '../mails';
+import type { MailRow } from '../mails';
 import { CustomerFields, LinkSheet } from '../people';
 import { EventState, moodIcon, money, OrderList, phoneText } from '../sales';
 import type { Contact, EventBrief, OrderRow } from '../sales';
@@ -14,11 +16,12 @@ type Props = {
     events: EventBrief[] | null;
     orders: OrderRow[] | null;
     tickets: TicketRow[] | null;
+    mails: MailRow[];
     locales: Record<string, string>;
     deletable: boolean;
 };
 
-export default function Customer({ customer, events, orders, tickets, locales, deletable }: Props) {
+export default function Customer({ customer, events, orders, tickets, mails, locales, deletable }: Props) {
     const { t, format } = useText();
     const me = useMe();
     const locked = !me.may('customers.edit');
@@ -28,6 +31,8 @@ export default function Customer({ customer, events, orders, tickets, locales, d
     const [closedLink, setClosedLink] = useState<string>();
     const pageErrors = usePage().props.errors;
     const verify = () => router.post(`/customers/${customer.id}/verify`, { email: customer.email }, { preserveScroll: true, onSuccess: () => setAsking(null) });
+    const [sending, setSending] = useState(false);
+    const sendVerification = () => router.post(`/customers/${customer.id}/send-verification`, {}, { preserveScroll: true, onStart: () => setSending(true), onFinish: () => setSending(false) });
     const block = () => router.post(`/customers/${customer.id}/block`, {}, { preserveScroll: true, onSuccess: () => setAsking(null) });
 
     return (
@@ -67,6 +72,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                         </Card>
                     )}
                     {tickets && tickets.length > 0 && <Card title={t('modules.tickets.name')} icon="tick"><TicketLines tickets={tickets} /></Card>}
+                    {mails.length > 0 && <Card title={t('customers.mails')} icon="mail"><div className="list">{mails.map((mail) => <MailEntry key={mail.id} mail={mail} dated />)}</div></Card>}
                 </div>
                 <div className="stack">
                     <Card title={t('customers.details')} icon="user" aside={customer.email && <State kind={customer.verified ? 'ok' : 'wait'}>{t(customer.verified ? 'customers.verified' : 'customers.unverified')}</State>}>
@@ -84,6 +90,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                     </Card>
                     <div className="row">
                         {customer.phone && <a className="button" href={`https://wa.me/${customer.phone}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>}
+                        {!locked && customer.email && !customer.verified && <button type="button" className="button" disabled={sending} onClick={sendVerification}><Icon name="mail" />{t('customers.send_verify')}</button>}
                         {!locked && customer.email && !customer.verified && <button type="button" className="button" onClick={() => setAsking('verify')}><Icon name="check" />{t('customers.verify')}</button>}
                         {!locked && customer.email && <button type="button" className="button" onClick={() => router.post(`/customers/${customer.id}/link`, {}, { preserveScroll: true })}><Icon name="link" />{t('customers.link')}</button>}
                         {!locked && (customer.blocked ? (
@@ -93,6 +100,7 @@ export default function Customer({ customer, events, orders, tickets, locales, d
                         ))}
                         {me.may('customers.delete') && deletable && <button type="button" className="button danger" onClick={() => setAsking('delete')}><Icon name="trash" />{t('common.delete')}</button>}
                     </div>
+                    {pageErrors.mail && <p className="error" role="alert">{pageErrors.mail}</p>}
                 </div>
             </div>
 

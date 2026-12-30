@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\Staff;
 use App\Notifications\StaffLink;
 use App\Support\Audit;
+use App\Support\Post;
 use App\Support\TwoFactor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
 class StaffController extends Controller
 {
@@ -224,18 +224,9 @@ class StaffController extends Controller
     private function sendLink(Staff $staff, RedirectResponse $response): RedirectResponse
     {
         $url = $staff->issueLink();
-        $sent = false;
+        $sent = Post::send($staff, new StaffLink($url, $staff->status === Staff::INVITED));
 
-        if (! in_array(config('mail.default'), ['log', 'array'], true)) {
-            try {
-                $staff->notify(new StaffLink($url, $staff->status === Staff::INVITED));
-                $sent = true;
-            } catch (Throwable $error) {
-                report($error);
-            }
-        }
-
-        Inertia::flash('link', ['url' => $url, 'name' => $staff->name, 'sent' => $sent, 'isNew' => $staff->status === Staff::INVITED]);
+        Inertia::flash('link', ['url' => $url, 'name' => $staff->name, 'sent' => $sent, 'mail' => Post::ready(), 'isNew' => $staff->status === Staff::INVITED]);
 
         return $response;
     }
