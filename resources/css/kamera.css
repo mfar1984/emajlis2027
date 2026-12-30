@@ -12,8 +12,6 @@ html:has(> .km) { font-size: 16px; }
 .km-top > div { min-width: 0; }
 .km-mu { color: #cdb7ab; }
 .km-sm { font-size: 14px; }
-.km-film { flex: none; border-radius: 8px; background: #0f0907; padding: 5px 12px; text-align: center; font-size: 13px; line-height: 1.25; color: #cdb7ab; }
-.km-film b { display: block; font-family: var(--font-mono); font-size: 21px; color: #ffb38f; }
 .km-btn { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; gap: 10px; border-radius: 99px; background: #e58d6b; padding: 0 22px; font-weight: 700; color: #2a130a; text-align: center; }
 .km-btn:disabled { opacity: .45; }
 .km-line { border: 1px solid #6d5549; background: none; color: #f6ece6; }
@@ -31,45 +29,128 @@ html:has(> .km) { font-size: 16px; }
 .km-prints img:nth-child(2) { margin-left: 26px; rotate: 7deg; }
 .km-prints img:nth-child(3) { margin-left: -59px; }
 
-/* Pemidang tilik */
-.km-view { position: relative; width: 100%; max-height: calc(100svh - 330px); aspect-ratio: 3 / 4; margin-top: 12px; overflow: hidden; border-radius: 14px; background: #0f0907; }
+/*
+ | Kamera memenuhi skrin seperti kamera telefon. Semua kawalan terapung di atasnya, jadi paparannya tidak berubah saiz
+ | apabila panel dibuka atau telefon dipusing. Gambar disimpan seperti yang kelihatan: lihat seen() dalam kamera/booth.js.
+ */
+.km-penuh { --atas: calc(14px + env(safe-area-inset-top)); --bawah: calc(20px + env(safe-area-inset-bottom)); --kiri: calc(14px + env(safe-area-inset-left)); --kanan: calc(14px + env(safe-area-inset-right)); --kaca: rgb(15 9 7 / .64); --teduh: 0 0 3px rgb(0 0 0 / .9), 0 1px 8px rgb(0 0 0 / .8); position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #0f0907; color: #f6ece6; user-select: none; -webkit-user-select: none; }
+.km-view { position: absolute; inset: 0; overflow: hidden; }
 /* Kesan "Cantik" dilukis di atas video. Video kekal di bawahnya jika enjin berhenti. */
 .km-view canvas { position: absolute; inset: 0; }
 .km-view :is(video, canvas) { width: 100%; height: 100%; object-fit: cover; }
 .km-view :is(video, canvas)[data-flip='true'] { transform: scaleX(-1); }
 .km-view > i { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-.km-flip { position: absolute; right: 10px; bottom: 10px; display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: rgb(15 9 7 / .6); }
+/* Teduhan di belakang tulisan dan butang */
+.km-penuh::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(15 9 7 / .5), transparent 32%), linear-gradient(rgb(15 9 7 / .6), transparent 20%, transparent 62%, rgb(15 9 7 / .65)); pointer-events: none; }
+.km-penuh > * { z-index: 2; }
+.km-penuh > .km-view { z-index: 0; }
 /* Cap nama, tarikh dan masa di tepi gambar. Tempatnya dikira dalam kamera/cap.js. */
 .km-view .km-cap { position: absolute; inset: 0; pointer-events: none; }
 .km-view .km-cap canvas { inset: auto; height: auto; object-fit: fill; }
 .km-cetak { position: relative; width: 100%; height: 100%; min-height: 0; margin: auto; }
-.km-cetak[style*='aspect-ratio'] { height: auto; }
+.km-cetak[style*='--nisbah'] { width: min(100%, calc(var(--nisbah) * (100vh - 200px))); width: min(100cqw, calc(var(--nisbah) * 100cqh)); height: auto; aspect-ratio: var(--nisbah); }
+/* Ruang yang tinggal selepas butang Kongsi, supaya gambar yang panjang mengecil dan tidak menolak butang itu keluar. */
+.km-ruang { display: grid; min-width: 0; min-height: 0; container-type: size; }
 .km-cetak > img:first-child { width: 100%; height: 100%; object-fit: contain; }
 .km-cap-gambar { position: absolute; height: auto; }
+/* Photo booth: hanya bahagian dalam bingkai 3:4 ini yang diambil. */
+.km-bingkai { position: absolute; top: 50%; left: 50%; width: min(100%, 75vh); width: min(100%, 75dvh); aspect-ratio: 3 / 4; border: 1.5px solid rgb(255 255 255 / .55); box-shadow: 0 0 0 100vmax rgb(15 9 7 / .5); translate: -50% -50%; pointer-events: none; }
 
-/* Panel laras: pemidang tilik mengecil supaya kesannya kelihatan semasa slider digerakkan. */
-.km-view.km-kecil { max-height: calc(100svh - 510px); min-height: 220px; }
-.km-cantik { position: absolute; left: 10px; bottom: 10px; display: flex; min-height: 48px; align-items: center; gap: 7px; border-radius: 99px; background: rgb(15 9 7 / .6); padding: 0 17px 0 13px; font-size: 15px; font-weight: 600; }
-.km-cantik[aria-expanded='true'] { background: #f6ece6; color: #2a130a; }
-.km-panel > p { margin-top: 4px; text-align: center; }
-.km-laras { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; margin-top: 8px; }
-.km-laras label { font-size: 14px; font-weight: 600; }
-.km-laras input { display: block; width: 100%; height: 34px; accent-color: #e58d6b; }
-.km-msg { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+.km-atas { position: absolute; top: var(--atas); right: var(--kanan); left: var(--kiri); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.km-siapa-di { min-width: 0; font-size: 14px; line-height: 1.4; text-shadow: var(--teduh); }
+.km-siapa-di b { display: block; overflow: hidden; font-family: var(--font-serif); font-size: 19px; font-weight: 500; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.km-siapa-di > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-baki { display: flex; min-height: 38px; flex: none; align-items: center; gap: 7px; border-radius: 99px; background: var(--kaca); padding: 0 14px; font-size: 14px; font-weight: 600; }
+.km-baki b { font-family: var(--font-mono); font-size: 18px; color: #ffb38f; }
+
+.km-alat { position: absolute; top: calc(var(--atas) + 62px); bottom: calc(var(--bawah) + 158px); left: calc(var(--kiri) - 4px); display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 1.6vh, 12px); }
+.km-alat > *, .km-akhir { display: grid; min-width: 54px; justify-items: center; gap: 3px; font-size: 13px; font-weight: 600; line-height: 1.2; text-shadow: var(--teduh); }
+.km-alat > :disabled { opacity: .45; }
+.km-alat span, .km-flip { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 50%; background: var(--kaca); }
+.km-flip { width: 52px; height: 52px; }
+
+.km-picu { position: absolute; right: var(--kanan); bottom: var(--bawah); left: var(--kiri); display: grid; max-width: 480px; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; margin-inline: auto; }
+.km-akhir { min-width: 64px; }
+.km-akhir img { width: 46px; height: 46px; border: 2px solid #fff; border-radius: 10px; object-fit: cover; }
+.km-akhir[data-state='waiting'] img { opacity: .6; }
+.km-akhir[data-state='lost'] img { border-color: #ff6b5e; }
+
+/* Mesej dan pilihan mod, di atas butang ambil gambar */
+.km-tengah { position: absolute; right: var(--kanan); bottom: calc(var(--bawah) + 96px); left: var(--kiri); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.km-tengah > * { pointer-events: auto; }
+.km-pesan { max-width: 440px; border-radius: 14px; background: rgb(15 9 7 / .74); padding: 8px 14px; font-size: 14px; line-height: 1.4; text-align: center; }
+.km-mod { display: flex; border-radius: 99px; background: var(--kaca); padding: 3px; }
+.km-mod button { min-height: 44px; border-radius: 99px; padding: 0 16px; font-size: 14px; font-weight: 600; }
+.km-mod [aria-pressed='true'], .km-tahap [aria-pressed='true'] { background: #f6ece6; color: #2a130a; }
+.km-kira { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.km-kira b { font-family: var(--font-serif); font-size: clamp(120px, 42vmin, 200px); font-weight: 500; font-variant-numeric: lining-nums; line-height: 1; text-shadow: 0 4px 34px rgb(0 0 0 / .55); }
+.km-titik { display: flex; gap: 10px; border-radius: 99px; background: var(--kaca); padding: 12px 16px; }
+.km-titik i { width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; }
+.km-titik i[data-siap='true'] { background: #ff7a2e; border-color: #ff7a2e; }
+
+/* Panel Cantik dan Tona, terapung di atas kamera. Satu slider pada satu masa, supaya wajah kekal kelihatan. */
+.km-panel { position: absolute; right: 12px; bottom: calc(var(--bawah) + 94px); left: 12px; display: grid; max-width: 480px; grid-template: 'tahap tutup' 'laras laras' 'bahagian bahagian' 'nota nota' / minmax(0, 1fr) auto; align-items: center; margin-inline: auto; border-radius: 18px; background: rgb(15 9 7 / .72); padding: 4px 6px 8px 8px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.km-panel > p { grid-area: nota; padding: 2px 8px 0; font-size: 13px; line-height: 1.35; color: #e4d3c9; }
+.km-panel-tona { grid-template: 'tahap tutup' / minmax(0, 1fr) auto; padding-bottom: 4px; }
+.km-tahap, .km-bahagian { display: flex; overflow-x: auto; scrollbar-width: none; }
+.km-tahap { grid-area: tahap; }
+.km-bahagian { grid-area: bahagian; gap: 4px; }
+.km-tahap button, .km-bahagian button { min-height: 44px; flex: none; border-radius: 99px; padding: 0 14px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.km-bahagian button { padding: 0 11px; }
+.km-bahagian [aria-pressed='true'] { background: rgb(229 141 107 / .3); color: #ffc3a8; }
+.km-tutup { display: grid; width: 44px; height: 44px; grid-area: tutup; place-items: center; }
+.km-laras { grid-area: laras; padding: 0 8px; }
+.km-laras label { display: flex; min-height: 44px; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.km-laras input { width: 0; min-width: 0; height: 34px; flex: 1; accent-color: #e58d6b; }
+.km-laras output { width: 28px; font-family: var(--font-mono); text-align: right; }
+
+/* Telefon menegak yang kecil: mesej di sebelah butang di kiri, bukan di atasnya. */
+@media (orientation: portrait) and (max-height: 600px) { .km-pesan { margin-left: 62px; } }
+@media (max-width: 359px) { .km-tahap button { padding: 0 10px; } }
+
+/* Telefon melintang: butang ambil gambar di kanan, di bawah ibu jari. */
+@media (orientation: landscape) and (max-height: 560px) {
+    .km-penuh { --atas: calc(12px + env(safe-area-inset-top)); --bawah: calc(12px + env(safe-area-inset-bottom)); }
+    .km-penuh::before { background: linear-gradient(90deg, rgb(15 9 7 / .5), transparent 24%, transparent 78%, rgb(15 9 7 / .45)), linear-gradient(rgb(15 9 7 / .4), transparent 30%); }
+    .km-atas { right: calc(var(--kanan) + 100px); left: calc(var(--kiri) + 72px); }
+    .km-siapa-di { max-width: calc(50vw - 200px - env(safe-area-inset-left)); }
+    .km-alat { top: var(--atas); bottom: var(--bawah); gap: clamp(2px, 2.4vh, 12px); }
+    .km-picu { top: var(--atas); left: auto; width: 84px; grid-template: 1fr auto 1fr / 1fr; }
+    .km-picu > :first-child { grid-row: 3; align-self: end; }
+    .km-picu > .km-shot { grid-row: 2; }
+    .km-picu > :last-child { grid-row: 1; align-self: start; }
+    /* Mod di atas, mesej di bawah tetapi di atas cap tarikh. */
+    .km-tengah { top: var(--atas); right: 0; bottom: calc(var(--bawah) + 26px); left: 0; justify-content: flex-end; }
+    :is(.km-mod, .km-titik) { order: -1; margin-bottom: auto; }
+    .km-pesan { max-width: min(440px, 100vw - 260px); }
+    .km-panel { right: calc(var(--kanan) + 100px); bottom: var(--bawah); left: var(--kiri); max-width: 640px; grid-template: 'laras laras tutup' 'tahap bahagian bahagian' 'nota nota nota' / auto minmax(0, 1fr) auto; margin-inline: 0; padding-bottom: 6px; }
+    .km-panel-tona { width: fit-content; grid-template: 'tahap tutup' / minmax(0, 1fr) auto; }
+    .km-panel :is(.km-tahap, .km-bahagian) button { padding: 0 11px; font-size: 14px; }
+    .km-panel:not(.km-panel-tona) .km-tahap { border-right: 1px solid #8d776b; margin-right: 6px; padding-right: 6px; }
+}
+/* Telefon kecil yang melintang: baki gambar di bawah nama, dan butang di kiri lebih rapat. */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 780px) {
+    .km-atas { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; }
+    .km-siapa-di { max-width: calc(50vw - 205px); }
+    .km-baki { min-height: 32px; padding: 0 11px; font-size: 13px; }
+}
+@media (orientation: landscape) and (max-height: 320px) {
+    .km-alat span { width: 38px; height: 38px; }
+    .km-alat > * { gap: 1px; font-size: 12px; }
+}
+.km-msg { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px 84px; text-align: center; }
 .km-tones { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
 .km-tones button { min-height: 44px; border-radius: 99px; padding: 0 16px; font-weight: 600; color: #cdb7ab; }
 .km-tones [aria-pressed='true'] { background: #f6ece6; color: #2a130a; }
-.km-keys { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 12px; }
-.km-shot { position: relative; display: block; width: 78px; height: 78px; border: 4px solid #fff; border-radius: 50%; background: #e58d6b; box-shadow: inset 0 0 0 4px #1d1310; cursor: pointer; transition: scale .12s; }
+.km-shot { position: relative; display: block; width: 78px; height: 78px; border: 4px solid #fff; border-radius: 50%; background: #e58d6b; background-clip: content-box; padding: 4px; box-shadow: 0 0 14px rgb(0 0 0 / .35); cursor: pointer; transition: scale .12s; }
 .km-shot:active { scale: .92; }
 .km-shot[aria-disabled='true'], .km-shot:disabled { opacity: .35; }
 .km-shot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .km-shot:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
-.km-key { display: grid; justify-items: center; justify-self: center; gap: 4px; min-width: 64px; min-height: 60px; align-content: center; font-size: 13px; color: #cdb7ab; }
-.km-key .km-ic { width: 26px; height: 26px; color: #fff; }
 .km-say { min-height: 22px; margin-top: 12px; text-align: center; font-size: 14px; color: #cdb7ab; }
 .km-warn { color: #ffc3a8; }
-.km-roll { display: flex; gap: 8px; margin: 12px -16px 0; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
+.km-roll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.km-roll [aria-pressed='true'] { outline: 2px solid #e58d6b; outline-offset: -2px; }
 .km-roll button { position: relative; flex: none; border: 4px solid #fff; border-bottom-width: 14px; background: #fff; }
 .km-roll img { width: 62px; height: 78px; object-fit: cover; }
 .km-roll [data-state='waiting'] img { opacity: .55; }
@@ -96,6 +177,9 @@ html:has(> .km) { font-size: 16px; }
 .km-big { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; background: none; padding: 0; color: #fff; }
 .km-big[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .km-big > img { width: 100%; height: 100%; object-fit: contain; }
+.km-bawah { display: grid; gap: 12px; min-width: 0; padding: 12px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.km-bawah .km-btn { max-width: 420px; margin-inline: auto; }
+@media (orientation: landscape) and (max-height: 560px) { .km-bawah { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .km-bawah .km-btn { grid-column: 2; width: auto; } .km-bawah .km-roll img { width: 38px; height: 46px; } }
 .km-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
 .km-bar p { min-width: 0; flex: 1; text-align: center; overflow-wrap: anywhere; }
 .km-ib { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 50%; }
@@ -103,8 +187,7 @@ html:has(> .km) { font-size: 16px; }
 .km-pages a { width: auto; }
 
 /* Acara kamera sahaja: nama ialah pilihan, jadi ia berada di kepala kamera. */
-.km-siapa { min-height: 32px; font-size: 14px; color: #ffb38f; text-decoration: underline; text-underline-offset: 3px; }
-.km-nota { margin-top: 14px; text-align: center; }
+.km-siapa { overflow: hidden; max-width: 100%; min-height: 32px; margin-top: 4px; border-radius: 99px; background: var(--kaca); padding: 0 12px; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; color: #ffb38f; text-shadow: none; }
 .km-form { display: grid; gap: 14px; }
 .km-form input { width: 100%; height: 54px; border: 1px solid #6d5549; border-radius: 12px; background: #1d1310; padding: 0 16px; font-size: 18px; color: #fff; }
 
@@ -116,15 +199,5 @@ html:has(> .km) { font-size: 16px; }
 .km-siap[aria-busy='true'] img { opacity: .5; }
 .km-kongsi .km-tones { margin: 0; }
 .km-kongsi .km-tones button { padding: 0 14px; white-space: nowrap; font-size: 15px; }
-.km-kongsi-baru { display: flex; min-height: 48px; align-items: center; justify-content: center; gap: 9px; width: fit-content; margin: 8px auto 0; border: 1px solid #6d5549; border-radius: 99px; padding: 0 20px; font-weight: 600; }
 
-/* Photo booth: pilihan mod, kiraan 3, 2, 1 dan empat titik kemajuan */
-.km-mod { position: absolute; top: 10px; left: 50%; display: flex; width: max-content; border-radius: 99px; background: rgb(15 9 7 / .6); padding: 3px; translate: -50% 0; }
-.km-mod button { min-height: 44px; border-radius: 99px; padding: 0 16px; font-size: 14px; font-weight: 600; }
-.km-mod [aria-pressed='true'] { background: #f6ece6; color: #2a130a; }
-.km-kira { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.km-kira b { font-family: var(--font-serif); font-size: clamp(120px, 42vw, 200px); font-weight: 500; font-variant-numeric: lining-nums; line-height: 1; text-shadow: 0 4px 34px rgb(0 0 0 / .55); }
-.km-kira p { position: absolute; bottom: 20px; display: flex; gap: 10px; border-radius: 99px; background: rgb(15 9 7 / .6); padding: 9px 14px; }
-.km-kira i { width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; }
-.km-kira i[data-siap='true'] { background: #ff7a2e; border-color: #ff7a2e; }
-.km-shot[data-henti='true'] { border-radius: 24px; background: #d5392e; }
+.km-shot[data-henti='true'] { border-radius: 24px; background-color: #d5392e; }

@@ -17,52 +17,72 @@
             @if (! $preview && $event->guestsMayView())<a class="km-btn km-line" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
         </section>@endunless
 
-        <section x-show="step === 'kamera'" x-cloak>
-            <header class="km-top">
-                <div><b>{{ $event->name }}</b>@if ($event->camera_only)<button type="button" class="km-siapa" x-on:click="$refs.siapa.showModal()" x-text="name || @js(__('gambar.sign'))">{{ __('gambar.sign') }}</button>@else<span class="km-sm km-mu"><span x-text="name"></span>@if ($table), {{ $table }}@endif</span>@endif</div>
-                <p class="km-film" role="status"><b x-text="left"></b>{{ __('kamera.say.left') }}</p>
-            </header>
-            <div class="km-view" x-bind:class="panel && 'km-kecil'">
+        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel">
+            <div class="km-view">
                 <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-label="{{ __('kamera.viewfinder') }}"></video>
                 <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-hidden="true"></canvas>
+                <div class="km-bingkai" x-show="live && booth" aria-hidden="true"></div>
                 <div class="km-cap" x-ref="cap" x-show="live" aria-hidden="true"></div>
                 <i x-ref="flash"></i>
-                <div class="km-mod" role="group" aria-label="{{ __('booth.mode') }}" x-show="live && left && ! running">
+                <div class="km-msg" x-show="blocked && left"><p>{{ __('kamera.say.blocked') }}</p></div>
+                <div class="km-msg" x-show="! left"><p><b>{{ __('kamera.say.none') }}</b></p><p>{{ __('kamera.thanks') }}</p></div>
+            </div>
+
+            <header class="km-atas">
+                <div class="km-siapa-di"><b>{{ $event->name }}</b>@if ($event->camera_only)<button type="button" class="km-siapa" x-on:click="$refs.siapa.showModal()" x-text="name || @js(__('gambar.sign'))">{{ __('gambar.sign') }}</button>@else<span><span x-text="name"></span>@if ($table), {{ $table }}@endif</span>@endif</div>
+                <p class="km-baki" role="status"><b x-text="left"></b>{{ __('kamera.say.left') }}</p>
+            </header>
+
+            <div class="km-alat" x-show="! panel && ! running">
+                <button type="button" x-show="retouch && left" x-on:click="panel = 'cantik'" aria-controls="cantik" x-bind:aria-expanded="panel === 'cantik'"><span><x-kamera.ikon name="cantik" /></span>{{ __('kamera.retouch') }}</button>
+                <button type="button" x-show="tones.length > 1" x-on:click="panel = 'tona'" aria-controls="tona" x-bind:aria-expanded="panel === 'tona'" aria-label="{{ __('album.tone') }}"><span><x-kamera.ikon name="tone" /></span>{{ __('kamera.tone') }}</button>
+                @if ($event->voice_on)<button type="button" x-show="canRecord" x-on:click="openVoice" x-bind:disabled="! voiceLeft"><span><x-kamera.ikon name="mic" /></span>{{ __('kamera.voice') }}</button>@endif
+                @if (! $preview && $event->guestsMayView())<a href="{{ route('kad.album', $event->slug) }}"><span><x-kamera.ikon name="album" /></span>{{ __('urus.tab.urus.album') }}</a>@endif
+            </div>
+
+            <div class="km-kira" x-show="running" x-cloak><template x-if="count > 0"><b :key="count" x-text="count" role="status"></b></template></div>
+
+            <div class="km-tengah">
+                @if ($event->camera_only)<p class="km-pesan km-nota" x-show="! panel && ! running && ! used">{{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif <a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>@endif
+                <p class="km-pesan km-warn" role="status" x-show="closing && ! panel && ! running" x-text="closing"></p>
+                <p class="km-pesan" role="status" x-show="message && ! panel && ! running" x-bind:class="note && 'km-warn'" x-text="message"></p>
+                <div class="km-mod" role="group" aria-label="{{ __('booth.mode') }}" x-show="live && left && ! panel && ! running">
                     <button type="button" x-on:click="booth = false" x-bind:aria-pressed="! booth" x-bind:disabled="busy">{{ __('booth.one') }}</button>
                     <button type="button" x-on:click="booth = true" x-bind:aria-pressed="booth" x-bind:disabled="busy">{{ __('booth.name') }}</button>
                 </div>
-                <div class="km-kira" x-show="running" x-cloak><template x-if="count > 0"><b :key="count" x-text="count" role="status"></b></template><p aria-hidden="true">@foreach (range(1, 4) as $n)<i x-bind:data-siap="taken >= {{ $n }}"></i>@endforeach</p></div>
-                <button type="button" class="km-cantik" x-show="retouch && left && ! running" x-on:click="panel = ! panel" x-bind:aria-expanded="panel" aria-controls="cantik"><x-kamera.ikon name="cantik" />{{ __('kamera.retouch') }}</button>
-                <button type="button" class="km-flip" x-show="live && ! running" x-on:click="flip" aria-label="{{ __('kamera.flip') }}"><x-kamera.ikon name="flip" /></button>
-                <div class="km-msg" x-show="blocked && left"><p>{{ __('kamera.say.blocked') }}</p></div>
-                <div class="km-msg" x-show="! left"><p><b>{{ __('kamera.say.none') }}</b></p><p class="km-mu">{{ __('kamera.thanks') }}</p></div>
+                <p class="km-titik" x-show="running" aria-hidden="true">@foreach (range(1, 4) as $n)<i x-bind:data-siap="taken >= {{ $n }}"></i>@endforeach</p>
             </div>
-            <div class="km-panel" id="cantik" x-show="retouch && panel">
-                <div class="km-tones" role="group" aria-label="{{ __('kamera.retouch') }}">
+
+            <div class="km-panel" id="cantik" x-show="retouch && panel === 'cantik'" x-on:keydown.escape="panel = ''">
+                <div class="km-laras">
+                    @foreach ($parts = ['smoothing', 'glow', 'cheeks', 'lips', 'eyes', 'blur'] as $part)<label x-show="part === '{{ $part }}'">{{ __("kamera.retouch.$part") }}<input type="range" min="0" max="100" x-bind:value="look.{{ $part }}" x-on:input="tune('{{ $part }}', $event.target.value)"><output x-text="look.{{ $part }}"></output></label>@endforeach
+                </div>
+                <button type="button" class="km-tutup" x-on:click="panel = ''" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
+                <div class="km-tahap" role="group" aria-label="{{ __('kamera.retouch') }}">
                     @foreach (['off', 'natural', 'cute'] as $level)<button type="button" x-on:click="setLevel('{{ $level }}')" x-bind:aria-pressed="level === '{{ $level }}'">{{ __("kamera.retouch.$level") }}</button>@endforeach
                 </div>
-                <div class="km-laras">
-                    @foreach (['smoothing', 'glow', 'cheeks', 'lips', 'eyes', 'blur'] as $part)<label>{{ __("kamera.retouch.$part") }}<input type="range" min="0" max="100" x-bind:value="look.{{ $part }}" x-on:input="tune('{{ $part }}', $event.target.value)"></label>@endforeach
+                <div class="km-bahagian" role="group" aria-label="{{ __('kamera.retouch.part') }}">
+                    @foreach ($parts as $part)<button type="button" x-on:click="part = '{{ $part }}'; $el.scrollIntoView({ block: 'nearest', inline: 'center' })" x-bind:aria-pressed="part === '{{ $part }}'">{{ __("kamera.retouch.$part") }}</button>@endforeach
                 </div>
-                <p class="km-sm km-mu" role="status" x-text="effectNote"></p>
+                <p role="status" x-text="effectNote"></p>
             </div>
-            <div class="km-tones" role="group" aria-label="{{ __('album.tone') }}" x-show="tones.length > 1 && ! panel">
-                @foreach ($setup['tones'] as $tone)<button type="button" x-on:click="choose('{{ $tone }}')" x-bind:aria-pressed="tone === '{{ $tone }}'">{{ __("tone.$tone") }}</button>@endforeach
+            <div class="km-panel km-panel-tona" id="tona" x-show="panel === 'tona'" x-on:keydown.escape="panel = ''">
+                <div class="km-tahap" role="group" aria-label="{{ __('album.tone') }}">
+                    @foreach ($setup['tones'] as $tone)<button type="button" x-on:click="choose('{{ $tone }}')" x-bind:aria-pressed="tone === '{{ $tone }}'">{{ __("tone.$tone") }}</button>@endforeach
+                </div>
+                <button type="button" class="km-tutup" x-on:click="panel = ''" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
             </div>
-            <div class="km-keys">
-                @if ($event->voice_on)<button type="button" class="km-key" x-show="canRecord" x-on:click="openVoice" x-bind:disabled="! voiceLeft"><x-kamera.ikon name="mic" />{{ __('kamera.voice') }}</button>
-                <span x-show="! canRecord"></span>@else<span></span>@endif
+
+            <div class="km-picu">
+                <div>
+                    <button type="button" class="km-akhir" x-show="roll.length && ! running" x-bind:data-state="roll[0]?.state" x-on:click="view = roll[0]; $refs.besar.showModal()" aria-label="{{ __($frame ? 'kongsi.last' : 'kamera.see') }}"><img x-bind:src="roll[0]?.url" x-bind:data-tone="roll[0]?.tone" alt="">{{ __($frame ? 'kamera.share' : 'kamera.last') }}</button>
+                </div>
                 <button type="button" class="km-shot" x-show="! blocked" x-on:click="shoot" x-bind:disabled="! live || busy || ! left" x-bind:data-henti="running" x-bind:aria-label="running ? @js(__('booth.stop')) : booth ? @js(__('booth.start')) : @js(__('kamera.shoot'))"></button>
                 <label class="km-shot" x-show="blocked" x-bind:aria-disabled="busy || ! left"><input type="file" accept="image/*" capture="environment" x-on:change="pick" x-bind:disabled="busy || ! left" aria-label="{{ __('kamera.shoot') }}"></label>
-                @if (! $preview && $event->guestsMayView())<a class="km-key" href="{{ route('kad.album', $event->slug) }}"><x-kamera.ikon name="album" />{{ __('urus.tab.urus.album') }}</a>@else<span></span>@endif
+                <div>
+                    <button type="button" class="km-flip" x-show="live && ! running" x-on:click="flip" aria-label="{{ __('kamera.flip') }}"><x-kamera.ikon name="flip" /></button>
+                </div>
             </div>
-            <p class="km-say km-warn" role="status" x-show="closing" x-text="closing"></p>
-            <p class="km-say" role="status" x-bind:class="note && 'km-warn'" x-text="note || (booth && ! running && ! roll.length ? @js(__('booth.about')) : status)"></p>
-            @if ($frame)<button type="button" class="km-kongsi-baru" x-show="roll.length" x-on:click="$dispatch('kongsi', { ...roll[0] })"><x-kamera.ikon name="share" />{{ __('kongsi.last') }}</button>@endif
-            <div class="km-roll" x-show="roll.length">
-                <template x-for="shot in roll" :key="shot.key"><button type="button" x-bind:data-state="shot.state" x-on:click="view = shot; $refs.besar.showModal()" aria-label="{{ __('kamera.see') }}"><img x-bind:src="shot.url" x-bind:data-tone="shot.tone" alt=""></button></template>
-            </div>
-            @if ($event->camera_only)<p class="km-sm km-mu km-nota">{{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif <a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>@endif
         </section>
 
         <section class="km-tamat" x-show="step === 'tutup'" x-cloak>
@@ -75,11 +95,16 @@
 
         <dialog class="km-big" x-ref="besar" aria-label="{{ __('kamera.see') }}">
             <button type="button" class="km-x" x-on:click="$refs.besar.close()" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
-            <div class="km-cetak" x-bind:style="view?.cap && `aspect-ratio:${view.ratio};width:min(100%, ${view.ratio * 100}dvh)`">
+            <div class="km-ruang"><div class="km-cetak" x-bind:style="view?.cap && `--nisbah:${view.ratio}`">
                 <img x-bind:src="view?.url" x-bind:data-tone="view?.tone" alt="">
                 <template x-if="view?.cap"><img class="km-cap-gambar" x-bind:src="view.cap" x-bind:style="view.place" alt=""></template>
+            </div></div>
+            <div class="km-bawah">
+                <div class="km-roll" x-show="roll.length > 1">
+                    <template x-for="shot in roll" :key="shot.key"><button type="button" x-bind:data-state="shot.state" x-bind:aria-pressed="view?.key === shot.key" x-on:click="view = shot" aria-label="{{ __('kamera.see') }}"><img x-bind:src="shot.url" x-bind:data-tone="shot.tone" alt=""></button></template>
+                </div>
+                @if ($frame)<button type="button" class="km-btn" x-on:click="$dispatch('kongsi', { ...view })"><x-kamera.ikon name="share" />{{ __('kongsi.title') }}</button>@endif
             </div>
-            @if ($frame)<div class="km-bar"><button type="button" class="km-btn" x-on:click="$dispatch('kongsi', { ...view })"><x-kamera.ikon name="share" />{{ __('kongsi.title') }}</button></div>@endif
         </dialog>
 
         @if ($frame)<x-kamera.kongsi :$frame />@endif
