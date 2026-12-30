@@ -145,12 +145,17 @@ class Album
      * Tetamu boleh hilang hak melihat pada bila-bila masa, jadi pelayar mereka mesti bertanya semula dan pautan R2 mereka pendek.
      *
      * @param  'path'|'thumb'|'untoned'  $which
+     * @param  bool  $inline  hantar failnya terus walaupun ia dalam R2, kerana gambar dari domain lain tidak boleh dilukis dalam frame
      */
-    public static function response(Media $media, string $which = 'path', bool $download = false, bool $guest = false): Response
+    public static function response(Media $media, string $which = 'path', bool $download = false, bool $guest = false, bool $inline = false): Response
     {
         $path = $media->$which ?? $media->path;
         $disk = Storage::disk($media->disk);
         $name = self::name($media, $which === 'untoned');
+
+        if ($media->disk !== 'local' && $inline) {
+            return $disk->response($path, $name, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff', 'Content-Type' => $media->mime]);
+        }
 
         if ($media->disk !== 'local') {
             $options = $download ? ['ResponseContentDisposition' => "attachment; filename=\"$name\""] : [];

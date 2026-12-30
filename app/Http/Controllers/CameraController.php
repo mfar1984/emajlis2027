@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Support\Album;
+use App\Support\ScreenDecor;
+use App\Support\ShareFrame;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,13 +21,14 @@ class CameraController extends Controller
 {
     use FindsCards;
 
-    public function camera(Event $event, ?string $table = null, bool $preview = false): Response
+    public function camera(Event $event, ?string $table = null, bool $preview = false, ?Closure $logo = null): Response
     {
         return $this->guarded(response()->view('kad.kamera', [
             'event' => $event,
             'table' => $this->table($event, $table),
             'open' => $preview || $event->cameraOpen(),
             'preview' => $preview,
+            'frame' => ShareFrame::of($event, $logo),
             'setup' => [
                 'slug' => $preview ? "cuba-$event->id" : $event->slug,
                 'post' => $event->cameraUrl(),
@@ -130,6 +134,7 @@ class CameraController extends Controller
         return $this->guarded(response()->view('kad.album', [
             'event' => $event,
             'open' => $open,
+            'frame' => ShareFrame::of($event),
             'photos' => $open ? $event->media()->where('kind', 'photo')->whereNull('hidden_at')->orderByDesc('id')->simplePaginate(60, pageName: 'halaman') : null,
         ]));
     }
@@ -140,7 +145,18 @@ class CameraController extends Controller
         abort_unless($event->guestsMayView(), 404);
         $photo = $event->media()->where('kind', 'photo')->whereNull('hidden_at')->findOrFail($media);
 
-        return Album::response($photo, $request->boolean('small') ? 'thumb' : 'path', $request->boolean('download'), guest: true);
+        return Album::response($photo, $request->boolean('small') ? 'thumb' : 'path', $request->boolean('download'), guest: true, inline: $request->boolean('share'));
+    }
+
+    /**
+     * Logo pada frame gambar yang dikongsi. Latar skrin dewan tidak boleh dibuka dari sini.
+     */
+    public function logo(string $slug, string $file): HttpResponse
+    {
+        $event = $this->withCamera($slug);
+        abort_unless($event->photo_share && in_array($file, ShareFrame::logos($event), true), 404);
+
+        return ScreenDecor::response($event, $file);
     }
 
     /**

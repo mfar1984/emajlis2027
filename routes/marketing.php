@@ -72,6 +72,7 @@ Route::controller(CardPageController::class)->prefix('k/{slug}')->name('kad.')->
         Route::get('/camera/state', 'state')->name('waktu');
         Route::get('/album', 'album')->name('album');
         Route::get('/album/{media}', 'photo')->whereNumber('media')->name('gambar');
+        Route::get('/logo/{file}', 'logo')->whereAlphaNumeric('file')->name('logo');
     });
     Route::post('/', 'reply')->middleware('throttle:rsvp');
     Route::get('/{token}', 'show')->name('keluarga');

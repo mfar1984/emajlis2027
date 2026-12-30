@@ -22,12 +22,12 @@ use Illuminate\Support\Str;
  */
 #[Fillable(['customer_id', 'voice_on', 'recap_show', 'name', 'type', 'type_name', 'camera_only', 'starts_at', 'venue', 'card', 'look', 'look_files', 'song_id', 'guest_limit', 'rsvp_on', 'gift_on', 'map_on', 'floor',
     'locale', 'hosts', 'address', 'pin', 'ends', 'programme', 'photo', 'wishes_on', 'count_on', 'gift_bank', 'gift_name', 'gift_account', 'gift_qr', 'open_max', 'expected', 'table_seats',
-    'shots', 'film_tone', 'photo_stamp', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
+    'shots', 'film_tone', 'photo_stamp', 'photo_share', 'photo_frame', 'album_view', 'album_at', 'album_review', 'screen_review', 'screen_wishes', 'screen_style'])]
 class Event extends Model
 {
     protected $attributes = ['voice_on' => true, 'recap_show' => true, 'active' => false, 'camera_only' => false, 'album_days' => 0, 'album_extra' => 0, 'album_keep' => false, 'hall_display' => false, 'given_hall' => false, 'recap_on' => false, 'given_recap' => false, 'rsvp_on' => true, 'gift_on' => false, 'map_on' => true, 'views' => 0,
         'locale' => 'ms', 'wishes_on' => true, 'count_on' => true, 'open_max' => 4,
-        'shots' => 15, 'film_tone' => 'choose', 'photo_stamp' => true, 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true, 'screen_style' => 'lampu'];
+        'shots' => 15, 'film_tone' => 'choose', 'photo_stamp' => true, 'photo_share' => true, 'album_view' => 'private', 'album_review' => false, 'screen_review' => false, 'screen_wishes' => true, 'screen_style' => 'lampu'];
 
     /** Pembantu yang sedang membuka majlis ini, atau null jika pemiliknya. Ditetapkan oleh OwnEvent. */
     public ?EventHelper $viewer = null;
@@ -63,7 +63,7 @@ class Event extends Model
             'starts_at' => 'immutable_datetime', 'camera_from' => 'immutable_datetime', 'camera_until' => 'immutable_datetime', 'camera_closed_at' => 'immutable_datetime', 'voice_on' => 'boolean', 'recap_show' => 'boolean', 'active' => 'boolean', 'camera_only' => 'boolean', 'hall_display' => 'boolean', 'given_days' => 'integer', 'given_hall' => 'boolean', 'recap_on' => 'boolean', 'given_recap' => 'boolean', 'recap' => 'array',
             'rsvp_on' => 'boolean', 'gift_on' => 'boolean', 'map_on' => 'boolean', 'floor' => 'array',
             'programme' => 'array', 'look' => 'array', 'look_files' => 'array', 'screen_decor' => 'array', 'wishes_on' => 'boolean', 'count_on' => 'boolean', 'open_max' => 'integer', 'expected' => 'integer', 'table_seats' => 'integer',
-            'shots' => 'integer', 'photo_stamp' => 'boolean', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
+            'shots' => 'integer', 'photo_stamp' => 'boolean', 'photo_share' => 'boolean', 'album_at' => 'immutable_datetime', 'album_review' => 'boolean', 'album_extra' => 'integer', 'album_keep' => 'boolean', 'album_warned_at' => 'immutable_datetime', 'album_last_warned_at' => 'immutable_datetime', 'album_deleted_at' => 'immutable_datetime', 'screen_review' => 'boolean', 'screen_wishes' => 'boolean',
         ];
     }
 
@@ -73,6 +73,12 @@ class Event extends Model
     protected function pin(): Attribute
     {
         return Attribute::set(fn (?string $value) => MapPlace::point($value));
+    }
+
+    /** Sebelum tuan rumah memilih: roll filem bagi acara kamera sahaja seperti countdown, dan lengkung emas bagi majlis berkad. */
+    protected function photoFrame(): Attribute
+    {
+        return Attribute::get(fn (?string $style) => $style ?? ($this->camera_only ? 'filem' : 'emas'));
     }
 
     protected function venue(): Attribute

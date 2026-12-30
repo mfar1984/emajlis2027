@@ -6,7 +6,9 @@ use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Media;
 use App\Support\Album;
+use App\Support\ScreenDecor;
 use App\Support\Settings;
+use App\Support\ShareFrame;
 use App\Support\StrayFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -107,6 +109,47 @@ class GuestCameraTest extends TestCase
         imagepng($image, $path = tempnam(sys_get_temp_dir(), 'cap'));
 
         return new UploadedFile($path, 'cap.png', null, null, true);
+    }
+
+    public function test_guests_share_photos_with_the_event_frame_and_screen_logos(): void
+    {
+        // Tanpa skrin dewan, tuan rumah tidak boleh mengurus logo, jadi tiada logo pada frame.
+        ScreenDecor::save($this->event, ['logo_file' => UploadedFile::fake()->image('l.png', 300, 100), 'back_file' => UploadedFile::fake()->image('b.jpg', 1600, 900)]);
+        $decor = ScreenDecor::of($this->event->refresh());
+        $logo = $decor['logos'][0]['id'];
+        $this->assertSame([], ShareFrame::of($this->event)['logos']);
+        $this->get("$this->url/logo/$logo")->assertNotFound();
+
+        $this->event->forceFill(['hall_display' => true])->save();
+        $this->get("$this->url/camera")->assertOk()->assertSee('x-data="kongsi(', false)->assertSee($logo);
+        $this->get("$this->url/logo/$logo")->assertOk();
+        // Latar skrin dewan bukan logo.
+        $this->get("$this->url/logo/{$decor['file']}")->assertNotFound();
+        $this->actingAs($this->customer, 'customer')->get("/events/{$this->event->id}/try-camera")->assertOk()->assertSee('x-data="kongsi(', false);
+
+        // Gambar dalam R2 dihantar terus untuk frame, tetapi hanya apabila album dibuka.
+        $this->send()->assertOk();
+        $photo = $this->event->media()->sole();
+        $this->get("$this->url/album/$photo->id?share=1")->assertNotFound();
+        $this->event->update(['album_view' => 'live']);
+        Storage::fake('r2')->put($photo->path, 'isi');
+        $photo->forceFill(['disk' => 'r2'])->save();
+        $this->assertSame('isi', $this->get("$this->url/album/$photo->id?share=1")->assertOk()->streamedContent());
+        $this->get("$this->url/album")->assertOk()->assertSee('x-data="kongsi(', false);
+
+        // Reka bentuk asal ikut jenis acara, sehingga tuan rumah memilihnya.
+        $this->assertSame(['emas', 'filem'], [$this->event->photo_frame, (new Event(['camera_only' => true]))->photo_frame]);
+        $form = ['shots' => 5, 'film_tone' => 'choose', 'album_view' => 'live', 'album_review' => 0];
+        $this->post("/events/{$this->event->id}/album", [...$form, 'photo_frame' => 'polaroid'])->assertSessionHasNoErrors();
+        $this->assertSame('polaroid', ShareFrame::of($this->event->refresh())['style']);
+        $this->post("/events/{$this->event->id}/album", [...$form, 'photo_frame' => 'lain'])->assertSessionHasErrors('photo_frame');
+
+        // Tuan rumah menutupnya.
+        $this->post("/events/{$this->event->id}/album", ['shots' => 5, 'film_tone' => 'choose', 'photo_share' => 0, 'album_view' => 'live', 'album_review' => 0])->assertSessionHasNoErrors();
+        $this->assertFalse($this->event->refresh()->photo_share);
+        $this->get("$this->url/camera")->assertDontSee('x-data="kongsi(', false);
+        $this->get("$this->url/album")->assertDontSee('x-data="kongsi(', false);
+        $this->get("$this->url/logo/$logo")->assertNotFound();
     }
 
     public function test_the_stamp_is_printed_after_the_tone_and_never_on_the_original(): void
