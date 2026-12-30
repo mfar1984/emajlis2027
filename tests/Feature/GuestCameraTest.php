@@ -86,7 +86,7 @@ class GuestCameraTest extends TestCase
 
     public function test_a_retouched_photo_keeps_the_untouched_one_beside_it(): void
     {
-        $this->get("$this->url/camera")->assertSee('Cantik')->assertSee('retouch', false);
+        $this->get("$this->url/camera")->assertSee('Cantik')->assertSee('Kekal hidup')->assertSee('retouch', false);
         $before = UploadedFile::fake()->image('asal.jpg', 1000, 700);
         $this->event->update(['film_tone' => 'plain']);
         $this->send(1, ['original' => $before])->assertOk();

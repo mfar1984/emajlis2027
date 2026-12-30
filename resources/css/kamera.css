@@ -70,6 +70,9 @@ html:has(> .km) { font-size: 16px; }
 .km-flip { width: 52px; height: 52px; }
 
 .km-picu { position: absolute; right: var(--kanan); bottom: var(--bawah); left: var(--kiri); display: grid; max-width: 480px; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; margin-inline: auto; }
+.km-kanan { display: flex; align-items: center; gap: 6px; }
+.km-lampu { width: 46px; height: 46px; }
+.km-lampu[data-hidup='true'] { background: #ffd76a; color: #2a130a; }
 .km-akhir { min-width: 64px; }
 .km-akhir img { width: 46px; height: 46px; border: 2px solid #fff; border-radius: 10px; object-fit: cover; }
 .km-akhir[data-state='waiting'] img { opacity: .6; }
@@ -92,6 +95,7 @@ html:has(> .km) { font-size: 16px; }
 .km-panel { position: absolute; right: 12px; bottom: calc(var(--bawah) + 94px); left: 12px; display: grid; max-width: 480px; grid-template: 'tahap tutup' 'laras laras' 'bahagian bahagian' 'nota nota' / minmax(0, 1fr) auto; align-items: center; margin-inline: auto; border-radius: 18px; background: rgb(15 9 7 / .72); padding: 4px 6px 8px 8px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .km-panel > p { grid-area: nota; padding: 2px 8px 0; font-size: 13px; line-height: 1.35; color: #e4d3c9; }
 .km-panel-tona { grid-template: 'tahap tutup' / minmax(0, 1fr) auto; padding-bottom: 4px; }
+.km-panel-flash { grid-template: 'tahap tutup' 'nota nota' / minmax(0, 1fr) auto !important; padding-bottom: 8px; }
 .km-tahap, .km-bahagian { display: flex; overflow-x: auto; scrollbar-width: none; }
 .km-tahap { grid-area: tahap; }
 .km-bahagian { grid-area: bahagian; gap: 4px; }
@@ -104,9 +108,22 @@ html:has(> .km) { font-size: 16px; }
 .km-laras input { width: 0; min-width: 0; height: 34px; flex: 1; accent-color: #e58d6b; }
 .km-laras output { width: 28px; font-family: var(--font-mono); text-align: right; }
 
+/*
+ | Cahaya skrin untuk kamera depan. Paparan kamera mengecil dan ruang di sekelilingnya menjadi cerah, jadi gambar masih
+ | sama seperti yang kelihatan. .km-cahaya memenuhi skrin sekejap apabila gambar diambil.
+ */
+.km-penuh > .km-cahaya { position: absolute; inset: 0; z-index: 5; background: #fff8ef; }
+.km-penuh[data-cerah='true'] { --kaca: rgb(15 9 7 / .82); background: #fff8ef; }
+.km-penuh[data-cerah='true']::before { content: none; }
+.km-penuh[data-cerah='true'] .km-view { inset: calc(var(--atas) + 64px) 16px calc(var(--bawah) + 152px); border-radius: 18px; container-type: size; }
+.km-penuh[data-cerah='true'] .km-bingkai { width: min(100%, 75cqh); }
+.km-penuh[data-cerah='true'] :is(.km-siapa-di, .km-akhir) { color: #2a130a; text-shadow: none; }
+.km-penuh[data-cerah='true'] .km-akhir img { border-color: #2a130a; }
+.km-penuh[data-cerah='true'] .km-shot { border-color: #2a130a; }
+
 /* Telefon menegak yang kecil: mesej di sebelah butang di kiri, bukan di atasnya. */
 @media (orientation: portrait) and (max-height: 600px) { .km-pesan { margin-left: 62px; } }
-@media (max-width: 359px) { .km-tahap button { padding: 0 10px; } }
+@media (max-width: 359px) { .km-tahap button { padding: 0 10px; } .km-panel-flash .km-tahap button { padding: 0 8px; font-size: 14px; } }
 
 /* Telefon melintang: butang ambil gambar di kanan, di bawah ibu jari. */
 @media (orientation: landscape) and (max-height: 560px) {
@@ -118,6 +135,7 @@ html:has(> .km) { font-size: 16px; }
     .km-picu { top: var(--atas); left: auto; width: 84px; grid-template: 1fr auto 1fr / 1fr; }
     .km-picu > :first-child { grid-row: 3; align-self: end; }
     .km-picu > .km-shot { grid-row: 2; }
+    .km-kanan { flex-direction: column-reverse; gap: 4px; }
     .km-picu > :last-child { grid-row: 1; align-self: start; }
     /* Mod di atas, mesej di bawah tetapi di atas cap tarikh. */
     .km-tengah { top: var(--atas); right: 0; bottom: calc(var(--bawah) + 26px); left: 0; justify-content: flex-end; }
@@ -127,6 +145,14 @@ html:has(> .km) { font-size: 16px; }
     .km-panel-tona { width: fit-content; grid-template: 'tahap tutup' / minmax(0, 1fr) auto; }
     .km-panel :is(.km-tahap, .km-bahagian) button { padding: 0 11px; font-size: 14px; }
     .km-panel:not(.km-panel-tona) .km-tahap { border-right: 1px solid #8d776b; margin-right: 6px; padding-right: 6px; }
+}
+/* Cahaya skrin semasa melintang: ruang cerah di kiri dan kanan, di belakang butang. */
+@media (orientation: landscape) and (max-height: 560px) {
+    .km-penuh[data-cerah='true'] .km-view { inset: 10px calc(var(--kanan) + 98px) 10px calc(var(--kiri) + 64px); }
+    .km-penuh[data-cerah='true'] .km-siapa-di { color: #f6ece6; text-shadow: var(--teduh); }
+    .km-penuh[data-cerah='true'] .km-alat { color: #2a130a; text-shadow: none; }
+    .km-penuh[data-cerah='true'] .km-alat > * { text-shadow: none; }
+    .km-penuh[data-cerah='true'] .km-alat span { color: #f6ece6; }
 }
 /* Telefon kecil yang melintang: baki gambar di bawah nama, dan butang di kiri lebih rapat. */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 780px) {
