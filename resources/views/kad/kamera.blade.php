@@ -27,8 +27,13 @@
                 <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-hidden="true"></canvas>
                 <div class="km-cap" x-ref="cap" x-show="live" aria-hidden="true"></div>
                 <i x-ref="flash"></i>
-                <button type="button" class="km-cantik" x-show="retouch && left" x-on:click="panel = ! panel" x-bind:aria-expanded="panel" aria-controls="cantik"><x-kamera.ikon name="cantik" />{{ __('kamera.retouch') }}</button>
-                <button type="button" class="km-flip" x-show="live" x-on:click="flip" aria-label="{{ __('kamera.flip') }}"><x-kamera.ikon name="flip" /></button>
+                <div class="km-mod" role="group" aria-label="{{ __('booth.mode') }}" x-show="live && left && ! running">
+                    <button type="button" x-on:click="booth = false" x-bind:aria-pressed="! booth" x-bind:disabled="busy">{{ __('booth.one') }}</button>
+                    <button type="button" x-on:click="booth = true" x-bind:aria-pressed="booth" x-bind:disabled="busy">{{ __('booth.name') }}</button>
+                </div>
+                <div class="km-kira" x-show="running" x-cloak><template x-if="count > 0"><b :key="count" x-text="count" role="status"></b></template><p aria-hidden="true">@foreach (range(1, 4) as $n)<i x-bind:data-siap="taken >= {{ $n }}"></i>@endforeach</p></div>
+                <button type="button" class="km-cantik" x-show="retouch && left && ! running" x-on:click="panel = ! panel" x-bind:aria-expanded="panel" aria-controls="cantik"><x-kamera.ikon name="cantik" />{{ __('kamera.retouch') }}</button>
+                <button type="button" class="km-flip" x-show="live && ! running" x-on:click="flip" aria-label="{{ __('kamera.flip') }}"><x-kamera.ikon name="flip" /></button>
                 <div class="km-msg" x-show="blocked && left"><p>{{ __('kamera.say.blocked') }}</p></div>
                 <div class="km-msg" x-show="! left"><p><b>{{ __('kamera.say.none') }}</b></p><p class="km-mu">{{ __('kamera.thanks') }}</p></div>
             </div>
@@ -47,12 +52,12 @@
             <div class="km-keys">
                 @if ($event->voice_on)<button type="button" class="km-key" x-show="canRecord" x-on:click="openVoice" x-bind:disabled="! voiceLeft"><x-kamera.ikon name="mic" />{{ __('kamera.voice') }}</button>
                 <span x-show="! canRecord"></span>@else<span></span>@endif
-                <button type="button" class="km-shot" x-show="! blocked" x-on:click="shoot" x-bind:disabled="! live || busy || ! left" aria-label="{{ __('kamera.shoot') }}"></button>
+                <button type="button" class="km-shot" x-show="! blocked" x-on:click="shoot" x-bind:disabled="! live || busy || ! left" x-bind:data-henti="running" x-bind:aria-label="running ? @js(__('booth.stop')) : booth ? @js(__('booth.start')) : @js(__('kamera.shoot'))"></button>
                 <label class="km-shot" x-show="blocked" x-bind:aria-disabled="busy || ! left"><input type="file" accept="image/*" capture="environment" x-on:change="pick" x-bind:disabled="busy || ! left" aria-label="{{ __('kamera.shoot') }}"></label>
                 @if (! $preview && $event->guestsMayView())<a class="km-key" href="{{ route('kad.album', $event->slug) }}"><x-kamera.ikon name="album" />{{ __('urus.tab.urus.album') }}</a>@else<span></span>@endif
             </div>
             <p class="km-say km-warn" role="status" x-show="closing" x-text="closing"></p>
-            <p class="km-say" role="status" x-bind:class="note && 'km-warn'" x-text="note || status"></p>
+            <p class="km-say" role="status" x-bind:class="note && 'km-warn'" x-text="note || (booth && ! running && ! roll.length ? @js(__('booth.about')) : status)"></p>
             @if ($frame)<button type="button" class="km-kongsi-baru" x-show="roll.length" x-on:click="$dispatch('kongsi', { ...roll[0] })"><x-kamera.ikon name="share" />{{ __('kongsi.last') }}</button>@endif
             <div class="km-roll" x-show="roll.length">
                 <template x-for="shot in roll" :key="shot.key"><button type="button" x-bind:data-state="shot.state" x-on:click="view = shot; $refs.besar.showModal()" aria-label="{{ __('kamera.see') }}"><img x-bind:src="shot.url" x-bind:data-tone="shot.tone" alt=""></button></template>

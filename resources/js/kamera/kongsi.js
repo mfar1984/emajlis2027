@@ -2,8 +2,10 @@
  * Kongsi atau simpan satu gambar dengan frame acara dan logo penaja. Semuanya dilukis dalam telefon, jadi ia berfungsi tanpa talian
  * dan sebelum gambar itu sampai ke album.
  *
- * Dibuka dengan $dispatch('kongsi', { url, tone, cap }). Tona dan cap hanya diberi untuk gambar yang belum dicuci oleh pelayan.
+ * Dibuka dengan $dispatch('kongsi', { url, tone, cap, booth }). Tona dan cap hanya diberi untuk gambar yang belum dicuci oleh pelayan.
  */
+import { CELLS, SHEET, SHOTS } from './booth';
+
 const WIDE = 1080;
 const SERIF = '"Playfair Display", "Noto Serif SC", "Songti SC", Georgia, serif';
 const SANS = '"Plus Jakarta Sans Variable", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
@@ -112,7 +114,7 @@ function fit(pen, text, most, size, least, font) {
 
 /** Nama acara, tarikh, logo dan alamat laman, bermula pada y = 0. Tanpa `draw`, ia hanya memulangkan tingginya. */
 function footer(pen, frame, logos, width, draw) {
-    const style = looks(frame), middle = width / 2, room = width - Math.max(style.edge, 60) * 2, lines = rows(logos, room), sans = (size) => `600 ${size}px ${style.line}`;
+    const style = looks(frame), middle = width / 2, room = width - Math.max(style.edge * 1.15, 60) * 2, lines = rows(logos, room), sans = (size) => `600 ${size}px ${style.line}`;
     if (! draw) return 180 + lines.reduce((sum, line) => sum + line.tall, lines.length ? 16 : 0) + 62 + style.end;
     pen.textAlign = 'center';
     pen.textBaseline = 'alphabetic';
@@ -261,6 +263,19 @@ export async function compose(shot, frame, logos) {
     return canvas;
 }
 
+/** Jalur photo booth: empat gambar 2 × 2 tadi, satu di bawah yang lain. Nama dan tarikh ada di bawahnya, jadi cap tidak dipakai. */
+export async function strip(shot, frame, logos) {
+    const photo = await develop({ ...shot, cap: '' }), scale = photo.width / SHEET[0];
+    const [edge, top] = { emas: [76, 118], filem: [82, 40], penuh: [28, 28] }[frame.style] ?? [40, 40], [width, gap] = [720, 18], side = width - edge * 2;
+    const { canvas, pen, foot } = await mount(frame, logos, width, top + (side + gap) * SHOTS - gap, .78);
+    CELLS.forEach(([x, y, w, h], n) => {
+        // Segi empat sama, sedikit ke atas kerana muka jarang berada di bawah.
+        pen.drawImage(photo, x * scale, (y + (h - w) * .3) * scale, w * scale, w * scale, edge, top + n * (side + gap), side, side);
+    });
+    foot();
+    return canvas;
+}
+
 const file = (canvas, name) => new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(new File([blob], `${name}.jpg`, { type: 'image/jpeg' })) : fail(new Error('canvas'))), 'image/jpeg', .92));
 
 export default (frame) => {
@@ -273,7 +288,7 @@ export default (frame) => {
     const able = (each) => { try { return Boolean(navigator.canShare?.({ files: [each] })); } catch { return false; } };
 
     return {
-        framed: true, url: '', ready: false, failed: false, sharing: able(new File(['x'], 'x.jpg', { type: 'image/jpeg' })), note: '',
+        look: 'framed', booth: false, url: '', ready: false, failed: false, sharing: able(new File(['x'], 'x.jpg', { type: 'image/jpeg' })), note: '',
         init() {
             // Logo dimuat awal, supaya frame lengkap walaupun talian dewan terputus kemudian.
             setTimeout(load, 2500);
@@ -289,26 +304,28 @@ export default (frame) => {
         open(next) {
             this.clear();
             shot = next;
+            this.booth = Boolean(next.booth);
+            this.look = this.booth ? 'strip' : this.look === 'strip' ? 'framed' : this.look;
             this.note = '';
             this.$refs.kongsi.showModal();
             this.make();
         },
-        wrap(framed) {
-            this.framed = framed;
+        wrap(look) {
+            this.look = look;
             this.make();
         },
         /** Fail disediakan sebelum butang ditekan, kerana iPhone hanya membuka menu kongsi terus selepas tekanan. */
         async make() {
-            const mine = ++job, { framed } = this;
+            const mine = ++job, { look } = this;
             this.ready = this.failed = false;
             try {
-                if (! made[framed]) {
-                    const canvas = framed ? await compose(shot, frame, await load()) : await develop(shot);
+                if (! made[look]) {
+                    const canvas = look === 'bare' ? await develop(shot) : await (look === 'strip' ? strip : compose)(shot, frame, await load());
                     const done = await file(canvas, frame.file);
                     if (mine !== job) return;
-                    made[framed] = { file: done, url: URL.createObjectURL(done) };
+                    made[look] = { file: done, url: URL.createObjectURL(done) };
                 }
-                this.url = made[framed].url;
+                this.url = made[look].url;
                 this.ready = true;
             } catch {
                 if (mine === job) this.failed = true;
@@ -317,14 +334,14 @@ export default (frame) => {
         async share() {
             this.note = '';
             try {
-                await navigator.share({ files: [made[this.framed].file] });
+                await navigator.share({ files: [made[this.look].file] });
             } catch (error) {
                 // Tetamu menutup menu kongsi: bukan ralat.
                 if (error.name !== 'AbortError') this.note = frame.text.error;
             }
         },
         save() {
-            Object.assign(document.createElement('a'), { href: this.url, download: made[this.framed].file.name }).click();
+            Object.assign(document.createElement('a'), { href: this.url, download: made[this.look].file.name }).click();
             this.note = frame.text.saved;
         },
     };

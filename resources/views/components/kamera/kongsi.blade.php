@@ -9,8 +9,8 @@
         <p class="km-warn" x-show="failed" role="alert">{{ __('kongsi.failed') }}</p>
     </div>
     <div class="km-tones" role="group" aria-label="{{ __('kongsi.title') }}">
-        <button type="button" x-on:click="wrap(true)" x-bind:aria-pressed="framed">{{ __('kongsi.framed') }}</button>
-        <button type="button" x-on:click="wrap(false)" x-bind:aria-pressed="! framed">{{ __('kongsi.bare') }}</button>
+        @foreach (['strip', 'framed', 'bare'] as $look)<button type="button" x-on:click="wrap('{{ $look }}')" x-bind:aria-pressed="look === '{{ $look }}'"@if ($look === 'strip') x-show="booth"@endif>{{ __("kongsi.$look") }}</button>
+        @endforeach
     </div>
     <button type="button" class="km-btn" x-show="sharing" x-on:click="share" x-bind:disabled="! ready"><x-kamera.ikon name="share" />{{ __('kongsi.share') }}</button>
     <button type="button" class="km-btn km-line" x-on:click="save" x-bind:disabled="! ready"><x-kamera.ikon name="down" />{{ __('kongsi.save') }}</button>
