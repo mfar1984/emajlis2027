@@ -17,7 +17,7 @@
             @if (! $preview && $event->guestsMayView())<a class="km-btn km-line" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
         </section>@endunless
 
-        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel">
+        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel" x-bind:data-cerah="lit && ! back">
             <div class="km-view">
                 <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-label="{{ __('kamera.viewfinder') }}"></video>
                 <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-hidden="true"></canvas>
@@ -27,6 +27,8 @@
                 <div class="km-msg" x-show="blocked && left"><p>{{ __('kamera.say.blocked') }}</p></div>
                 <div class="km-msg" x-show="! left"><p><b>{{ __('kamera.say.none') }}</b></p><p>{{ __('kamera.thanks') }}</p></div>
             </div>
+
+            <div class="km-cahaya" x-show="firing && ! back" x-cloak aria-hidden="true"></div>
 
             <header class="km-atas">
                 <div class="km-siapa-di"><b>{{ $event->name }}</b>@if ($event->camera_only)<button type="button" class="km-siapa" x-on:click="$refs.siapa.showModal()" x-text="name || @js(__('gambar.sign'))">{{ __('gambar.sign') }}</button>@else<span><span x-text="name"></span>@if ($table), {{ $table }}@endif</span>@endif</div>
@@ -73,13 +75,22 @@
                 <button type="button" class="km-tutup" x-on:click="panel = ''" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
             </div>
 
+            <div class="km-panel km-panel-tona km-panel-flash" id="flash" x-show="panel === 'flash'" x-on:keydown.escape="panel = ''">
+                <div class="km-tahap" role="group" aria-label="{{ __('kamera.light') }}">
+                    @foreach (['off', 'on', 'hold'] as $light)<button type="button" x-on:click="light = '{{ $light }}'" x-bind:aria-pressed="light === '{{ $light }}'">{{ __("kamera.light.$light") }}</button>@endforeach
+                </div>
+                <button type="button" class="km-tutup" x-on:click="panel = ''" aria-label="{{ __('urus.close') }}"><x-kamera.ikon name="x" /></button>
+                <p role="status" x-text="lightNote"></p>
+            </div>
+
             <div class="km-picu">
                 <div>
                     <button type="button" class="km-akhir" x-show="roll.length && ! running" x-bind:data-state="roll[0]?.state" x-on:click="view = roll[0]; $refs.besar.showModal()" aria-label="{{ __($frame ? 'kongsi.last' : 'kamera.see') }}"><img x-bind:src="roll[0]?.url" x-bind:data-tone="roll[0]?.tone" alt="">{{ __($frame ? 'kamera.share' : 'kamera.last') }}</button>
                 </div>
-                <button type="button" class="km-shot" x-show="! blocked" x-on:click="shoot" x-bind:disabled="! live || busy || ! left" x-bind:data-henti="running" x-bind:aria-label="running ? @js(__('booth.stop')) : booth ? @js(__('booth.start')) : @js(__('kamera.shoot'))"></button>
+                <button type="button" class="km-shot" x-show="! blocked" x-on:click="shoot" x-bind:disabled="! live || busy || firing || ! left" x-bind:data-henti="running" x-bind:aria-label="running ? @js(__('booth.stop')) : booth ? @js(__('booth.start')) : @js(__('kamera.shoot'))"></button>
                 <label class="km-shot" x-show="blocked" x-bind:aria-disabled="busy || ! left"><input type="file" accept="image/*" capture="environment" x-on:change="pick" x-bind:disabled="busy || ! left" aria-label="{{ __('kamera.shoot') }}"></label>
-                <div>
+                <div class="km-kanan">
+                    <button type="button" class="km-flip km-lampu" x-show="live && left && ! running" x-on:click="panel === 'flash' ? panel = '' : openLight()" x-bind:data-hidup="light !== 'off'" aria-controls="flash" x-bind:aria-expanded="panel === 'flash'" aria-label="{{ __('kamera.light') }}"><x-kamera.ikon name="flash" /></button>
                     <button type="button" class="km-flip" x-show="live && ! running" x-on:click="flip" aria-label="{{ __('kamera.flip') }}"><x-kamera.ikon name="flip" /></button>
                 </div>
             </div>

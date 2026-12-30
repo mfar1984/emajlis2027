@@ -5,6 +5,8 @@ import { drawStamp, loadStampFont, stampPlace, stampTime } from './kamera/cap';
 import { LEVELS, PARTS, createEffects } from './kamera/kesan';
 
 const EDGE = 2560;
+/** Masa untuk kamera menyesuaikan pendedahan selepas lampu menyala, dalam milisaat. */
+const SETTLE = 700;
 const random = (length) => {
     const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     return Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => letters[byte % letters.length]).join('');
@@ -89,6 +91,8 @@ export default (setup) => {
         retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, part: 'smoothing', effect: 'idle', painted: false, slow: false,
         // Panel yang terapung di atas kamera: '', 'cantik' atau 'tona'.
         panel: '',
+        // Lampu: 'off', 'on' (menyala apabila gambar diambil) atau 'hold' (kekal menyala). Kamera depan memakai cahaya skrin.
+        light: 'off', torch: false, firing: false,
         // Photo booth: 'taken' ialah bilangan gambar yang sudah diambil dalam pusingan ini, 'count' ialah kiraan yang sedang dipaparkan.
         booth: false, running: false, taken: 0, count: 0,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
@@ -106,6 +110,9 @@ export default (setup) => {
             if (this.booth && ! this.roll.length) return text.booth;
             return setup.preview || this.pending ? this.status : '';
         },
+        /** Photo booth menyalakan lampu sepanjang kiraan, supaya ia tidak berkelip empat kali. */
+        get lit() { return this.live && this.left > 0 && (this.light === 'hold' || (this.light === 'on' && this.running)); },
+        get lightNote() { return text[this.back ? (this.torch ? 'lightback' : 'lightnone') : 'lightfront']; },
         get effectNote() {
             if (! PARTS.some((part) => this.look[part] > 0)) return text.original;
             return text[{ failed: 'effectfailed', ready: this.slow ? 'effectslow' : 'original' }[this.effect] ?? 'effectloading'];
@@ -119,6 +126,7 @@ export default (setup) => {
             if (setup.tones.includes(tone)) this.tone = tone;
             if (this.retouch) this.wake();
             if (setup.stamp) loadStampFont();
+            this.$watch('lit', () => this.shine());
             if (setup.open && setup.quick) {
                 this.step = 'kamera';
                 this.$nextTick(() => this.start());
@@ -206,6 +214,7 @@ export default (setup) => {
                 await this.$refs.video.play().catch(() => {});
                 this.live = true;
                 this.blocked = false;
+                this.shine();
                 this.beautify();
                 this.showStamp();
             } catch {
@@ -220,6 +229,22 @@ export default (setup) => {
             stream = null;
             this.live = false;
             clearInterval(clock);
+        },
+        /** Lampu belakang mengikut `lit`. Had lain tidak boleh disertakan, kerana Chrome menolak campuran itu. */
+        async shine(on = this.lit) {
+            const [track] = stream?.getVideoTracks() ?? [];
+            this.torch = Boolean(this.back && track?.getCapabilities?.().torch);
+            if (! this.torch) return;
+            try {
+                await track.applyConstraints({ advanced: [{ torch: on }] });
+            } catch {
+                if (track.readyState === 'live') this.torch = false;
+            }
+        },
+        openLight() {
+            // Sesetengah telefon Android hanya melaporkan lampunya sejurus selepas kamera terbuka, jadi ia disemak semula.
+            this.shine();
+            this.panel = 'flash';
         },
         flip() {
             this.back = ! this.back;
@@ -298,11 +323,21 @@ export default (setup) => {
         async shoot() {
             if (this.booth) return void (this.running ? this.stop() : this.series());
             const { video } = this.$refs;
-            if (! this.live || this.busy || ! this.left || ! video.videoWidth) return;
+            if (! this.live || this.busy || this.firing || ! this.left || ! video.videoWidth) return;
+            const mine = turn, brief = this.light === 'on' && (! this.back || this.torch);
+            if (brief) {
+                this.firing = true;
+                this.shine(true);
+                await new Promise((done) => setTimeout(done, SETTLE));
+                this.firing = false;
+                // Kamera ditukar atau ditutup sementara menunggu.
+                if (mine !== turn) return;
+            }
             this.busy = true;
             this.flash();
             // Bingkai dibekukan sekarang, kerana memampatkannya mengambil masa sedikit.
             const frame = freeze(video, ! this.back);
+            if (brief) this.shine();
             await this.save(frame, frame.width, frame.height);
         },
         flash() {
