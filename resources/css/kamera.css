@@ -33,7 +33,7 @@ html:has(> .km) { font-size: 16px; }
  | Kamera memenuhi skrin seperti kamera telefon. Semua kawalan terapung di atasnya, jadi paparannya tidak berubah saiz
  | apabila panel dibuka atau telefon dipusing. Gambar disimpan seperti yang kelihatan: lihat seen() dalam kamera/booth.js.
  */
-.km-penuh { --atas: calc(14px + env(safe-area-inset-top)); --bawah: calc(20px + env(safe-area-inset-bottom)); --kiri: calc(14px + env(safe-area-inset-left)); --kanan: calc(14px + env(safe-area-inset-right)); --kaca: rgb(15 9 7 / .64); --teduh: 0 0 3px rgb(0 0 0 / .9), 0 1px 8px rgb(0 0 0 / .8); position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #0f0907; color: #f6ece6; user-select: none; -webkit-user-select: none; }
+.km-penuh { --atas: calc(14px + env(safe-area-inset-top)); --bawah: calc(20px + env(safe-area-inset-bottom)); --kiri: calc(14px + env(safe-area-inset-left)); --kanan: calc(14px + env(safe-area-inset-right)); --kaca: rgb(15 9 7 / .64); --teduh: 0 0 3px rgb(0 0 0 / .9), 0 1px 8px rgb(0 0 0 / .8); position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #0f0907; color: #f6ece6; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
 .km-view { position: absolute; inset: 0; overflow: hidden; }
 /* Kesan "Cantik" dilukis di atas video. Video kekal di bawahnya jika enjin berhenti. */
 .km-view canvas { position: absolute; inset: 0; }
@@ -83,6 +83,10 @@ html:has(> .km) { font-size: 16px; }
 .km-tengah > * { pointer-events: auto; }
 .km-pesan { max-width: 440px; border-radius: 14px; background: rgb(15 9 7 / .74); padding: 8px 14px; font-size: 14px; line-height: 1.4; text-align: center; }
 .km-mod { display: flex; border-radius: 99px; background: var(--kaca); padding: 3px; }
+.km-zum { display: flex; border-radius: 99px; background: var(--kaca); }
+.km-zum button { display: grid; min-width: 44px; height: 44px; place-items: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.km-zum button:nth-child(2) { min-width: 50px; }
+.km-zum button:disabled { opacity: .35; }
 .km-mod button { min-height: 44px; border-radius: 99px; padding: 0 16px; font-size: 14px; font-weight: 600; }
 .km-mod [aria-pressed='true'], .km-tahap [aria-pressed='true'] { background: #f6ece6; color: #2a130a; }
 .km-kira { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }

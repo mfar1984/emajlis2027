@@ -17,10 +17,10 @@
             @if (! $preview && $event->guestsMayView())<a class="km-btn km-line" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
         </section>@endunless
 
-        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel" x-bind:data-cerah="lit && ! back">
+        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel" x-bind:data-cerah="lit && ! back" x-on:touchstart="pinching" x-on:touchmove="pinching" x-on:touchend="pinching" x-on:touchcancel="pinching">
             <div class="km-view">
-                <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-label="{{ __('kamera.viewfinder') }}"></video>
-                <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-hidden="true"></canvas>
+                <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" x-bind:style="{ scale: digital }" aria-label="{{ __('kamera.viewfinder') }}"></video>
+                <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" x-bind:style="{ scale: digital }" aria-hidden="true"></canvas>
                 <div class="km-bingkai" x-show="live && booth" aria-hidden="true"></div>
                 <div class="km-cap" x-ref="cap" x-show="live" aria-hidden="true"></div>
                 <i x-ref="flash"></i>
@@ -48,6 +48,11 @@
                 @if ($event->camera_only)<p class="km-pesan km-nota" x-show="! panel && ! running && ! used">{{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif <a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>@endif
                 <p class="km-pesan km-warn" role="status" x-show="closing && ! panel && ! running" x-text="closing"></p>
                 <p class="km-pesan" role="status" x-show="message && ! panel && ! running" x-bind:class="note && 'km-warn'" x-text="message"></p>
+                <div class="km-zum" role="group" aria-label="{{ __('kamera.zoom') }}" x-show="live && left && ! panel">
+                    <button type="button" x-on:click="zoomBy(-1)" x-bind:disabled="zoom <= low" aria-label="{{ __('kamera.zoom.out') }}"><x-kamera.ikon name="minus" /></button>
+                    <button type="button" x-on:click="zoomTo(1)" x-text="`${Number(zoom.toFixed(1))}×`" x-bind:aria-label="`${Number(zoom.toFixed(1))}×. ` + @js(__('kamera.zoom.reset'))"></button>
+                    <button type="button" x-on:click="zoomBy(1)" x-bind:disabled="zoom >= top" aria-label="{{ __('kamera.zoom.in') }}"><x-kamera.ikon name="plus" /></button>
+                </div>
                 <div class="km-mod" role="group" aria-label="{{ __('booth.mode') }}" x-show="live && left && ! panel && ! running">
                     <button type="button" x-on:click="booth = false" x-bind:aria-pressed="! booth" x-bind:disabled="busy">{{ __('booth.one') }}</button>
                     <button type="button" x-on:click="booth = true" x-bind:aria-pressed="booth" x-bind:disabled="busy">{{ __('booth.name') }}</button>

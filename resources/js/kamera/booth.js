@@ -11,19 +11,19 @@ export const CELLS = [0, 1, 2, 3].map((n) => [GAP + (n % 2) * (CELL[0] + GAP), G
 
 /**
  * Bahagian bingkai video yang benar-benar kelihatan, kerana video memenuhi skrin (object-fit: cover) dan tepinya terpotong.
- * Memulangkan kiri, atas, lebar dan tinggi dalam piksel video. `ratio` memotongnya lagi di tengah, untuk photo booth.
+ * Memulangkan kiri, atas, lebar dan tinggi dalam piksel video. `zoom` ialah zoom digital, dan `ratio` memotongnya lagi di tengah, untuk photo booth.
  */
-export function seen(video, ratio = 0) {
+export function seen(video, zoom = 1, ratio = 0) {
     const { videoWidth: w, videoHeight: h, clientWidth: across, clientHeight: down } = video;
-    const scale = across && down ? Math.max(across / w, down / h) : 0;
-    let [wide, high] = scale ? [Math.min(w, across / scale), Math.min(h, down / scale)] : [w, h];
+    const scale = across && down ? Math.max(across / w, down / h) * zoom : 0;
+    let [wide, high] = scale ? [Math.min(w, across / scale), Math.min(h, down / scale)] : [w / zoom, h / zoom];
     if (ratio) [wide, high] = [Math.min(wide, high * ratio), Math.min(high, wide / ratio)];
     [wide, high] = [Math.round(wide), Math.round(high)];
     return [Math.round((w - wide) / 2), Math.round((h - high) / 2), wide, high];
 }
 
 /** Bingkai video sekarang, dipotong seperti `seen()`. Kamera depan dicerminkan, sama seperti pada skrin. */
-export function freeze(video, mirrored, [x, y, w, h] = seen(video), [width, height] = [w, h]) {
+export function freeze(video, mirrored, [x, y, w, h], [width, height] = [w, h]) {
     const canvas = Object.assign(document.createElement('canvas'), { width, height }), pen = canvas.getContext('2d');
     if (mirrored) {
         pen.translate(width, 0);
@@ -35,7 +35,7 @@ export function freeze(video, mirrored, [x, y, w, h] = seen(video), [width, heig
 }
 
 /** Satu gambar photo booth: bahagian dalam bingkai 3:4 (.km-bingkai) di tengah skrin. */
-export const grab = (video, mirrored) => freeze(video, mirrored, seen(video, CELL[0] / CELL[1]), CELL);
+export const grab = (video, mirrored, zoom) => freeze(video, mirrored, seen(video, zoom, CELL[0] / CELL[1]), CELL);
 
 export function sheet() {
     const canvas = Object.assign(document.createElement('canvas'), { width: SHEET[0], height: SHEET[1] }), pen = canvas.getContext('2d');
