@@ -10,6 +10,8 @@ const EDGE = 2560;
 const SETTLE = 700;
 /** Butang hilang selepas skrin tidak disentuh, dan peringatan pertama hilang sendiri, dalam milisaat. */
 const REST = 4000, REMIND = 8000;
+/** Gambar menunggu ucapan selama ini sebelum dihantar tanpanya: semasa kad kecil dipaparkan, dan sejak kali terakhir tetamu menaip. */
+const ASK = 10000, TYPING = 180000;
 const random = (length) => {
     const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     return Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => letters[byte % letters.length]).join('');
@@ -84,13 +86,13 @@ export default (setup) => {
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
-    let effects = null, turning = null, clock = 0, deadline = Infinity, before = 'nama', kept = '', said = '', rest = 0, reminding = 0;
+    let effects = null, turning = null, clock = 0, deadline = Infinity, before = 'nama', kept = '', held = null, asking = 0, rest = 0, reminding = 0;
     // Lampu dan zoom telefon dihantar bersama, supaya satu tidak membatalkan yang lain. `reach` kosong sehingga zoom telefon dipakai.
     let glass = null, beam = false, reach = 0, aiming = false, pinch = null;
     const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
 
     return {
-        step: 'nama', name: '', wish: '', asked: false, taken: '', checking: false, tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
+        step: 'nama', name: '', taken: '', checking: false, tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
         used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', closing: '', until: '', roll: [], view: null,
         // Kesan "Cantik". Kamera tetap berfungsi seperti biasa apabila ia tertutup, belum siap atau gagal.
         retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, part: 'smoothing', effect: 'idle', painted: false, slow: false,
@@ -104,6 +106,8 @@ export default (setup) => {
         zoom: 1, optical: false, low: 1, top: 1,
         // Jarak jari dari tengah tombol slider zoom semasa ia diseret, atau null.
         grip: null,
+        // Gambar yang baru diambil dan masih boleh diberi ucapan, atau null.
+        fresh: null, wish: '', nameless: false,
         // Photo booth: 'taken' ialah bilangan gambar yang sudah diambil dalam pusingan ini, 'count' ialah kiraan yang sedang dipaparkan.
         booth: false, running: false, taken: 0, count: 0,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
@@ -119,7 +123,7 @@ export default (setup) => {
         get message() {
             if (this.note) return this.note;
             if (this.booth && ! this.roll.length) return text.booth;
-            return setup.preview || this.pending ? this.status : '';
+            return ! this.fresh && (setup.preview || this.pending) ? this.status : '';
         },
         /** Butang kekal kelihatan jika tiada paparan kamera untuk ditutupnya. */
         get bare() { return ! this.blocked && this.left > 0 && ! this.awake && ! this.panel; },
@@ -141,8 +145,6 @@ export default (setup) => {
             const hash = new URLSearchParams(location.hash.slice(1));
             this.name = remember.get(`${slug}:nama`) ?? (hash.get('name') ?? '').slice(0, 80);
             kept = this.name;
-            if (setup.wish) this.wish = said = remember.get(`${slug}:ucapan`) ?? '';
-            this.asked = ! setup.wish || Boolean(remember.get(`${slug}:ditanya`));
             const tone = remember.get(`${slug}:tona`);
             if (setup.tones.includes(tone)) this.tone = tone;
             if (this.retouch) this.wake();
@@ -150,11 +152,7 @@ export default (setup) => {
             this.$watch('lit', () => this.shine());
             if (setup.open && setup.quick) {
                 this.step = 'kamera';
-                this.$nextTick(() => {
-                    // Nama dan ucapan ditanya sekali sahaja, dan boleh dilangkau. Kamera sudah terbuka di belakangnya.
-                    if (! this.asked) this.$refs.siapa.showModal();
-                    this.start();
-                });
+                this.$nextTick(() => this.start());
             }
 
             if (setup.hours) {
@@ -175,6 +173,8 @@ export default (setup) => {
                     this.watch();
                     this.ask();
                 }
+                // Tetamu mungkin tidak kembali, jadi gambarnya tidak menunggu ucapan lagi.
+                if (document.hidden) this.release();
                 if (this.step !== 'kamera') return;
                 // iPhone membekukan kamera apabila tetamu bertukar aplikasi.
                 document.hidden ? this.close() : this.start();
@@ -204,6 +204,7 @@ export default (setup) => {
             if (left <= 0 && this.step !== 'tutup') {
                 before = this.step;
                 this.step = 'tutup';
+                this.release();
                 this.close();
             } else if (left > 0 && this.step === 'tutup') {
                 this.note = '';
@@ -221,12 +222,6 @@ export default (setup) => {
             this.awake = true;
             clearTimeout(rest);
             rest = setTimeout(() => (this.panel || this.grip !== null ? this.reveal() : this.awake = false), REST);
-        },
-        /** Peringatan pertama menunggu sehingga helaian nama ditutup, supaya tetamu sempat membacanya. */
-        hint() {
-            if (! this.remind || ! this.live || this.$refs.siapa?.open) return;
-            clearTimeout(reminding);
-            reminding = setTimeout(() => this.reminded(), REMIND);
         },
         reminded() {
             if (! this.remind) return;
@@ -271,19 +266,58 @@ export default (setup) => {
             if (! this.$refs.siapa.open) return;
             kept = name;
             remember.set(`${slug}:nama`, name);
-            if (setup.wish) {
-                said = this.wish.trim().replace(/\s+/g, ' ');
-                remember.set(`${slug}:ucapan`, said);
-            }
             this.$refs.siapa.close();
         },
-        /** Nama dan ucapan yang belum disimpan tidak dipakai pada gambar. Menutup helaian bermaksud langkau. */
+        /** Nama yang belum disimpan tidak dipakai pada gambar. */
         unsign() {
             this.name = kept;
-            this.wish = said;
-            if (! this.asked) remember.set(`${slug}:ditanya`, this.asked = true);
-            this.hint();
             this.taken = '';
+        },
+
+        /** Setiap gambar mempunyai ucapannya sendiri. Gambar sudah selamat dalam telefon, dan hanya penghantarannya yang menunggu. */
+        offer(item) {
+            this.release();
+            held = item;
+            this.wish = '';
+            this.fresh = this.roll[0];
+            this.linger(ASK);
+        },
+        linger(time = TYPING) {
+            clearTimeout(asking);
+            asking = setTimeout(() => this.release(), time);
+        },
+        write() {
+            if (! this.fresh) return;
+            this.linger();
+            this.nameless = ! kept;
+            this.$refs.ucapan.showModal();
+        },
+        /** Ucapan di skrin dewan berakhir dengan nama, jadi tetamu yang belum menulis nama menulisnya di sini sekali sahaja. */
+        async say(mine = false) {
+            if (this.checking) return;
+            const item = held, wish = this.wish.trim().replace(/\s+/g, ' '), name = this.name = this.name.trim();
+            if (wish && this.nameless) {
+                if (mine !== true && ! await this.free()) return;
+                // Dilangkau sementara nama disemak.
+                if (held !== item) return;
+                kept = name;
+                remember.set(`${slug}:nama`, name);
+            }
+            await this.release(wish);
+        },
+        /** Hantar gambar yang menunggu, dengan atau tanpa ucapan. Tanpa ucapan, ia selesai serta-merta supaya gambar seterusnya boleh diambil. */
+        async release(wish = '') {
+            if (! this.fresh) return;
+            const item = held;
+            clearTimeout(asking);
+            this.fresh = null;
+            if (wish && ! setup.preview) await store.put({ ...item, wish, guest: kept });
+            if (held === item) held = null;
+            if (this.$refs.ucapan.open) {
+                this.$refs.ucapan.close();
+                this.unsign();
+            }
+            this.send();
         },
 
         async start() {
@@ -303,7 +337,10 @@ export default (setup) => {
                 await this.$refs.video.play().catch(() => {});
                 this.live = true;
                 this.blocked = false;
-                this.hint();
+                if (this.remind) {
+                    clearTimeout(reminding);
+                    reminding = setTimeout(() => this.reminded(), REMIND);
+                }
                 this.gear();
                 // Sesetengah telefon Android melaporkan zoomnya lewat sedikit.
                 setTimeout(() => { if (mine === turn && this.live && ! this.optical && this.zoom === 1) this.gear(); }, 1200);
@@ -601,8 +638,9 @@ export default (setup) => {
         },
 
         async queue(item) {
-            const full = { ...item, key: random(24), slug, at: Date.now(), guest: this.name, wish: item.kind === 'photo' && said || undefined, table: setup.table };
+            const full = { ...item, key: random(24), slug, at: Date.now(), guest: this.name, table: setup.table };
             if (item.kind === 'photo') this.keep(full, setup.preview ? 'sent' : 'waiting');
+            if (item.kind === 'photo' && setup.wish) this.offer(full);
             if (setup.preview) return;
             this.pending++;
             // Kiraan hanya diingat jika gambarnya juga selamat. Selain itu, pelayan membetulkannya selepas dihantar.
@@ -616,7 +654,7 @@ export default (setup) => {
             if (sending || setup.preview) return;
             sending = true;
             clearTimeout(retry);
-            for (const item of await store.all(slug)) {
+            for (const item of await this.ready()) {
                 const body = new FormData();
                 Object.entries({ kind: item.kind, guest: item.guest, wish: item.wish, device, key: item.key, tone: item.tone, seconds: item.seconds, table: item.table, age: Math.max(0, Math.round((Date.now() - item.at) / 1000)) })
                     .forEach(([field, value]) => { if (value !== undefined && value !== null) body.append(field, value); });
@@ -647,8 +685,10 @@ export default (setup) => {
                 if (answer.left !== undefined) this.recount(item.kind, answer.left);
             }
             sending = false;
-            if ((await store.all(slug)).length) this.send();
+            if ((await this.ready()).length) this.send();
         },
+        /** Giliran tanpa gambar yang masih menunggu ucapan. */
+        async ready() { return (await store.all(slug)).filter((item) => item.key !== held?.key); },
         /** Pelayan memegang kiraan sebenar, contohnya selepas tuan rumah mengubah bilangan gambar. */
         async recount(kind, left) {
             const queued = (await store.all(slug)).filter((item) => item.kind === kind).length;

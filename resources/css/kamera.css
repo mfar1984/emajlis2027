@@ -157,7 +157,7 @@ html:has(> .km) { font-size: 16px; }
     /* Mod di atas, mesej di bawah tetapi di atas cap tarikh. */
     .km-tengah { top: var(--atas); right: 0; bottom: calc(var(--bawah) + 26px); left: 0; justify-content: flex-end; }
     :is(.km-mod, .km-titik) { order: -1; margin-bottom: auto; }
-    .km-pesan { max-width: min(440px, 100vw - 324px); }
+    :is(.km-pesan, .km-tanya) { max-width: min(440px, 100vw - 324px); }
     /* Di sebelah kiri lajur butang, di bawah baki gambar. */
     .km-zum { top: calc(var(--atas) + 46px); right: calc(var(--kanan) + 100px); bottom: var(--bawah); height: 230px; max-height: calc(100% - var(--atas) - var(--bawah) - 72px); margin-block: 0; }
     .km-panel { right: calc(var(--kanan) + 100px); bottom: var(--bawah); left: var(--kiri); max-width: 640px; grid-template: 'laras laras tutup' 'tahap bahagian bahagian' 'nota nota nota' / auto minmax(0, 1fr) auto; margin-inline: 0; padding-bottom: 6px; }
@@ -236,7 +236,14 @@ html:has(> .km) { font-size: 16px; }
 .km-form { display: grid; gap: 14px; }
 .km-form :is(input, textarea) { width: 100%; height: 54px; border: 1px solid #6d5549; border-radius: 12px; background: #1d1310; padding: 0 16px; font-size: 18px; color: #fff; }
 .km-form textarea { display: block; height: auto; padding-block: 14px; line-height: 1.4; resize: none; }
-.km-sheet h2:focus { outline: none; }
+
+/* Selepas gambar diambil: tulis ucapan untuknya, atau teruskan sahaja. */
+.km-tanya { display: flex; max-width: 100%; align-items: stretch; overflow: hidden; border-radius: 16px; background: #f6ece6; color: #2a130a; font-size: 15px; font-weight: 600; line-height: 1.25; pointer-events: auto; }
+.km-tanya button { min-height: 56px; }
+.km-tanya button:first-child { display: flex; min-width: 0; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; text-align: left; }
+.km-tanya button + button { flex: none; border-left: 1px solid rgb(42 19 10 / .18); padding: 0 16px; }
+.km-tanya img { width: 38px; height: 44px; flex: none; border-radius: 10px; object-fit: cover; }
+.km-tanya svg { flex: none; }
 
 /* Kongsi dengan frame acara */
 .km-kongsi[open] { display: flex; flex-direction: column; gap: 12px; }

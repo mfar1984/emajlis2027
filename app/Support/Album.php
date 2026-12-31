@@ -244,7 +244,7 @@ class Album
 
     /**
      * Ucapan bertulis, yang terbaharu dahulu: dari RSVP pada kad, atau dari kamera bagi acara tanpa kad.
-     * Pada kamera, ucapan yang sama dibawa oleh setiap gambar tetamu itu, jadi ia disenaraikan sekali sahaja.
+     * Ucapan yang sama daripada tetamu yang sama disenaraikan sekali sahaja.
      */
     public static function wishes(Event $event): Builder
     {
