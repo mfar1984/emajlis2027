@@ -44,11 +44,13 @@ class Album
     }
 
     /**
+     * Tona yang boleh dipakai dalam satu acara. Yang pertama dipilih untuk tetamu, jadi gambar bermula tanpa tona.
+     *
      * @return list<string>
      */
     public static function tones(Event $event): array
     {
-        return $event->film_tone === 'choose' ? config('site.tones') : [$event->film_tone];
+        return $event->film_tone === 'choose' ? ['plain', ...config('site.tones')] : [$event->film_tone];
     }
 
     /**

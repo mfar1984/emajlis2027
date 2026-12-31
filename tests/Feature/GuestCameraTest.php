@@ -259,6 +259,21 @@ class GuestCameraTest extends TestCase
         $this->assertSame([null, 'plain', null], [$photo->table_label, $photo->tone, $photo->untoned]);
     }
 
+    public function test_original_is_always_offered_and_chosen_first(): void
+    {
+        // Pilihan tona yang disimpan dalam panel admin sebelum ini tidak menyebut Original.
+        config(['site.tones' => ['classic', 'mono']]);
+        $this->get("$this->url/camera")->assertOk()->assertViewHas('setup', fn (array $setup) => $setup['tones'] === ['plain', 'classic', 'mono'])->assertSee("choose('plain')", false);
+
+        $this->send(1, ['tone' => 'plain'])->assertOk();
+        $this->send(2, ['tone' => null])->assertOk();
+        $this->assertSame([['plain', null], ['plain', null]], $this->event->media()->get()->map(fn (Media $photo) => [$photo->tone, $photo->untoned])->all());
+
+        // Tona yang ditetapkan oleh tuan rumah kekal satu-satunya pilihan.
+        $this->event->update(['film_tone' => 'warm']);
+        $this->get("$this->url/camera")->assertViewHas('setup', fn (array $setup) => $setup['tones'] === ['warm']);
+    }
+
     public function test_the_camera_opens_on_the_day_and_late_photos_still_arrive(): void
     {
         $page = "$this->url/camera";

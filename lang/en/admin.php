@@ -840,7 +840,7 @@ return [
         'needs_price' => 'Enter a price before putting this on sale.',
         'no_price' => 'No price yet',
         'tones' => 'Film filters',
-        'tones_about' => 'The filters guests can pick, also used in the demo on the home page. The first one that is on is chosen for them.',
+        'tones_about' => 'The filters guests can pick besides Original, which is always there and chosen first. They are also used in the demo on the home page.',
         'tones_min' => 'Keep at least one filter on.',
     ],
 
