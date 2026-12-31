@@ -43,7 +43,7 @@ class People
             "{$prefix}type" => ['required', Rule::in(array_keys(app(CardCatalog::class)->types()))],
             "{$prefix}type_name" => EventForm::ownType("{$prefix}type"),
             // Tarikh menentukan bila kamera dibuka, jadi acara kamera sahaja tidak boleh dijual tanpanya.
-            "{$prefix}date" => $cameraOnly ? ['bail', 'required', 'date_format:Y-m-d', EventForm::eve($request->input("{$prefix}type"))] : ['nullable', 'date_format:Y-m-d'],
+            "{$prefix}date" => ['bail', $cameraOnly ? 'required' : 'nullable', 'date_format:Y-m-d', EventForm::eve($request->input("{$prefix}type"))],
             "{$prefix}time" => ['nullable', 'date_format:H:i'],
             "{$prefix}venue" => ['nullable', 'string', 'max:200'],
         ], ["{$prefix}type_name.required_if" => __('tempah.error.type_name')]);

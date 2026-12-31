@@ -79,6 +79,7 @@ class CameraOnlyTest extends TestCase
     {
         $this->form(['name' => '', 'date' => '', 'type' => 'salah'])->assertSessionHasErrors(['name', 'date', 'type']);
         $this->form(['date' => '2027-01-01'])->assertSessionHasErrors(['date' => 'Pilih 31 Disember, iaitu malam kiraan detik bermula.']);
+        $this->form(['date' => '2026-12-30'])->assertSessionHasErrors(['date' => 'Pilih 31 Disember, iaitu malam kiraan detik bermula.']);
         $this->form(['date' => ['2027-01-01']])->assertSessionHasErrors('date');
         $this->form(['date' => '2026-12-28'])->assertSessionHasErrors('date');
         $this->form(['type' => 'konsert', 'date' => '2027-01-01'])->assertSessionHasNoErrors();
@@ -157,6 +158,21 @@ class CameraOnlyTest extends TestCase
         $this->assertSame([strtotime('2026-12-31 16:00:00 UTC') * 1000, 2027], [$setup()['until'], $setup()['year']]);
         $event->update(['type' => 'konsert']);
         $this->assertNull($setup()['until']);
+    }
+
+    public function test_an_open_hall_screen_follows_a_corrected_date(): void
+    {
+        $event = $this->event(['hall_display' => true]);
+        $event->update(['starts_at' => '2026-12-30 03:00:00']);
+        $feed = HallScreen::url($event).'/items';
+        $first = $this->get($feed)->assertOk()->assertJsonPath('items.clock', ['until' => strtotime('2026-12-30 16:00:00 UTC') * 1000, 'year' => null]);
+
+        $this->actingAs($this->customer, 'customer')->post("/events/$event->id/details", ['type' => 'countdown', 'name' => 'Countdown 2027', 'date' => '2026-12-31', 'locale' => 'ms'])->assertSessionHasNoErrors();
+        $this->get($feed.'?v='.$first->json('version'))->assertOk()->assertJsonPath('items.clock', ['until' => strtotime('2026-12-31 16:00:00 UTC') * 1000, 'year' => 2027]);
+
+        // Staf juga tidak boleh menyimpan tarikh yang membuatkan skrin mengira ke tengah malam yang salah.
+        $this->actingAs(Staff::factory()->administrator()->create(), 'staff');
+        $this->put("http://portal.localhost/events/$event->id", ['type' => 'countdown', 'name' => 'Countdown 2027', 'date' => '2026-12-30', 'time' => '20:00'])->assertSessionHasErrors('date');
     }
 
     public function test_staff_can_create_one_and_the_public_pages_link_to_it(): void

@@ -386,6 +386,18 @@ class Event extends Model
     }
 
     /**
+     * Kiraan detik untuk skrin dewan: saatnya dalam milisaat, dan tahun yang disambut jika ia tengah malam tahun baru.
+     *
+     * @return array{until: int|null, year: int|null}
+     */
+    public function clock(): array
+    {
+        $at = $this->countsTo();
+
+        return ['until' => $at?->getTimestampMs(), 'year' => $at?->isStartOfYear() ? $at->year : null];
+    }
+
+    /**
      * Apa yang majlis ini dapat daripada tempahan yang masih dibayar, tanpa apa yang dibuka oleh staf.
      *
      * @return array{active: bool, plan: string|null, days: int, extra: int, hall: bool, video: bool}

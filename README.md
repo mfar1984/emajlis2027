@@ -137,7 +137,7 @@ Maklumat syarikat yang kosong dipaparkan dalam kurungan siku, contohnya `[No. SS
 - Muzik datang daripada menu Songs, dengan lesen yang masih sah, atau fail daripada komputer dewan itu sendiri.
 - Cabutan bertuah dimulakan oleh tuan rumah, pembantunya atau staf (`/screen/draw`, `app/Support/Draws.php`, `skrin/cabutan.js`). Pelayan memilih pemenang; skrin hanya memainkan animasinya. Setiap telefon mendapat satu peluang tanpa mengira jumlah gambar, dan telefon yang menang tidak dipilih lagi (`lucky_draws`). Hanya gambar yang boleh dipaparkan di skrin dikira. Nama pemenang dipadam bersama gambar album.
 - Alamatnya boleh dibuka sebelum hari majlis untuk menguji projektor, dan ditutup tengah hari selepas hari majlis, atau bersama kamera jika kamera dijadualkan terbuka lebih lama.
-- Acara jenis Countdown tahun baru memaparkan kiraan detik ke tengah malam pada penghujung hari acara (`Event::countsTo()`). Sepuluh saat terakhir memenuhi skrin.
+- Acara jenis Countdown tahun baru memaparkan kiraan detik ke tengah malam pada penghujung hari acara (`Event::countsTo()`). Sepuluh saat terakhir memenuhi skrin. Tarikhnya mesti 31 Disember: borang menolak 26 hingga 30 Disember dan 1 Januari. Jika tarikh dibetulkan, skrin yang sedang terbuka mengikutnya sendiri.
 
 ## Video ringkasan
 

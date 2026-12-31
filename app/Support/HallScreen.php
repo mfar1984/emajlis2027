@@ -102,17 +102,19 @@ class HallScreen
      * Apa yang dipaparkan sekarang, yang terbaharu dahulu. Tanpa tarikh, skrin tidak tahu bila ia patut ditutup,
      * jadi ia hanya memaparkan nama majlis dan kod QR. Alamat gambar dibina oleh skrin daripada id, supaya jawapan kekal kecil.
      *
-     * @return array{style: string, decor: array<string, mixed>, draw?: array<string, mixed>|null, photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>, count: array{int, int}}
+     * @return array{style: string, decor: array<string, mixed>, clock: array{until: int|null, year: int|null}, draw?: array<string, mixed>|null, photos: list<array<string, mixed>>, wishes: list<array<string, mixed>>, count: array{int, int}}
      */
     public static function feed(Event $event): array
     {
         if (! $event->starts_at) {
-            return ['style' => $event->screen_style, 'decor' => ScreenDecor::of($event), 'photos' => [], 'wishes' => [], 'count' => [0, 0]];
+            return ['style' => $event->screen_style, 'decor' => ScreenDecor::of($event), 'clock' => $event->clock(), 'photos' => [], 'wishes' => [], 'count' => [0, 0]];
         }
 
         return [
             'style' => $event->screen_style,
             'decor' => ScreenDecor::of($event),
+            // Tarikh acara boleh dibetulkan semasa skrin sedang terbuka.
+            'clock' => $event->clock(),
             // Kod QR disorok selepas kamera ditutup, supaya tetamu tidak mengimbas kamera yang tidak lagi menerima gambar.
             'closed' => $event->cameraState() === 'closed',
             'draw' => Draws::live($event),

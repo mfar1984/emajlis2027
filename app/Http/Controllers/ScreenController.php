@@ -67,9 +67,8 @@ class ScreenController extends Controller
                 'key' => $feed ? "skrin-$event->id" : null,
                 'name' => $event->name,
                 // Masa pelayan dihantar sekali, kerana jam komputer dewan mungkin salah.
-                'until' => $event->countsTo()?->getTimestampMs(),
+                ...$event->clock(),
                 'now' => now()->getTimestampMs(),
-                'year' => $event->countsTo()?->isStartOfYear() ? $event->countsTo()->year : null,
                 'lang' => $event->locale,
                 'design' => (bool) $this->invitation->design($event),
                 'songs' => HallScreen::songs($event)->map(fn (Song $each) => ['id' => $each->id, 'title' => $each->title, 'url' => $song($each)])->all(),
