@@ -74,7 +74,7 @@ class ScreenController extends Controller
                 'songs' => HallScreen::songs($event)->map(fn (Song $each) => ['id' => $each->id, 'title' => $each->title, 'url' => $song($each)])->all(),
                 'song' => $event->song_id,
                 // Bahasa boleh ditukar di skrin tanpa memuat semula halaman.
-                'text' => array_combine($locales, array_map(fn (string $locale) => [...self::text($locale), 'kind' => $this->invitation->content($event, $locale)['kind']], $locales)),
+                'text' => array_combine($locales, array_map(fn (string $locale) => [...self::text($locale), 'kind' => $this->invitation->content($event, $locale)['kind'], ...$event->camera_only ? ['wishes.about' => __('skrin.wishes.camera', locale: $locale)] : []], $locales)),
                 'langs' => array_map(fn (array $locale) => $locale['name'], config('site.locales')),
                 'tags' => array_map(fn (array $locale) => $locale['html'], config('site.locales')),
                 'styles' => HallScreen::STYLES,

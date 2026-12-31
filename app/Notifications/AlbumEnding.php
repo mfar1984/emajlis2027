@@ -38,7 +38,7 @@ class AlbumEnding extends Notification
             ->line('**'.__('album.mail.until', $with).'**')
             ->line(__('album.mail.save'))
             ->action(__('album.mail.open'), rtrim(config('app.url'), '/').lroute('urus.album', ['event' => $this->event], $locale, false))
-            ->line(__('album.mail.stays'))
+            ->line(__($this->event->camera_only ? 'album.mail.camera' : 'album.mail.stays'))
             ->salutation(config('site.name'));
     }
 }

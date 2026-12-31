@@ -84,13 +84,13 @@ export default (setup) => {
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
-    let effects = null, turning = null, clock = 0, deadline = Infinity, before = 'nama', kept = '', rest = 0, reminding = 0;
+    let effects = null, turning = null, clock = 0, deadline = Infinity, before = 'nama', kept = '', said = '', rest = 0, reminding = 0;
     // Lampu dan zoom telefon dihantar bersama, supaya satu tidak membatalkan yang lain. `reach` kosong sehingga zoom telefon dipakai.
     let glass = null, beam = false, reach = 0, aiming = false, pinch = null;
     const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
 
     return {
-        step: 'nama', name: '', taken: '', checking: false, tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
+        step: 'nama', name: '', wish: '', asked: false, taken: '', checking: false, tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
         used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', closing: '', until: '', roll: [], view: null,
         // Kesan "Cantik". Kamera tetap berfungsi seperti biasa apabila ia tertutup, belum siap atau gagal.
         retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, part: 'smoothing', effect: 'idle', painted: false, slow: false,
@@ -141,6 +141,8 @@ export default (setup) => {
             const hash = new URLSearchParams(location.hash.slice(1));
             this.name = remember.get(`${slug}:nama`) ?? (hash.get('name') ?? '').slice(0, 80);
             kept = this.name;
+            if (setup.wish) this.wish = said = remember.get(`${slug}:ucapan`) ?? '';
+            this.asked = ! setup.wish || Boolean(remember.get(`${slug}:ditanya`));
             const tone = remember.get(`${slug}:tona`);
             if (setup.tones.includes(tone)) this.tone = tone;
             if (this.retouch) this.wake();
@@ -148,7 +150,11 @@ export default (setup) => {
             this.$watch('lit', () => this.shine());
             if (setup.open && setup.quick) {
                 this.step = 'kamera';
-                this.$nextTick(() => this.start());
+                this.$nextTick(() => {
+                    // Nama dan ucapan ditanya sekali sahaja, dan boleh dilangkau. Kamera sudah terbuka di belakangnya.
+                    if (! this.asked) this.$refs.siapa.showModal();
+                    this.start();
+                });
             }
 
             if (setup.hours) {
@@ -216,6 +222,12 @@ export default (setup) => {
             clearTimeout(rest);
             rest = setTimeout(() => (this.panel || this.grip !== null ? this.reveal() : this.awake = false), REST);
         },
+        /** Peringatan pertama menunggu sehingga helaian nama ditutup, supaya tetamu sempat membacanya. */
+        hint() {
+            if (! this.remind || ! this.live || this.$refs.siapa?.open) return;
+            clearTimeout(reminding);
+            reminding = setTimeout(() => this.reminded(), REMIND);
+        },
         reminded() {
             if (! this.remind) return;
             clearTimeout(reminding);
@@ -259,11 +271,18 @@ export default (setup) => {
             if (! this.$refs.siapa.open) return;
             kept = name;
             remember.set(`${slug}:nama`, name);
+            if (setup.wish) {
+                said = this.wish.trim().replace(/\s+/g, ' ');
+                remember.set(`${slug}:ucapan`, said);
+            }
             this.$refs.siapa.close();
         },
-        /** Nama yang belum disimpan tidak dipakai pada gambar. */
+        /** Nama dan ucapan yang belum disimpan tidak dipakai pada gambar. Menutup helaian bermaksud langkau. */
         unsign() {
             this.name = kept;
+            this.wish = said;
+            if (! this.asked) remember.set(`${slug}:ditanya`, this.asked = true);
+            this.hint();
             this.taken = '';
         },
 
@@ -284,10 +303,7 @@ export default (setup) => {
                 await this.$refs.video.play().catch(() => {});
                 this.live = true;
                 this.blocked = false;
-                if (this.remind) {
-                    clearTimeout(reminding);
-                    reminding = setTimeout(() => this.reminded(), REMIND);
-                }
+                this.hint();
                 this.gear();
                 // Sesetengah telefon Android melaporkan zoomnya lewat sedikit.
                 setTimeout(() => { if (mine === turn && this.live && ! this.optical && this.zoom === 1) this.gear(); }, 1200);
@@ -585,7 +601,7 @@ export default (setup) => {
         },
 
         async queue(item) {
-            const full = { ...item, key: random(24), slug, at: Date.now(), guest: this.name, table: setup.table };
+            const full = { ...item, key: random(24), slug, at: Date.now(), guest: this.name, wish: item.kind === 'photo' && said || undefined, table: setup.table };
             if (item.kind === 'photo') this.keep(full, setup.preview ? 'sent' : 'waiting');
             if (setup.preview) return;
             this.pending++;
@@ -602,7 +618,7 @@ export default (setup) => {
             clearTimeout(retry);
             for (const item of await store.all(slug)) {
                 const body = new FormData();
-                Object.entries({ kind: item.kind, guest: item.guest, device, key: item.key, tone: item.tone, seconds: item.seconds, table: item.table, age: Math.max(0, Math.round((Date.now() - item.at) / 1000)) })
+                Object.entries({ kind: item.kind, guest: item.guest, wish: item.wish, device, key: item.key, tone: item.tone, seconds: item.seconds, table: item.table, age: Math.max(0, Math.round((Date.now() - item.at) / 1000)) })
                     .forEach(([field, value]) => { if (value !== undefined && value !== null) body.append(field, value); });
                 body.append('file', new Blob([item.bytes], { type: item.type }), item.kind === 'photo' ? 'gambar.jpg' : 'suara');
                 if (item.original) body.append('original', new Blob([item.original], { type: item.type }), 'asal.jpg');

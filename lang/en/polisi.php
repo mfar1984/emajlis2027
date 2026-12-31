@@ -64,7 +64,7 @@ return [
             ],
             'keeping' => ['How long we keep it',
                 [
-                    '**Album:** guests can no longer open the album when its period ends. The host can still open it for at least :grace_days more days. After that, the photos and voice notes, with the guest names attached to them, are deleted for good. We email the host before this happens. An album may be kept longer if it is extended.',
+                    '**Album:** guests can no longer open the album when its period ends. The host can still open it for at least :grace_days more days. After that, the photos and voice notes, with the guest names and any wishes typed on the camera, are deleted for good. We email the host before this happens. An album may be kept longer if it is extended.',
                     '**Card, guest list, RSVP and written wishes:** kept with the event until the host or guest asks us to delete them. They are not deleted together with the album.',
                     '**Account and tickets:** kept until you ask us to delete them.',
                     '**Orders and payments:** kept for at least 7 years for tax and accounting. The technical notices we receive from CHIP are deleted after 90 days.',

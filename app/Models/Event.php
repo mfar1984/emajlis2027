@@ -210,6 +210,14 @@ class Event extends Model
     }
 
     /**
+     * Acara tanpa kad: ucapan ditulis pada kamera dan muncul di skrin dewan bersama gambarnya.
+     */
+    public function takesWishes(): bool
+    {
+        return $this->camera_only && $this->hall_display && $this->screen_wishes;
+    }
+
+    /**
      * Jumlah orang yang sudah mengesahkan kehadiran.
      */
     public function coming(): int

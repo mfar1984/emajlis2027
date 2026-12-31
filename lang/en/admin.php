@@ -1324,7 +1324,7 @@ return [
         'screen_review' => 'Approve before the hall display',
         'screen_review_about' => 'Photos and wishes wait until the host approves them.',
         'screen_wishes' => 'Show wishes on the hall display',
-        'screen_wishes_about' => 'Wishes guests wrote on the card.',
+        'screen_wishes_about' => 'Wishes guests wrote on the card, or on the camera when the event has no card.',
         'screen_style' => 'Hall display style',
         'screen_decor' => 'Hall screen background, logos and text',
         'screen_decor_about' => 'Pick a background and place the logos. The open screen follows within a few seconds.',

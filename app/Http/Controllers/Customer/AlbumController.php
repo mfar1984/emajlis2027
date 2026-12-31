@@ -33,7 +33,7 @@ class AlbumController extends Controller
 
         $tab = in_array($request->query('show'), self::TABS, true) ? $request->query('show') : self::TABS[0];
         $counts = $event->media()->toBase()->selectRaw("count(case when kind <> 'voice' and hidden_at is null then 1 end) as gambar, count(case when starred_at is not null then 1 end) as kegemaran, count(case when kind = 'voice' then 1 end) as suara, count(case when hidden_at is not null then 1 end) as tersorok, coalesce(sum(size), 0) as saiz")->first();
-        $wishes = $event->rsvps()->whereNotNull('wish');
+        $wishes = Album::wishes($event);
 
         return view('customer.album', [
             'event' => $event,
@@ -47,7 +47,7 @@ class AlbumController extends Controller
                 default => $media->where('kind', '<>', 'voice')->whereNull('hidden_at'),
             })->orderByDesc('id')->paginate(72, pageName: 'page')->withQueryString(),
             'voices' => $tab === 'greetings' ? $event->media()->where('kind', 'voice')->orderByDesc('id')->paginate(40, pageName: 'voices')->withQueryString() : collect(),
-            'wishes' => $tab === 'greetings' ? $wishes->latest('answered_at')->latest('id')->paginate(40, ['name', 'wish'], 'wishes_page')->withQueryString() : collect(),
+            'wishes' => $tab === 'greetings' ? $wishes->paginate(40, pageName: 'wishes_page')->withQueryString() : collect(),
         ]);
     }
 

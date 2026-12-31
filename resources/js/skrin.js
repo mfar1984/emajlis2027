@@ -67,7 +67,7 @@ const start = () => {
     let decor = setup.items.decor;
     // Latar tuan rumah menentukan sama ada tulisan dan hiasan gaya itu cerah atau gelap.
     const bg = () => decor.back ? (decor.light ? 'cerah' : 'gelap') : S.bg[style()] === 'kad' && ! setup.design ? 'gelap' : S.bg[style()] ?? 'gelap';
-    const looks = styles($('pentas'), { cap: () => S.cap, move: () => S.move, moment: () => body.dataset.detik, t, name: setup.name });
+    const looks = styles($('pentas'), { cap: () => S.cap, say: () => S.wish, move: () => S.move, moment: () => body.dataset.detik, t, name: setup.name });
     let look = looks[style()];
 
     /* ---------- Barisan gambar dan ucapan ---------- */
@@ -146,8 +146,10 @@ const start = () => {
         const waiting = queue.slice(used).filter((item) => item.fresh).length;
         const base = S.secs * 1000 * (style() === 'album' ? 1.4 : 1); // Album memuatkan lebih banyak gambar sekali gus
         // Semakin panjang barisan gambar baharu, semakin cepat ia bergerak, supaya setiap tetamu segera nampak gambarnya.
-        if (waiting) return Math.min(base, waiting > 10 ? 3000 : waiting > 3 ? 4000 : 5000);
-        const words = Math.max(0, ...queue.slice(0, used).map((item) => item.wish ? 3000 + item.wish.length * 45 : 0));
+        // Ucapan pada gambar masih perlu sempat dibaca.
+        const read = S.wish && queue.slice(0, used).some((item) => item.words) ? 5000 : 0;
+        if (waiting) return Math.max(read, Math.min(base, waiting > 10 ? 3000 : waiting > 3 ? 4000 : 5000));
+        const words = Math.max(0, ...queue.slice(0, used).map((item) => item.wish || (S.wish && item.words) ? 3000 + (item.wish ?? item.words).length * 45 : 0));
         return Math.max(words, queue.slice(0, used).some((item) => item.fresh) ? base * 1.5 : base);
     };
     let held = false; // Cabutan bertuah memenuhi skrin, dan gambar baharu menunggu di belakangnya
@@ -560,7 +562,7 @@ const start = () => {
         if (key === 'vol') audio.volume = S.vol / 100;
         if (key === 'secs') { $('o-secs').textContent = t('seconds').replace(':n', S.secs); body.style.setProperty('--lama', `${dwell()}ms`); plan(); }
         if (key === 'song') { S.loud = !! S.song; trouble = false; sing(); }
-        if (key === 'wish') { const now = queue[0]?.wish; used = queue.slice(0, used).filter(alive).length; queue = queue.filter(alive); speak(); if (now || style() === 'album') redraw(); }
+        if (key === 'wish') { const now = queue[0]?.wish || queue[0]?.words; used = queue.slice(0, used).filter(alive).length; queue = queue.filter(alive); speak(); if (now || style() === 'album') redraw(); }
         if (key === 'cap' || key === 'move') { body.classList.toggle('sk-tenang', ! S.move); if (key === 'cap' && ! empty()) redraw(); }
         words();
         save();

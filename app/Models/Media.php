@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-#[Fillable(['kind', 'disk', 'path', 'thumb', 'mime', 'size', 'guest', 'table_label', 'hidden_at', 'untoned', 'tone', 'seconds', 'starred_at', 'device', 'upload_key'])]
+#[Fillable(['kind', 'disk', 'path', 'thumb', 'mime', 'size', 'guest', 'wish', 'table_label', 'hidden_at', 'untoned', 'tone', 'seconds', 'starred_at', 'device', 'upload_key'])]
 class Media extends Model
 {
     public const KINDS = ['photo', 'video', 'voice'];

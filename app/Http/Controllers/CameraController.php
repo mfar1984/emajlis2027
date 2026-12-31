@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
@@ -38,6 +39,7 @@ class CameraController extends Controller
                 'preview' => $preview,
                 // Acara kamera sahaja: kamera terbuka terus, dan nama tidak diwajibkan.
                 'quick' => $event->camera_only,
+                'wish' => $event->takesWishes(),
                 'open' => $preview || $event->cameraOpen(),
                 'shots' => $event->shots,
                 'tones' => Album::tones($event),
@@ -111,6 +113,7 @@ class CameraController extends Controller
         $data = validator($request->all(), [
             'kind' => ['required', 'string', Rule::in(['photo', 'voice'])],
             'guest' => [$event->camera_only ? 'nullable' : 'required', 'string', 'max:80'],
+            'wish' => ['nullable', 'string'],
             'device' => ['required', 'string', 'regex:/^[A-Za-z0-9]{32}$/'],
             'key' => ['required', 'string', 'regex:/^[A-Za-z0-9]{20,40}$/'],
             'tone' => ['nullable', 'string', Rule::in(Album::TONES)],
@@ -137,6 +140,8 @@ class CameraController extends Controller
         $photo = $data['kind'] === 'photo';
         $kept = Album::add($event, $data['file'], [
             'kind' => $data['kind'], 'guest' => trim($data['guest'] ?? '') ?: null, 'device' => $data['device'], 'key' => $data['key'],
+            // Ucapan yang terlalu panjang dipotong, kerana gambarnya tidak patut hilang disebabkannya.
+            'wish' => $photo && $event->camera_only ? (Str::substr(Str::squish($data['wish'] ?? ''), 0, config('site.camera.wish')) ?: null) : null,
             'tone' => $photo ? $tone : null, 'table' => $this->table($event, $data['table'] ?? null),
             'seconds' => $photo ? null : max(1, min((int) ($data['seconds'] ?? 1), config('site.camera.seconds'))),
         ], $photo ? $this->original($request) : null, $photo && $event->photo_stamp && is_a($request->file('stamp'), UploadedFile::class) ? $request->file('stamp') : null);
