@@ -87,6 +87,11 @@ html:has(> .km) { font-size: 16px; }
 .km-zum[data-seret='true'] { cursor: grabbing; }
 .km-zum[data-seret='true'] b { scale: 1.15; }
 
+/* Paparan bersih: hanya butang ambil gambar dan baki gambar yang tinggal sehingga skrin disentuh. Butang yang lutsinar masih boleh dicapai oleh pembaca skrin, dan ia muncul semula apabila difokus. */
+:is(.km-siapa-di, .km-alat, .km-zum, .km-mod, .km-akhir, .km-kanan) { transition: opacity .2s; }
+.km-penuh[data-bersih='true'] :is(.km-siapa-di, .km-alat, .km-zum, .km-mod, .km-akhir, .km-kanan) { opacity: 0; }
+.km-penuh[data-bersih='true'] :is(.km-siapa-di, .km-alat, .km-zum, .km-mod, .km-akhir, .km-kanan), .km-penuh[data-bersih='true'] :is(.km-siapa-di, .km-alat, .km-zum, .km-mod, .km-akhir, .km-kanan) * { pointer-events: none; }
+
 /* Mesej dan pilihan mod, di atas butang ambil gambar */
 .km-tengah { position: absolute; right: var(--kanan); bottom: calc(var(--bawah) + 96px); left: var(--kiri); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .km-tengah > * { pointer-events: auto; }

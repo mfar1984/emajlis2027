@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Support\Album;
+use App\Support\GuestName;
 use App\Support\ScreenDecor;
 use App\Support\ShareFrame;
 use Closure;
@@ -33,6 +34,7 @@ class CameraController extends Controller
                 'slug' => $preview ? "cuba-$event->id" : $event->slug,
                 'post' => $event->cameraUrl(),
                 'hours' => $preview ? null : ['url' => route('kad.waktu', $event->slug), ...self::hours($event)],
+                'names' => $preview ? null : route('kad.nama', $event->slug),
                 'preview' => $preview,
                 // Acara kamera sahaja: kamera terbuka terus, dan nama tidak diwajibkan.
                 'quick' => $event->camera_only,
@@ -48,7 +50,7 @@ class CameraController extends Controller
                 'pair' => (int) min($bytes, (ini_parse_quantity((string) ini_get('post_max_size')) ?: PHP_INT_MAX) * .46),
                 'stamp' => $event->photo_stamp ? ['name' => $event->name, 'zone' => config('admin.timezone')] : null,
                 'retouch' => (bool) config('site.camera.retouch'),
-                'text' => collect(['left', 'none', 'name', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full', 'original', 'effectloading', 'effectslow', 'effectfailed', 'lightback', 'lightfront', 'lightnone', 'closed', 'closing'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")])->put('booth', __('booth.about')),
+                'text' => collect(['left', 'none', 'name', 'taken', 'waiting', 'sending', 'sent', 'failed', 'blocked', 'preview', 'nomic', 'full', 'original', 'effectloading', 'effectslow', 'effectfailed', 'lightback', 'lightfront', 'lightnone', 'closed', 'closing'])->mapWithKeys(fn (string $key) => [$key => __("kamera.say.$key")])->put('booth', __('booth.about')),
             ],
         ]));
     }
@@ -66,6 +68,22 @@ class CameraController extends Controller
     public function state(string $slug): JsonResponse
     {
         return response()->json(self::hours($this->withCamera($slug)), headers: ['Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Ditanya apabila tetamu menaip namanya. Telefon meneruskan tanpa jawapan jika talian terputus, jadi ini tidak pernah menghalang kamera.
+     */
+    public function name(Request $request, string $slug): JsonResponse
+    {
+        $request->headers->set('Accept', 'application/json');
+        $event = $this->withCamera($slug);
+        abort_unless($event->cameraOpen(), 403);
+        $data = validator($request->all(), [
+            'name' => ['required', 'string', 'max:80'],
+            'device' => ['required', 'string', 'regex:/^[A-Za-z0-9]{32}$/'],
+        ])->validate();
+
+        return response()->json(['free' => GuestName::claim($event, $data['name'], $data['device'])], headers: ['Cache-Control' => 'no-store']);
     }
 
     /**

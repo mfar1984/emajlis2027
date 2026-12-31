@@ -241,7 +241,7 @@ class Album
         return implode('-', array_filter([sprintf('%04d', $media->id), Str::slug((string) $media->table_label), Str::limit(Str::slug((string) $media->guest), 40, ''), $original ? 'asal' : null])).".$extension";
     }
 
-    private static function device(string $key): string
+    public static function device(string $key): string
     {
         return hash('sha256', $key);
     }

@@ -42,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinutes(10, 120)->by("kamera|{$request->route('slug')}|".sha1((string) json_encode($request->input('device')))),
             Limit::perMinutes(10, 1500)->by("kamera-ip|{$request->ip()}"),
         ]);
+        RateLimiter::for('nama', fn (Request $request) => Limit::perMinutes(10, 600)->by("nama-ip|{$request->ip()}"));
 
         // Cache config mesti kekal dengan nilai .env sahaja. Jika tidak, kunci rahsia tertulis di dalamnya
         // dan tetapan lama tetap hidup selepas ia ditukar dalam panel.
