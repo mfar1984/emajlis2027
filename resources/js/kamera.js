@@ -1,8 +1,9 @@
 /** Kamera tetamu. Gambar disimpan dalam telefon dahulu, kemudian dihantar sendiri apabila ada talian. */
 
-import { SECONDS, SHOTS, freeze, grab, sheet } from './kamera/booth';
+import { SECONDS, SHOTS, freeze, grab, seen, sheet } from './kamera/booth';
 import { drawStamp, loadStampFont, stampPlace, stampTime } from './kamera/cap';
 import { LEVELS, PARTS, createEffects } from './kamera/kesan';
+import { crop, gap, lens, level, place, step } from './kamera/zum';
 
 const EDGE = 2560;
 /** Masa untuk kamera menyesuaikan pendedahan selepas lampu menyala, dalam milisaat. */
@@ -82,6 +83,8 @@ export default (setup) => {
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
     let effects = null, turning = null, clock = 0, deadline = Infinity, before = 'nama';
+    // Lampu dan zoom telefon dihantar bersama, supaya satu tidak membatalkan yang lain. `reach` kosong sehingga zoom telefon dipakai.
+    let glass = null, beam = false, reach = 0, aiming = false, pinch = null;
     const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
 
     return {
@@ -93,6 +96,10 @@ export default (setup) => {
         panel: '',
         // Lampu: 'off', 'on' (menyala apabila gambar diambil) atau 'hold' (kekal menyala). Kamera depan memakai cahaya skrin.
         light: 'off', torch: false, firing: false,
+        // Zoom: 'optical' bermaksud telefon sendiri yang mengezum. Selain itu, bahagian tengah bingkai dibesarkan.
+        zoom: 1, optical: false, low: 1, top: 1,
+        // Jarak jari dari tengah tombol slider zoom semasa ia diseret, atau null.
+        grip: null,
         // Photo booth: 'taken' ialah bilangan gambar yang sudah diambil dalam pusingan ini, 'count' ialah kiraan yang sedang dipaparkan.
         booth: false, running: false, taken: 0, count: 0,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
@@ -112,6 +119,11 @@ export default (setup) => {
         },
         /** Photo booth menyalakan lampu sepanjang kiraan, supaya ia tidak berkelip empat kali. */
         get lit() { return this.live && this.left > 0 && (this.light === 'hold' || (this.light === 'on' && this.running)); },
+        /** Pembesaran pada skrin. Gambar dipotong dengan nilai yang sama. */
+        get digital() { return this.optical ? 1 : this.zoom; },
+        /** Tempat tombol pada slider zoom, dari 0 di bawah hingga 1 di atas. */
+        get slid() { return place(this.zoom, this.low, this.top); },
+        get zoomed() { return `${Number(this.zoom.toFixed(1))}×`; },
         get lightNote() { return text[this.back ? (this.torch ? 'lightback' : 'lightnone') : 'lightfront']; },
         get effectNote() {
             if (! PARTS.some((part) => this.look[part] > 0)) return text.original;
@@ -206,14 +218,22 @@ export default (setup) => {
             this.close();
             const mine = turn;
             if (! navigator.mediaDevices?.getUserMedia) return void (this.blocked = true);
+            const ask = (more) => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: this.back ? 'environment' : 'user', width: { ideal: 2560 }, height: { ideal: 1920 }, ...more } });
             try {
-                const next = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: this.back ? 'environment' : 'user', width: { ideal: 2560 }, height: { ideal: 1920 } } });
+                // Chrome hanya membuka zoom telefon jika ia diminta bersama kamera. Jika permintaan itu bermasalah, kamera dibuka tanpanya.
+                const next = await (navigator.mediaDevices.getSupportedConstraints?.().zoom ? ask({ zoom: true }).catch((error) => {
+                    if (error.name === 'NotAllowedError' || mine !== turn) throw error;
+                    return ask();
+                }) : ask());
                 if (mine !== turn || document.hidden) return void next.getTracks().forEach((track) => track.stop());
                 stream = next;
                 this.$refs.video.srcObject = stream;
                 await this.$refs.video.play().catch(() => {});
                 this.live = true;
                 this.blocked = false;
+                this.gear();
+                // Sesetengah telefon Android melaporkan zoomnya lewat sedikit.
+                setTimeout(() => { if (mine === turn && this.live && ! this.optical && this.zoom === 1) this.gear(); }, 1200);
                 this.shine();
                 this.beautify();
                 this.showStamp();
@@ -234,12 +254,70 @@ export default (setup) => {
         async shine(on = this.lit) {
             const [track] = stream?.getVideoTracks() ?? [];
             this.torch = Boolean(this.back && track?.getCapabilities?.().torch);
+            beam = on;
             if (! this.torch) return;
             try {
-                await track.applyConstraints({ advanced: [{ torch: on }] });
+                await track.applyConstraints({ advanced: [this.aim()] });
             } catch {
                 if (track.readyState === 'live') this.torch = false;
             }
+        },
+        aim() { return { ...this.torch ? { torch: beam } : {}, ...reach ? { zoom: reach } : {} }; },
+        /** Had zoom kamera yang baru dibuka. Setiap kamera bermula pada 1×. */
+        gear() {
+            glass = lens(stream?.getVideoTracks()[0]);
+            reach = 0;
+            pinch = this.grip = null;
+            this.zoom = 1;
+            this.optical = Boolean(glass);
+            ({ low: this.low, top: this.top } = glass ?? crop(this.$refs.video));
+        },
+        async zoomTo(level) {
+            if (! this.live) return;
+            this.zoom = Math.min(this.top, Math.max(this.low, level));
+            if (! glass) return;
+            reach = this.zoom * glass.unit;
+            // Jari bergerak lebih pantas daripada kamera, jadi hanya nilai yang terakhir dihantar.
+            if (aiming) return;
+            aiming = true;
+            const [track] = stream.getVideoTracks();
+            try {
+                for (let sent = 0; reach && sent !== reach && track.readyState === 'live';) {
+                    sent = reach;
+                    await track.applyConstraints({ advanced: [this.aim()] });
+                }
+            } catch {
+                // Telefon menolak zoomnya sendiri: pakai zoom digital.
+                if (track === stream?.getVideoTracks()[0] && track.readyState === 'live' && ! document.hidden) {
+                    glass = null;
+                    reach = 0;
+                    this.optical = false;
+                    ({ low: this.low, top: this.top } = crop(this.$refs.video));
+                    this.zoom = Math.min(this.top, Math.max(this.low, this.zoom));
+                }
+            }
+            aiming = false;
+        },
+        zoomBy(way) { this.zoomTo(step(this.zoom, way)); },
+        /** Seret slider ke atas untuk zoom dekat. Tombol yang dipegang tidak melompat, dan ketikan pada landasan membawanya ke situ. touchstart dihalang, kerana Chrome mengabaikan ketikan pertama selepas seretan yang laju. */
+        slide({ type, target, currentTarget, clientY, pointerId, button }) {
+            const rail = currentTarget.querySelector('div').getBoundingClientRect(), knob = currentTarget.querySelector('b').getBoundingClientRect();
+            if (type === 'pointerdown') {
+                if (button) return;
+                currentTarget.setPointerCapture(pointerId);
+                this.grip = target.tagName === 'B' ? clientY - (knob.top + knob.height / 2) : 0;
+            }
+            if (this.grip === null || pinch) return;
+            const at = (rail.bottom - knob.height / 2 - (clientY - this.grip)) / (rail.height - knob.height);
+            this.zoomTo(level(at, this.low, this.top));
+        },
+        /** Cubit dengan dua jari. Satu jari masih menggerakkan slider dan pilihan dalam panel. */
+        pinching(event) {
+            if (event.touches.length !== 2 || ! this.live) return void (pinch = null);
+            if (event.cancelable) event.preventDefault();
+            const wide = gap(event.touches);
+            pinch ??= { wide: Math.max(wide, 1), zoom: this.zoom };
+            this.zoomTo(pinch.zoom * wide / pinch.wide);
         },
         openLight() {
             // Sesetengah telefon Android hanya melaporkan lampunya sejurus selepas kamera terbuka, jadi ia disemak semula.
@@ -336,7 +414,7 @@ export default (setup) => {
             this.busy = true;
             this.flash();
             // Bingkai dibekukan sekarang, kerana memampatkannya mengambil masa sedikit.
-            const frame = freeze(video, ! this.back);
+            const frame = freeze(video, ! this.back, seen(video, this.digital));
             if (brief) this.shine();
             await this.save(frame, frame.width, frame.height);
         },
@@ -361,7 +439,7 @@ export default (setup) => {
                     if (! going()) return;
                 }
                 this.flash();
-                frames.push(grab(video, ! this.back));
+                frames.push(grab(video, ! this.back, this.digital));
                 this.taken = frames.length;
             }
             this.busy = true;

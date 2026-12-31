@@ -17,10 +17,10 @@
             @if (! $preview && $event->guestsMayView())<a class="km-btn km-line" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
         </section>@endunless
 
-        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel" x-bind:data-cerah="lit && ! back">
+        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel" x-bind:data-cerah="lit && ! back" x-on:touchstart="pinching" x-on:touchmove="pinching" x-on:touchend="pinching" x-on:touchcancel="pinching">
             <div class="km-view">
-                <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-label="{{ __('kamera.viewfinder') }}"></video>
-                <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" aria-hidden="true"></canvas>
+                <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" x-bind:style="{ scale: digital }" aria-label="{{ __('kamera.viewfinder') }}"></video>
+                <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" x-bind:style="{ scale: digital }" aria-hidden="true"></canvas>
                 <div class="km-bingkai" x-show="live && booth" aria-hidden="true"></div>
                 <div class="km-cap" x-ref="cap" x-show="live" aria-hidden="true"></div>
                 <i x-ref="flash"></i>
@@ -40,6 +40,12 @@
                 <button type="button" x-show="tones.length > 1" x-on:click="panel = 'tona'" aria-controls="tona" x-bind:aria-expanded="panel === 'tona'" aria-label="{{ __('album.tone') }}"><span><x-kamera.ikon name="tone" /></span>{{ __('kamera.tone') }}</button>
                 @if ($event->voice_on)<button type="button" x-show="canRecord" x-on:click="openVoice" x-bind:disabled="! voiceLeft"><span><x-kamera.ikon name="mic" /></span>{{ __('kamera.voice') }}</button>@endif
                 @if (! $preview && $event->guestsMayView())<a href="{{ route('kad.album', $event->slug) }}"><span><x-kamera.ikon name="album" /></span>{{ __('urus.tab.urus.album') }}</a>@endif
+            </div>
+
+            <div class="km-zum" x-show="live && left && ! panel" x-bind:style="{ '--zum': slid }" x-on:touchstart.prevent x-on:pointerdown.prevent="slide" x-on:pointermove="slide" x-on:pointerup="grip = null" x-on:pointercancel="grip = null"
+                x-on:keydown.up.prevent="zoomBy(1)" x-on:keydown.right.prevent="zoomBy(1)" x-on:keydown.down.prevent="zoomBy(-1)" x-on:keydown.left.prevent="zoomBy(-1)"
+                role="slider" tabindex="0" aria-orientation="vertical" aria-label="{{ __('kamera.zoom') }}" x-bind:aria-valuemin="low" x-bind:aria-valuemax="top" x-bind:aria-valuenow="zoom" x-bind:aria-valuetext="zoomed" x-bind:data-seret="grip !== null">
+                <x-kamera.ikon name="plus" /><div><b x-text="zoomed"></b></div><x-kamera.ikon name="minus" />
             </div>
 
             <div class="km-kira" x-show="running" x-cloak><template x-if="count > 0"><b :key="count" x-text="count" role="status"></b></template></div>
