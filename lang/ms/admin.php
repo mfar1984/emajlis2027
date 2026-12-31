@@ -1292,7 +1292,7 @@ return [
         'camera' => 'Kamera dan album',
         'camera_hall' => 'Kamera, album dan skrin dewan',
         'shots' => 'Gambar bagi setiap tetamu',
-        'n_shots' => ':n gambar',
+        'shots_range' => 'Antara 1 hingga :n gambar.',
         'film_tone' => 'Tona filem',
         'tone_choose' => 'Tetamu pilih sendiri',
         'album_view' => 'Siapa boleh melihat album',

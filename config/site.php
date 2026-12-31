@@ -121,8 +121,8 @@ return [
     // Tona filem yang ditawarkan kepada tetamu. Rupanya ditetapkan oleh [data-tone] dalam app.css.
     'tones' => ['warm', 'classic', 'mono'],
 
-    // Had kamera tetamu. 'most' ialah jumlah fail satu majlis, supaya pautan yang tersebar tidak memenuhi storan.
-    'camera' => ['shots' => [5, 10, 15, 20, 30], 'voices' => 3, 'seconds' => 30, 'most' => 10000, 'late_days' => 7,
+    // Had kamera tetamu. 'shots' ialah bilangan gambar paling banyak yang boleh ditetapkan bagi setiap tetamu (lajurnya memuatkan hingga 255). 'most' ialah jumlah fail satu majlis, supaya pautan yang tersebar tidak memenuhi storan.
+    'camera' => ['shots' => 200, 'voices' => 3, 'seconds' => 30, 'most' => 10000, 'late_days' => 7,
         // Kesan "Cantik" dalam telefon tetamu. CAMERA_RETOUCH=false menutupnya di semua acara tanpa mengubah kamera.
         'retouch' => env('CAMERA_RETOUCH', true)],
 

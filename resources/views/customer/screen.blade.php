@@ -47,9 +47,10 @@
             </aside>
             <section>
                 <div class="d-chips" role="group" aria-label="{{ __('menu.wall') }}">
-                    @foreach (App\Support\HallScreen::STATES as $state)<button type="button" x-bind:aria-pressed="tab === '{{ $state }}'" x-on:click="tab = '{{ $state }}'">{{ __("skrin.tab.$state") }} <span x-text="counts.{{ $state }}">{{ $board['counts'][$state] }}</span></button>@endforeach
+                    @foreach (App\Support\HallScreen::STATES as $state)<button type="button" x-bind:aria-pressed="tab === '{{ $state }}'" x-on:click="tab = '{{ $state }}'; sure = null">{{ __("skrin.tab.$state") }} <span x-text="counts.{{ $state }}">{{ $board['counts'][$state] }}</span></button>@endforeach
                 </div>
                 <p class="d-err" role="alert" x-show="failed" x-cloak>{{ __('album.error') }}</p>
+                <p class="d-mu d-sm d-off" x-show="tab === 'off' && items.off.some((item) => item.kind === 'photo')" x-cloak>{{ __('skrin.off.about') }}</p>
                 <div class="d-items" x-show="items[tab].length">
                     <template x-for="item in items[tab]" x-bind:key="item.key">
                         <article x-bind:aria-busy="busy === item.key">
@@ -57,8 +58,10 @@
                             <template x-if="item.kind === 'wish'"><blockquote x-text="item.text"></blockquote></template>
                             <p><b x-text="item.name"></b> <span x-text="item.table"></span></p>
                             <div>
-                                <button type="button" class="d-btn" x-show="tab !== 'showing'" x-bind:class="tab === 'waiting' && 'd-pri'" x-on:click="mark(item, true)"><x-customer.icon name="tick" />{{ __('album.show') }}</button>
+                                <button type="button" class="d-btn" x-show="tab !== 'showing' && sure !== item.key" x-bind:class="tab === 'waiting' && 'd-pri'" x-on:click="mark(item, true)"><x-customer.icon name="tick" />{{ __('album.show') }}</button>
                                 <button type="button" class="d-btn" x-show="tab !== 'off'" x-on:click="mark(item, false)"><x-customer.icon name="x" />{{ __('skrin.remove') }}</button>
+                                <button type="button" class="d-btn" x-show="tab === 'off' && item.kind === 'photo'" x-bind:class="sure === item.key && 'd-rd'" x-on:click="remove(item)" x-text="sure === item.key ? @js(__('album.sure')) : @js(__('album.delete'))">{{ __('album.delete') }}</button>
+                                <button type="button" class="d-btn d-batal" x-show="sure === item.key" x-on:click="sure = null" aria-label="{{ __('skrin.cancel') }}"><x-customer.icon name="x" /></button>
                             </div>
                         </article>
                     </template>

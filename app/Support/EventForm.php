@@ -127,7 +127,7 @@ class EventForm
     public static function camera(Event $event): array
     {
         return [
-            'shots' => ['required', 'integer', Rule::in([...config('site.camera.shots'), $event->shots])],
+            'shots' => ['required', 'integer', 'between:1,'.config('site.camera.shots')],
             'film_tone' => ['required', Rule::in(['choose', ...Album::TONES])],
             'photo_stamp' => ['sometimes', 'required', 'boolean'],
             'photo_share' => ['sometimes', 'required', 'boolean'],

@@ -5,9 +5,7 @@
     @csrf
     <input type="hidden" name="dulu" value="{{ old('dulu', json_encode(['shots' => $event->shots, 'film_tone' => $event->film_tone, 'photo_stamp' => (int) $event->photo_stamp, 'photo_share' => (int) $event->photo_share, 'photo_frame' => $event->photo_frame, 'album_view' => $event->album_view, 'album_at' => (string) $opens, 'album_review' => (int) $event->album_review, 'recap_show' => (int) $event->recap_show, 'voice_on' => (int) $event->voice_on])) }}">
     <div class="d-fm">
-        <label class="d-f">{{ __('album.shots') }}
-            <select name="shots">@foreach (collect(config('site.camera.shots'))->push($event->shots)->unique()->sort() as $n)<option value="{{ $n }}" @selected((int) old('shots', $event->shots) === $n)>{{ __('album.shots.n', ['n' => $n]) }}</option>@endforeach</select>
-        </label>
+        <x-customer.input name="shots" type="number" inputmode="numeric" min="1" :max="config('site.camera.shots')" required :label="__('album.shots')" :value="$event->shots" :hint="__('album.shots.range', ['n' => config('site.camera.shots')])" />
         <label class="d-f">{{ __('album.tone') }}
             <select name="film_tone">@foreach (['choose', ...App\Support\Album::TONES] as $tone)<option value="{{ $tone }}" @selected(old('film_tone', $event->film_tone) === $tone)>{{ __($tone === 'choose' ? 'album.tone.choose' : "tone.$tone") }}</option>@endforeach</select>
         </label>

@@ -182,7 +182,7 @@ export function HoursCard({ event, hours }: { event: EventHead; hours: Hours }) 
 
 /* Kamera, album dan skrin dewan */
 type CameraValues = { shots: number; film_tone: string; photo_stamp: boolean; photo_share: boolean; photo_frame: string; album_view: 'private' | 'live' | 'later'; album_at: string; album_review: boolean; recap_show: boolean; voice_on: boolean; screen_review: boolean; screen_wishes: boolean; screen_style: string };
-export type CameraData = { values: CameraValues; shots: number[]; tones: { key: string; name: string }[]; styles: string[]; frames: string[]; video: boolean };
+export type CameraData = { values: CameraValues; shots: number; tones: { key: string; name: string }[]; styles: string[]; frames: string[]; video: boolean };
 
 export function CameraCard({ event, camera, hall }: { event: EventHead; camera: CameraData; hall: boolean }) {
     const { t } = useText();
@@ -199,9 +199,7 @@ export function CameraCard({ event, camera, hall }: { event: EventHead; camera: 
                 }}
             >
                 <div className="columns-2 fields">
-                    <Select label={t('events.shots')} value={data.shots} disabled={locked} error={errors.shots} onChange={(shots) => set({ shots: Number(shots) })}>
-                        {camera.shots.map((n) => <option key={n} value={n}>{t('events.n_shots', { n })}</option>)}
-                    </Select>
+                    <Field label={t('events.shots')} type="number" min={1} max={camera.shots} required hint={t('events.shots_range', { n: camera.shots })} disabled={locked} value={data.shots || ''} error={errors.shots} onChange={(change) => set({ shots: Number(change.target.value) })} />
                     <Select label={t('events.film_tone')} value={data.film_tone} disabled={locked} error={errors.film_tone} onChange={(film_tone) => set({ film_tone })}>
                         <option value="choose">{t('events.tone_choose')}</option>
                         {camera.tones.map((tone) => <option key={tone.key} value={tone.key}>{tone.name}</option>)}

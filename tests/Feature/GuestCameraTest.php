@@ -359,7 +359,15 @@ class GuestCameraTest extends TestCase
         $this->assertSame('2027-02-20T13:00:00+00:00', $this->event->refresh()->album_at->toIso8601String());
         $this->assertSame([20, 'classic', true], [$this->event->shots, $this->event->film_tone, $this->event->album_review]);
         $this->post("$home/album", [...$settings, 'album_at' => ''])->assertSessionHasErrors('album_at');
-        $this->post("$home/album", [...$settings, 'shots' => 9999])->assertSessionHasErrors('shots');
+
+        foreach ([0, 201, 9999, '', 'abc'] as $wrong) {
+            $this->post("$home/album", [...$settings, 'shots' => $wrong])->assertSessionHasErrors('shots');
+        }
+
+        foreach ([1, 7, 200] as $own) {
+            $this->post("$home/album", [...$settings, 'shots' => $own])->assertSessionHasNoErrors();
+            $this->assertSame($own, $this->event->refresh()->shots);
+        }
 
         $this->get("$home/qr-cards")->assertOk()->assertSee('M4')->assertSee('Rakan sekolah');
         $this->event->update(['floor' => null]);
