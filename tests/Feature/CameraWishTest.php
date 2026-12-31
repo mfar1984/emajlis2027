@@ -64,12 +64,12 @@ class CameraWishTest extends TestCase
     {
         $camera = "/k/{$this->event->slug}/camera";
         $this->send('a', ['guest' => 'Aina', 'wish' => 'Selamat tahun baru'])->assertOk();
-        $this->get($camera)->assertOk()->assertSee('Tulis ucapan (pilihan)')->assertSee('Langkau');
+        $this->get($camera)->assertOk()->assertSee('Tulis ucapan untuk gambar ini')->assertSee('Langkau')->assertSee('Letak nama (pilihan)');
         $this->actingAs($this->customer, 'customer')->get("/events/{$this->event->id}/screen")->assertOk()->assertSee(__('skrin.wishes.camera', locale: 'ms'))->assertDontSee(__('skrin.wishes.card', locale: 'ms'))->assertSee('Selamat tahun baru');
 
         $this->post("/events/{$this->event->id}/screen", ['screen_review' => 0, 'screen_wishes' => 0])->assertSessionHasNoErrors();
         $this->assertArrayNotHasKey('words', $this->photos()[0]);
-        $this->get($camera)->assertOk()->assertDontSee('Tulis ucapan (pilihan)')->assertSee('Letak nama (pilihan)');
+        $this->get($camera)->assertOk()->assertDontSee('Tulis ucapan untuk gambar ini')->assertSee('Letak nama (pilihan)');
     }
 
     public function test_events_with_a_card_keep_their_wishes_on_the_card(): void
@@ -77,7 +77,7 @@ class CameraWishTest extends TestCase
         $this->event->update(['camera_only' => false]);
         $this->send('a', ['guest' => 'Aina', 'wish' => 'Selamat tahun baru'])->assertOk();
         $this->assertNull($this->event->media()->value('wish'));
-        $this->get("/k/{$this->event->slug}/camera")->assertOk()->assertDontSee('Tulis ucapan (pilihan)');
+        $this->get("/k/{$this->event->slug}/camera")->assertOk()->assertDontSee('Tulis ucapan untuk gambar ini');
     }
 
     public function test_the_host_reads_each_wish_once_in_the_album(): void
