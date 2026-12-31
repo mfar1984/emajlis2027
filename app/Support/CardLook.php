@@ -43,6 +43,7 @@ class CardLook
         'alex-brush' => ['Alex Brush', 'hand', 3, 400], 'pinyon' => ['Pinyon Script', 'hand', 2.8, 400], 'dancing' => ['Dancing Script', 'hand', 2.8, 500],
         'playfair' => ['Playfair Display', 'classic', 2.5, 500], 'marcellus' => ['Marcellus', 'classic', 2.5, 400], 'cormorant' => ['Cormorant Garamond', 'classic', 2.9, 500],
         'cinzel' => ['Cinzel', 'classic', 2.1, 400], 'italiana' => ['Italiana', 'classic', 2.7, 400],
+        'el-messiri' => ['El Messiri', 'classic', 2.35, 500], 'yeseva' => ['Yeseva One', 'classic', 2.3, 400],
         'jakarta' => ['Plus Jakarta Sans Variable', 'modern', 2.5, 500], 'josefin' => ['Josefin Sans', 'modern', 2.5, 300], 'poiret' => ['Poiret One', 'modern', 2.6, 400],
         'fredoka' => ['Fredoka', 'fun', 2.5, 400], 'pacifico' => ['Pacifico', 'fun', 2.2, 400],
     ];
@@ -59,6 +60,11 @@ class CardLook
     private const PLACES = ['top' => [7, 52], 'middle' => [25, 25], 'bottom' => [50, 14]];
 
     public const OPENINGS = ['sampul', 'pintu', 'tirai', 'surat', 'buku', 'gulung', 'bulatan', 'pudar', 'terus'];
+
+    /** Bukaan dan butang yang dibina dalam adegan 3D sebuah kad, dan gantinya apabila adegan itu tidak dipaparkan. */
+    public const SCENE = 'adegan';
+
+    public const PLAIN = ['opening' => 'pintu', 'seal' => 'lilin'];
 
     public const SEALS = ['bulat', 'lilin', 'bunga', 'hati', 'permata', 'plak', 'gambar', 'tulisan'];
 
@@ -187,6 +193,10 @@ class CardLook
             }
         }
 
+        if ($look['palette'] || $look['ink'] || $look['paper']) {
+            $vars['--a-tajuk'] = $colours['ink'];
+        }
+
         // Warna pada kawalan Studio, tanpa huruf supaya huruf dashboard tidak turut berubah.
         $palette = $vars;
 
@@ -211,7 +221,11 @@ class CardLook
             $vars += ['--l-y' => "{$look['back_y']}%", '--l-besar' => $look['back_zoom'], '--l-tirai' => self::veil($colours['cover']), '--l-pudar' => $back === 'photo' ? $look['back_fade'] / 100 : 0];
         }
 
-        $seal = $look['seal'] ?? $design['seal'];
+        // Latar tuan rumah sendiri mengambil tempat adegan 3D, bersama bukaan dan butangnya.
+        $scene = $back ? null : $design['scene'] ?? null;
+        $original = $scene ? $design : self::plain($design);
+
+        $seal = $look['seal'] ?? $original['seal'];
         $sealed = self::sealed($seal, $look['seal_colour'] ?? $design['seal_colour'], $colours);
         $vars = [...$vars, ...$sealed];
         $palette = [...$palette, ...$sealed];
@@ -219,22 +233,23 @@ class CardLook
         $motif = match ($look['motif']) {
             null => null,
             'none' => 'linear-gradient(transparent, transparent)',
-            default => $catalog->everything()->get($look['motif'])['motif'] ?? null,
+            default => $catalog->owned($look['motif'])['motif'] ?? null,
         };
 
         return [
             'look' => $look,
+            'scene' => (bool) $scene,
             'touched' => (bool) $event->look,
             'style' => self::css($vars),
             'palette' => self::css($palette),
             // Pemilih warna pelayar hanya menerima enam digit.
             'colours' => array_map(fn (string $colour) => self::hex(self::rgb($colour)), $colours),
             'font' => $named ? 'sendiri' : $design['font'],
-            'opening' => $look['opening'] ?? $design['opening'],
+            'opening' => $look['opening'] ?? $original['opening'],
             'motif' => $motif,
             'back' => $back,
             'photo' => $back === 'photo' ? self::url($event, 'back') : null,
-            'seal' => $seal === 'gambar' && empty($files['seal']) ? $design['seal'] : $seal,
+            'seal' => $seal === 'gambar' && empty($files['seal']) ? $original['seal'] : $seal,
             'mark' => $look['mark'] === 'huruf' ? null : $look['mark'] ?? $design['mark'],
             'seal_photo' => empty($files['seal']) ? null : self::url($event, 'seal'),
             'gallery' => $look['gallery'] ? self::gallery($event) : [],
@@ -243,6 +258,23 @@ class CardLook
             'legible' => self::contrast($colours['ink'], $colours['paper']) >= 4,
             'fix' => $under ? self::fix($look, $colours, $back, $files['back_tone'] ?? null) : null,
         ];
+    }
+
+    /**
+     * Bukaan dan butang biasa bagi kad yang dipaparkan tanpa adegan 3D.
+     *
+     * @template T of array<string, mixed>
+     *
+     * @param  T  $design
+     * @return T
+     */
+    public static function plain(array $design): array
+    {
+        foreach (self::PLAIN as $part => $plain) {
+            $design[$part] = $design[$part] === self::SCENE ? $plain : $design[$part];
+        }
+
+        return $design;
     }
 
     /**

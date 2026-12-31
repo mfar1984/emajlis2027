@@ -8,7 +8,7 @@
 <x-layouts.marketing :title="$name.' ('.$card['code'].')'" :description="$catalog->story($card)" :image="$card['art'] ?? site_image('share')">
     <x-slot:head><style>{!! $catalog->css([$card, ...$related]) !!}.nav[data-solid='false']{color:{{ $card['colours']['text'] }}}</style></x-slot:head>
     <div x-data="offer({{ $card['price'] }}, { basic: {{ $basic }} })">
-    <section class="kad card-page" x-data="kad(@js($samples->values()), @js(array_map(fn ($event) => array_search($event, $card['events'], true), $catalog->occasions($card))))" data-design="{{ $card['slug'] }}">
+    <section class="kad card-page" x-data="kad(@js($samples->values()), @js(array_map(fn ($event) => array_search($event, $card['events'], true), $catalog->occasions($card))), @js($catalog->looks([$card])))" data-design="{{ $card['slug'] }}">
         <div class="kad-motif" aria-hidden="true"></div>
         <div class="petals" data-shape="petal" data-hidup aria-hidden="true">@for ($i = 0; $i < 12; $i++)<i style="--n:{{ $i }};left:{{ ($i * 37 + 5) % 100 }}%"></i>@endfor</div>
         <div class="wrap">

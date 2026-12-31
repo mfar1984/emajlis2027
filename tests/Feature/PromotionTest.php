@@ -50,7 +50,7 @@ class PromotionTest extends TestCase
 
     private function draft(string $type = 'akad-nikah'): void
     {
-        $this->post('/cards/mawar-senja/book', ['type' => $type, 'name' => 'Hakim & Nadia', 'date' => '2027-02-20', 'time' => '11:30', 'venue' => 'Dewan Bunga'])->assertRedirect(url('/book/package'));
+        $this->post('/cards/wisteria/book', ['type' => $type, 'name' => 'Hakim & Nadia', 'date' => '2027-02-20', 'time' => '11:30', 'venue' => 'Dewan Bunga'])->assertRedirect(url('/book/package'));
     }
 
     private function book(string $plan, ?string $code): TestResponse
@@ -262,7 +262,7 @@ class PromotionTest extends TestCase
         $this->put(self::PANEL."/$promotion->id", $this->form(['code' => 'RAYA25', 'kind' => 'amount', 'value' => '12.50']))->assertSessionHasNoErrors();
         $this->assertSame(['RAYA25', 1250], [$promotion->refresh()->code, $promotion->value]);
 
-        $this->post('http://localhost/cards/mawar-senja/book', ['type' => 'akad-nikah', 'name' => 'Hakim']);
+        $this->post('http://localhost/cards/wisteria/book', ['type' => 'akad-nikah', 'name' => 'Hakim']);
         $this->post('http://localhost/book/package', ['plan' => 'basic', 'code' => 'RAYA25'])->assertSessionHasNoErrors();
         $this->put(self::PANEL."/$promotion->id", $this->form(['code' => 'LAIN']))->assertSessionHasErrors('code');
         $this->put(self::PANEL."/$promotion->id", $this->form(['code' => 'RAYA25', 'active' => false]))->assertSessionHasNoErrors();
@@ -321,7 +321,7 @@ class PromotionTest extends TestCase
         $owed = fn (int $sen) => $this->get(self::PANEL.'?tab=referrals')->assertInertia(fn (AssertableInertia $page) => $page->has('promotions.rows', 1)->where('promotions.rows.0.owed', $sen));
 
         // Bayaran ujian tidak memberi ganjaran.
-        $this->post('http://localhost/cards/mawar-senja/book', ['type' => 'akad-nikah', 'name' => 'Hakim']);
+        $this->post('http://localhost/cards/wisteria/book', ['type' => 'akad-nikah', 'name' => 'Hakim']);
         $test = $this->post('http://localhost/book/package', ['plan' => 'basic', 'code' => 'BUTIKSERI'])->headers->get('Location');
         $this->post($test, ['jawapan' => 'bayar']);
         $this->assertSame(Order::PAID, $this->last()->status);

@@ -1,0 +1,10 @@
+/* Tulisan, bingkai dan butang */
+[data-design='mawar-metalik'] { --a-tajuk: #ffd9bf; }
+.kad-screen[data-adegan='mawar-metalik'] { --a-lebar: 118; --a-cahaya: radial-gradient(closest-side, #1b0409b0, #1b040900); --a-sw: 132; --a-sy: -20; --a-ay: 122; }
+.adegan[data-adegan='mawar-metalik'] { background: linear-gradient(135deg, #5a1d22, #d98871 45%, #3a0d15); }
+.adegan[data-adegan='mawar-metalik'] .adegan-pentas { inset: 0; width: auto; height: auto; translate: none; }
+.adegan[data-adegan='mawar-metalik'] canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes metalik-pusing { to { transform: rotate(1turn); } }
+@keyframes metalik-nafas { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
+.kad-screen[data-adegan='mawar-metalik'] .adegan-segel > img { filter: drop-shadow(0 8px 16px #1b0409); animation: metalik-pusing 60s linear infinite; }
+.kad-screen[data-adegan='mawar-metalik'] .adegan-segel::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(closest-side, #ffd9bfaa, #ffd9bf00); animation: metalik-nafas 2.2s ease-in-out infinite alternate; }

@@ -223,15 +223,22 @@ export const navbar = () => ({
 });
 
 /** Kad digital contoh: pintu kad dibuka oleh pelawat, atau sendiri selepas kad berada di skrin seketika. */
-/** looks: majlis dalam menu => kedudukan sampel yang sesuai, supaya pilihan di katalog dibawa ke sini. */
-export const kad = (cards, looks = {}) => ({
-    cards, at: looks[basket.event] ?? 0, design: cards[0].design, open: false, wishes: [], draft: '',
+/** looks: huruf dan bukaan setiap rekaan (CardCatalog::looks). fits: majlis dalam menu => kedudukan sampel yang sesuai, supaya pilihan di katalog dibawa ke sini. */
+export const kad = (cards, fits = {}, looks = {}) => ({
+    cards, looks, at: fits[basket.event] ?? 0, design: cards[0].design, open: false, near: false, wishes: [], draft: '',
     left: { days: 0, hours: 0, minutes: 0, seconds: 0 },
     get card() {
         return this.cards[this.at];
     },
     init() {
         this.count();
+        // Adegan 3D dimuat apabila kad hampir kelihatan.
+        const close = new IntersectionObserver(([entry]) => {
+            if (! entry.isIntersecting) return;
+            this.near = true;
+            close.disconnect();
+        }, { rootMargin: '500px' });
+        close.observe(this.$refs.phone);
         if (calm()) return void (this.open = true);
         let wait = 0, clock = 0;
         new IntersectionObserver(([entry]) => {
@@ -294,6 +301,8 @@ export const rsvp = () => ({
 
 /** Kad turun sendiri: tunggu sehingga nama dan tarikh pada muka depan siap muncul (ms), kemudian bergerak pada kelajuan membaca (rem sesaat). */
 const DRIFT = { wait: 5500, pace: 2.6 };
+/** Adegan 3D dibuka lebih lama, dan isinya berjauhan supaya latar kelihatan di antaranya. */
+const DRIFT_SCENE = { wait: 6200, pace: 3.25 };
 
 /** Kad sebenar yang dibuka tetamu. Lagu bermula semasa mereka menekan "Buka kad", kerana pelayar menghalang bunyi sebelum itu. */
 export const jemputan = (card, straight, bare = false) => ({
@@ -354,7 +363,7 @@ export const jemputan = (card, straight, bare = false) => ({
             place(false);
             this.later = setTimeout(() => {
                 this.open = true;
-                if (play === 'again') this.later = setTimeout(() => place(false), 3400);
+                if (play === 'again') this.later = setTimeout(() => place(false), this.scenic() ? 5400 : 3400);
             }, 500);
         }
     },
@@ -364,11 +373,13 @@ export const jemputan = (card, straight, bare = false) => ({
         if (this.$refs.song) this.toggle();
         this.drift();
     },
+    scenic() { return this.$root.dataset.bukaan === 'adegan'; },
     /** Kad turun perlahan-lahan sampai ke hujung. Sebarang sentuhan, roda tetikus atau kekunci pada kad menghentikannya; lagu diteruskan. */
     drift() {
         if (calm()) return;
         const { paper } = this.$refs, stop = new AbortController(), { signal } = stop;
-        const pace = DRIFT.pace * parseFloat(getComputedStyle(document.documentElement).fontSize) / 1000;
+        const { wait, pace: speed } = this.scenic() ? DRIFT_SCENE : DRIFT;
+        const pace = speed * parseFloat(getComputedStyle(document.documentElement).fontSize) / 1000;
         let at = 0, last = 0, begin = 0;
         this.halt = () => stop.abort();
         ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((type) => paper.addEventListener(type, this.halt, { passive: true, signal }));
@@ -386,7 +397,7 @@ export const jemputan = (card, straight, bare = false) => ({
             if (at >= paper.scrollHeight - paper.clientHeight) return void this.halt();
             requestAnimationFrame(step);
         };
-        const timer = setTimeout(() => requestAnimationFrame(step), DRIFT.wait);
+        const timer = setTimeout(() => requestAnimationFrame(step), wait);
         signal.addEventListener('abort', () => clearTimeout(timer));
     },
     toggle() {
@@ -624,7 +635,7 @@ export const offer = (price, plans, promo = {}) => ({
  * Kad yang sama seperti kad(), tetapi diisi oleh pelanggan. Nama, tarikh dan tempat terus muncul semasa ditaip.
  * Pemecahan nama di sini mesti sama dengan CardCatalog::personal().
  */
-export const order = (cards, first, own) => Object.defineProperties(kad(Object.values(cards)), Object.getOwnPropertyDescriptors({
+export const order = (cards, first, own, looks) => Object.defineProperties(kad(Object.values(cards), {}, looks), Object.getOwnPropertyDescriptors({
     cards, at: own.type || (basket.event in cards ? basket.event : first), kind: own.type_name, names: own.name, day: own.date, time: own.time, venue: own.venue,
     get card() {
         const card = this.cards[this.at];

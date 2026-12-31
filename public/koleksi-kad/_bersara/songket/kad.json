@@ -1,0 +1,34 @@
+{
+    "kod": "TR001",
+    "nama": {
+        "ms": "Songket",
+        "en": "Songket",
+        "zh": "宋吉锦"
+    },
+    "cerita": {
+        "ms": "Merah hati dan benang emas, dibuka seperti lipatan kain songket pengantin.",
+        "en": "Deep maroon and gold thread, opening like a fold of bridal songket.",
+        "zh": "深红配金线，如新人的宋吉锦缓缓展开。"
+    },
+    "tema": "tradisional",
+    "harga": 25,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "gathering"
+    ],
+    "huruf": "klasik",
+    "bukaan": "pintu",
+    "bentuk_gambar": "99rem 99rem .5rem .5rem",
+    "warna": {
+        "dinding": "#571622",
+        "teks": "#fcefdc",
+        "kertas": "#fcf4e6",
+        "tulisan": "#4a1019",
+        "garis": "#b98a3e",
+        "pintu": "#6e1b2a",
+        "hiasan": "#d9ae5f",
+        "butang": "#6e1b2a",
+        "atas_butang": "#fcefdc"
+    }
+}

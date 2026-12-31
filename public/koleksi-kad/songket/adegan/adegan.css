@@ -1,0 +1,31 @@
+@keyframes songket-kilat { to { background-position: -250% 0; } }
+.adegan[data-adegan='songket'] .pelamin { transform-origin: 50% 76%; }
+.adegan[data-adegan='songket'] .nyala { position: absolute; width: calc(76 * var(--q)); left: calc(var(--l) * var(--q)); top: calc(var(--t) * var(--q)); margin: calc(-38 * var(--q)) 0 0 calc(-38 * var(--q)); animation: songket-lilin var(--m, 3.7s) ease-in-out infinite; }
+@keyframes songket-lilin { 0%, 100% { opacity: .35; } 18% { opacity: .8; } 34% { opacity: .5; } 55% { opacity: 1; } 78% { opacity: .55; } }
+.adegan[data-adegan='songket'] .nur-atas { background: radial-gradient(50% 30% at 50% 62%, #ffb95a55, transparent); animation: songket-lilin 5s ease-in-out infinite; }
+.adegan[data-adegan='songket'] .gelap { background: linear-gradient(#1d0405e0, #1d040500 34%); }
+.adegan[data-adegan='songket'] .langsir { transform-origin: 50% 45%; }
+.adegan[data-adegan='songket'] .langsir canvas { width: 100%; height: 100%; }
+.adegan[data-adegan='songket'] .jumbai .isi { transform-origin: 50% 12%; opacity: 0; transition: opacity .9s 3.1s; }
+.adegan[data-adegan='songket'][data-buka='true'] .jumbai .isi { opacity: 1; }
+.adegan[data-adegan='songket'] .jumbai img { transform-origin: 50% 24%; animation: songket-buai 3.6s ease-in-out infinite alternate; }
+.adegan[data-adegan='songket'] .jumbai .isi + .isi { scale: -1 1; }
+@keyframes songket-buai { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+.adegan[data-adegan='songket'] .manggar .isi { transform-origin: 50% 130%; animation: songket-buai2 var(--m) var(--d, 0s) ease-in-out infinite alternate; }
+@keyframes songket-buai2 { from { transform: rotate(-3deg) scaleY(.985); } to { transform: rotate(3deg) scaleY(1.015); } }
+.adegan[data-adegan='songket'] .emas i { position: absolute; left: var(--x); top: -4%; width: calc(var(--s) * var(--q)); aspect-ratio: 1; animation: songket-jatuh var(--m) var(--d) linear infinite; }
+.adegan[data-adegan='songket'] .emas b { display: block; width: 100%; height: 100%; background: linear-gradient(135deg, #fff2c4, #e0a33c 45%, #8a4d0e); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); animation: songket-golek var(--g) var(--d) linear infinite; }
+@keyframes songket-jatuh { to { transform: translate(calc(-46 * var(--q)), calc(790 * var(--q))); } }
+@keyframes songket-golek { from { transform: translateX(0) rotateX(0) rotateY(0); } 50% { transform: translateX(200%) rotateX(180deg) rotateY(90deg); } to { transform: rotateX(360deg) rotateY(360deg); } }
+@keyframes songket-pusing { to { transform: rotate(1turn); } }
+@keyframes songket-nafas { from { opacity: .4; transform: scale(.94); } to { opacity: .9; transform: scale(1.06); } }
+/* Tulisan, bingkai dan butang */
+[data-design='songket'] { --a-tajuk: #f6cf7c; }
+.kad-screen[data-adegan='songket'] { --a-sw: 126; --a-sy: -56; --a-ay: 96; --a-atas: 3.9rem; --a-bawah: 3.75rem; }
+.kad-screen[data-adegan='songket'] .adegan-segel > img { filter: drop-shadow(0 6px 12px #000a); animation: songket-pusing 60s linear infinite; }
+.kad-screen[data-adegan='songket'] .adegan-segel::before { content: ''; position: absolute; inset: -40%; background: url(sinar.webp) center / contain; animation: songket-nafas 2.2s ease-in-out infinite alternate; }
+.kad-screen[data-adegan='songket'] .adegan-segel > span { font-size: calc(23 * var(--q) * var(--muat, 1)); }
+.kad-screen[data-adegan='songket'] .adegan-alas { inset: 9px; overflow: hidden; }
+.kad-screen[data-adegan='songket'] .adegan-alas::before, .kad-screen[data-adegan='songket'] .adegan-alas::after { content: ''; position: absolute; left: 0; right: 0; height: 34px; background: url(rebung.webp) 50% 100% / auto 34px repeat-x; opacity: .2; filter: sepia(1) saturate(3); mix-blend-mode: screen; }
+.kad-screen[data-adegan='songket'] .adegan-alas::after { bottom: 0; }
+.kad-screen[data-adegan='songket'] .adegan-alas::before { top: 0; transform: scaleY(-1); }

@@ -28,6 +28,9 @@ class CardCatalog
     /** Folder rupa lama dalam folder panel. Nama ini tidak boleh menjadi slug. */
     private const KEPT = '_lama';
 
+    /** Folder dalam git bagi rekaan yang sudah dikeluarkan. Ia tidak dijual, tetapi masih melukis kad yang sudah memakainya. */
+    public const RETIRED = '_bersara';
+
     public const ENTRANCES = ['mekar', 'tumbuh', 'turun', 'naik', 'kiri', 'kanan', 'pudar', 'lukis', 'pusing', 'lambung', 'diam'];
 
     public const MOTIONS = ['buai', 'apung', 'hanyut', 'kelip', 'nyala', 'pusing', 'diam'];
@@ -42,6 +45,8 @@ class CardCatalog
     private ?array $themes = null;
 
     private array $kept = [];
+
+    private array $retired = [];
 
     public function __construct(private readonly string $path, private readonly ?string $own = null) {}
 
@@ -63,6 +68,8 @@ class CardCatalog
             ->flatMap(fn (string $path) => glob("$path/*/kad.json"))
             ->map(fn (string $file) => basename(dirname($file)))
             ->unique()
+            // Perubahan panel bagi rekaan yang sudah bersara masih ada dalam folder kedua.
+            ->reject(fn (string $slug) => $this->shipped($slug) === null && $this->isRetired($slug))
             ->mapWithKeys(function (string $slug) {
                 try {
                     return [$slug => $this->read($slug)];
@@ -88,6 +95,80 @@ class CardCatalog
     public function find(string $slug): ?array
     {
         return $this->all()->get($slug);
+    }
+
+    /**
+     * Rekaan bagi kad yang sudah dimiliki, termasuk draf dan rekaan yang sudah bersara.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function owned(string $slug): ?array
+    {
+        return $this->everything()->get($slug) ?? $this->retired($slug);
+    }
+
+    /** Adakah staf pernah mengubah kad ini dalam panel admin. */
+    public function isEdited(string $slug): bool
+    {
+        return $this->own !== null && is_dir("{$this->own}/$slug");
+    }
+
+    public function isRetired(string $slug): bool
+    {
+        return is_file("{$this->path}/".self::RETIRED."/$slug/kad.json");
+    }
+
+    /**
+     * Rekaan dalam folder _bersara, dengan perubahan panel admin yang pernah dibuat padanya.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function retired(string $slug): ?array
+    {
+        if (! $this->isRetired($slug)) {
+            return null;
+        }
+
+        return $this->retired[$slug] ??= rescue(fn () => [...$this->build($slug, $this->old($slug), fn (string $name) => $this->first(array_filter([$this->own ? "{$this->own}/$slug" : null, $this->oldFolder($slug)]), $name)), 'active' => false]);
+    }
+
+    /**
+     * @return array<string, mixed> Isi kad.json sebelum rekaan itu bersara
+     */
+    private function old(string $slug): array
+    {
+        $own = $this->own && is_file("{$this->own}/$slug/kad.json") ? $this->json("{$this->own}/$slug/kad.json") : [];
+
+        return array_replace($this->json("{$this->oldFolder($slug)}/kad.json"), $own);
+    }
+
+    private function oldFolder(string $slug): string
+    {
+        return "{$this->path}/".self::RETIRED."/$slug";
+    }
+
+    /**
+     * Rekaan $slug sudah diganti dengan rekaan baharu yang memakai nama sama. Simpan rupa lamanya, dan pulangkan namanya
+     * untuk events.card_version. Selepas itu hanya harga daripada panel admin dikekalkan pada rekaan baharu.
+     */
+    public function supersede(string $slug): string
+    {
+        $version = $this->store($slug, $this->old($slug));
+        $own = "{$this->own}/$slug";
+
+        if (is_dir($own)) {
+            $price = is_file("$own/kad.json") ? array_intersect_key($this->json("$own/kad.json"), ['harga' => null]) : [];
+            File::deleteDirectory($own);
+
+            if ($price) {
+                File::ensureDirectoryExists($own);
+                File::put("$own/kad.json", json_encode($price, JSON_THROW_ON_ERROR));
+            }
+        }
+
+        $this->refresh();
+
+        return $version;
     }
 
     /**
@@ -130,7 +211,7 @@ class CardCatalog
     public function refresh(): void
     {
         $this->cards = $this->themes = null;
-        $this->kept = [];
+        $this->kept = $this->retired = [];
     }
 
     /**
@@ -159,6 +240,12 @@ class CardCatalog
     public function file(string $slug, string $name): ?string
     {
         return $this->first(array_map(fn (string $path) => "$path/$slug", array_filter([$this->own, $this->path])), $name);
+    }
+
+    /** Corak kad lain, termasuk rekaan yang sudah bersara. */
+    private function motif(string $slug): ?string
+    {
+        return $this->file($slug, 'corak.svg') ?? $this->first([$this->oldFolder($slug)], 'corak.svg');
     }
 
     /** @param  list<string>  $folders */
@@ -328,6 +415,12 @@ class CardCatalog
      */
     public function keep(string $slug): string
     {
+        return $this->store($slug, $this->raw($slug));
+    }
+
+    /** @param  array<string, mixed>  $data  Isi kad.json yang disimpan */
+    private function store(string $slug, array $data): string
+    {
         $version = Str::lower(Str::random(12));
         $folder = "{$this->own}/".self::KEPT."/$version";
         File::ensureDirectoryExists($folder);
@@ -336,11 +429,9 @@ class CardCatalog
             File::copyDirectory("{$this->own}/$slug", $folder);
         }
 
-        $data = $this->raw($slug);
-
         // Corak yang dipinjam disalin, kerana kad asalnya boleh dipadam kemudian.
         if (! in_array($data['corak'] ?? null, [null, 'none'], true)) {
-            if ($motif = $this->file($data['corak'], 'corak.svg')) {
+            if ($motif = $this->motif($data['corak'])) {
                 File::copy($motif, "$folder/corak.svg");
             }
 
@@ -362,9 +453,11 @@ class CardCatalog
         return $this->kept["$slug/$version"] ??= rescue(function () use ($slug, $version) {
             $folder = "{$this->own}/".self::KEPT."/$version";
             $old = $this->json("$folder/kad.json");
-            $now = array_diff_key($this->raw($slug), array_flip(self::LOOK));
+            // Rupa yang disimpan sebelum rekaan itu bersara atau diganti memakai lukisan lama.
+            $past = $this->isRetired($slug) && ($this->shipped($slug)['terbitan'] ?? null) !== ($old['terbitan'] ?? 1);
+            $now = array_diff_key($past && $this->shipped($slug) === null ? $this->old($slug) : $this->raw($slug), array_flip([...self::LOOK, 'salam', 'terbitan']));
 
-            return $this->build($slug, [...$old, ...$now], fn (string $name) => $this->first([$folder, "{$this->path}/$slug"], $name));
+            return $this->build($slug, [...$old, ...$now], fn (string $name) => $this->first([$folder, $past ? $this->oldFolder($slug) : "{$this->path}/$slug"], $name));
         });
     }
 
@@ -402,11 +495,13 @@ class CardCatalog
             'aktif' => 'nullable|boolean:strict',
             'majlis.*' => 'in:'.implode(',', array_keys(config('site.events'))),
             'huruf' => 'required|in:'.implode(',', [...array_keys(CardLook::ORIGINAL), ...array_keys(CardLook::FONTS)]),
-            'bukaan' => 'required|in:'.implode(',', CardLook::OPENINGS),
+            'bukaan' => 'required|in:'.implode(',', [...CardLook::OPENINGS, CardLook::SCENE]),
             'segel' => 'nullable|array:bentuk,ikon,warna',
-            'segel.bentuk' => 'nullable|in:'.implode(',', self::seals()),
+            'segel.bentuk' => 'nullable|in:'.implode(',', [...self::seals(), CardLook::SCENE]),
             'segel.ikon' => 'nullable|in:'.implode(',', array_keys(CardLook::MARKS)),
             'segel.warna' => ['nullable', 'regex:/^#[0-9a-f]{6}$/iD'],
+            'terbitan' => 'nullable|integer',
+            'salam' => 'nullable|string|max:120',
             'corak' => 'nullable|string|regex:/^[a-z0-9-]+$/D',
             'bentuk_gambar' => 'nullable|regex:/^[\d.%rem ]+$/',
             'ruang_tulisan.atas' => 'nullable|integer|between:0,80',
@@ -421,7 +516,7 @@ class CardCatalog
         $motif = match ($data['corak'] ?? null) {
             null => $file('corak.svg'),
             'none' => null,
-            default => $this->file($data['corak'], 'corak.svg'),
+            default => $this->motif($data['corak']),
         };
         $style = $file('gaya.css');
         $motion = $file('gerak');
@@ -432,7 +527,14 @@ class CardCatalog
             $motion = null;
         }
 
-        return [
+        $scene = $file('adegan');
+
+        // Adegan 3D juga dibina bersama muka depannya.
+        if ($scene && (! $cover || dirname($scene) !== dirname($cover) || ! is_file("$scene/pentas.html"))) {
+            $scene = null;
+        }
+
+        $card = [
             'slug' => $slug,
             'code' => $data['kod'],
             'price' => $data['harga'],
@@ -452,6 +554,8 @@ class CardCatalog
             'art' => $cover ? $this->asset($cover) : null,
             'thumb' => $thumb ? $this->asset($thumb) : null,
             'motion' => $motion ? $this->motion($motion, $slug) : null,
+            'scene' => $scene,
+            'greeting' => $data['salam'] ?? null,
             'sample' => $data['contoh'] ?? [],
             'space' => [$data['ruang_tulisan']['atas'] ?? 30, $data['ruang_tulisan']['bawah'] ?? 30],
             'cut' => $data['bentuk_gambar'] ?? '.5rem',
@@ -459,6 +563,48 @@ class CardCatalog
             'motif' => $motif ? 'url("data:image/svg+xml;base64,'.base64_encode(file_get_contents($motif)).'")' : 'none',
             'css' => $style ? trim(file_get_contents($style)) : '',
         ];
+
+        return $scene ? $card : CardLook::plain($card);
+    }
+
+    /**
+     * Pentas 3D satu kad: susunan lapisan, gaya, dan gambarnya. Kodnya ialah resources/js/adegan/{slug}.js.
+     *
+     * @param  array<string, mixed>  $card
+     * @return array{html: string, css: string, seal: string, folder: string, version: int}|null
+     */
+    public function scene(array $card): ?array
+    {
+        if (! ($folder = $card['scene'] ?? null)) {
+            return null;
+        }
+
+        $version = max(array_map(filemtime(...), glob("$folder/*")));
+        $url = asset(ltrim(Str::after($folder, public_path()), '/'));
+
+        return [
+            'html' => preg_replace('/src="([\w-]+\.webp)"/', "src=\"$url/\$1?v=$version\"", file_get_contents("$folder/pentas.html")),
+            'css' => preg_replace('/url\(([\w-]+\.webp)\)/', "url($url/\$1?v=$version)", file_get_contents("$folder/adegan.css")),
+            'seal' => "$url/segel.webp?v=$version",
+            'folder' => $url,
+            'version' => $version,
+        ];
+    }
+
+    /**
+     * Huruf, bukaan dan butang setiap rekaan bagi telefon contoh, yang boleh bertukar rekaan di pelayar.
+     *
+     * @param  iterable<array<string, mixed>>  $cards
+     * @return array<string, array{scene: bool, opening: string, font: string, seal: ?string}>
+     */
+    public function looks(iterable $cards): array
+    {
+        return collect($cards)->mapWithKeys(fn (array $card) => [$card['slug'] => [
+            'scene' => (bool) $card['scene'],
+            'opening' => $card['opening'],
+            'font' => $card['font'],
+            'seal' => $this->scene($card)['seal'] ?? null,
+        ]])->all();
     }
 
     /**

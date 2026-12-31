@@ -1,0 +1,36 @@
+.adegan[data-adegan='wisteria'] .langit { background: linear-gradient(#cdbdf0, #e6d6f5 30%, #fdeae6 55%, #fff3dc 62%); }
+.adegan[data-adegan='wisteria'] .bintik i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * var(--q)); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#fff8, #fff5 70%, #fff0 72%); animation: wisteria-bokeh var(--m) var(--d) ease-in-out infinite alternate; }
+@keyframes wisteria-bokeh { from { opacity: .1; transform: translate(0, 0) scale(.7); } to { opacity: .85; transform: translate(calc(18 * var(--q)), calc(-34 * var(--q))) scale(1.1); } }
+.adegan[data-adegan='wisteria'] .suria { animation: wisteria-nafas 6s ease-in-out infinite alternate; }
+@keyframes wisteria-nafas { from { opacity: .55; transform: scale(.93); } to { opacity: 1; transform: scale(1.07); } }
+.adegan[data-adegan='wisteria'] .gazebo { transform-origin: 50% 61.5%; }
+.adegan[data-adegan='wisteria'] .lantai { perspective: calc(400 * var(--q)); perspective-origin: 50% 61.5%; overflow: hidden; -webkit-mask: linear-gradient(#0000 66%, #000 76%); mask: linear-gradient(#0000 66%, #000 76%); }
+.adegan[data-adegan='wisteria'] .lantai div { position: absolute; left: calc(-60 * var(--q)); top: calc(740 * var(--q)); width: calc(520 * var(--q)); height: calc(2800 * var(--q)); background: url(laluan.webp) 0 0 / calc(520 * var(--q)) calc(400 * var(--q)) repeat; transform-origin: 50% 0; will-change: transform; }
+.adegan[data-adegan='wisteria'] .terowong img { position: absolute; left: calc(-130 * var(--q)); top: calc(-60 * var(--q)); width: calc(660 * var(--q)); transform-origin: 50% 64.4%; will-change: transform, opacity; }
+.adegan[data-adegan='wisteria'] .kabut { background: radial-gradient(46% 30% at 50% 59%, #fffaf0b0, #fff6f078 45%, #fff0 100%); }
+.adegan[data-adegan='wisteria'] .tirai i { position: absolute; left: calc(var(--x) * var(--q)); top: calc(var(--y) * var(--q)); width: calc(var(--w) * var(--q)); transition: transform 3.2s var(--l) cubic-bezier(.55, .02, .2, 1), opacity 1.2s calc(var(--l) + 1.9s); }
+.adegan[data-adegan='wisteria'] .tirai img { width: 100%; transform-origin: 50% 0; animation: wisteria-ayun var(--m) var(--d) ease-in-out infinite alternate; }
+@keyframes wisteria-ayun { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
+.adegan[data-adegan='wisteria'][data-buka='true'] .tirai i { transform: translate(calc(var(--tx) * var(--q)), calc(var(--ty) * var(--q))) scale(var(--z, 1)); }
+.adegan[data-adegan='wisteria'][data-buka='true'] .tirai .jauh { opacity: 0; }
+.adegan[data-adegan='wisteria'] .kelopak i { position: absolute; left: var(--x); top: -5%; width: calc(var(--s) * var(--q)); animation: wisteria-jatuh var(--m) var(--d) linear infinite; }
+.adegan[data-adegan='wisteria'] .kelopak img { width: 100%; animation: wisteria-golek 3.4s var(--d) ease-in-out infinite alternate; }
+@keyframes wisteria-jatuh { to { transform: translate(calc(-80 * var(--q)), calc(800 * var(--q))); } }
+@keyframes wisteria-golek { from { transform: translateX(-180%) rotate(-70deg) rotateX(10deg); } to { transform: translateX(180%) rotate(160deg) rotateX(68deg); } }
+.adegan[data-adegan='wisteria'] .rama > i { position: absolute; left: 0; top: calc(var(--y) * var(--q)); width: calc(var(--s) * var(--q)); aspect-ratio: 1.15; animation: wisteria-lintas var(--m) var(--d) linear infinite; }
+.adegan[data-adegan='wisteria'] .rama b { display: block; width: 100%; height: 100%; perspective: 200px; animation: wisteria-apung 2.3s var(--d) ease-in-out infinite alternate; }
+.adegan[data-adegan='wisteria'] .rama svg { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: 0 50%; animation: wisteria-kepak var(--k) ease-in-out infinite alternate; }
+.adegan[data-adegan='wisteria'] .rama svg + svg { left: 0; transform-origin: 100% 50%; animation-name: wisteria-kepak2; }
+@keyframes wisteria-kepak { from { transform: rotateY(12deg); } to { transform: rotateY(-74deg); } }
+@keyframes wisteria-kepak2 { from { transform: scaleX(-1) rotateY(12deg); transform-origin: 50% 50%; } to { transform: scaleX(-1) rotateY(-74deg); transform-origin: 50% 50%; } }
+@keyframes wisteria-apung { from { transform: translateY(-40%) rotate(24deg); } to { transform: translateY(50%) rotate(52deg); } }
+@keyframes wisteria-lintas { 0% { transform: translate(calc(-40 * var(--q)), calc(40 * var(--q))); } 30% { transform: translate(calc(110 * var(--q)), calc(-34 * var(--q))); } 55% { transform: translate(calc(210 * var(--q)), calc(46 * var(--q))); } 80% { transform: translate(calc(340 * var(--q)), calc(-20 * var(--q))); } 100% { transform: translate(calc(440 * var(--q)), calc(-90 * var(--q))); } }
+/* Tulisan, bingkai dan butang */
+[data-design='wisteria'] { --a-tajuk: #5a2f91; }
+.kad-screen[data-adegan='wisteria'] { --a-cahaya: radial-gradient(closest-side, #fffbfff7 20%, #fffbffe0 48%, #fffaff66 74%, #fffaff00); --a-sw: 176; --a-sy: -92; --a-ay: 88; }
+.kad-screen[data-adegan='wisteria'] .kad-words::before { left: -30%; right: -30%; height: calc(360 * var(--q)); }
+.kad-screen[data-adegan='wisteria'] .adegan-segel { font-family: 'Great Vibes', cursive; }
+.kad-screen[data-adegan='wisteria'] .adegan-segel > img { filter: drop-shadow(0 6px 12px #3a1c66a0); }
+.kad-screen[data-adegan='wisteria'] .adegan-segel > span { font-size: calc(27 * var(--q) * var(--muat, 1)); }
+.kad-screen[data-adegan='wisteria'] .adegan-segel::before { content: ''; position: absolute; inset: -22%; background: radial-gradient(closest-side, #fffb, #fff0); animation: wisteria-nafas 2.2s ease-in-out infinite alternate; }
+[data-design='wisteria']:not([style*='--font-serif']) .kad-screen[data-adegan] section > :is(h2, h4) { font-family: 'Great Vibes', 'Noto Serif SC', cursive; font-size: 2.6rem; font-weight: 400; line-height: 1; }

@@ -42,7 +42,7 @@ class CustomerCheckoutTest extends TestCase
 
     private function draft(array $changes = [], string $prefix = '')
     {
-        return $this->post("$prefix/cards/mawar-senja/book", ['type' => 'akad-nikah', 'name' => 'Hakim & Nadia', 'date' => '2027-02-20', 'time' => '11:30', 'venue' => 'Dewan Bunga', ...$changes]);
+        return $this->post("$prefix/cards/wisteria/book", ['type' => 'akad-nikah', 'name' => 'Hakim & Nadia', 'date' => '2027-02-20', 'time' => '11:30', 'venue' => 'Dewan Bunga', ...$changes]);
     }
 
     public function test_a_visitor_tries_a_card_registers_and_pays(): void
@@ -100,11 +100,11 @@ class CustomerCheckoutTest extends TestCase
 
     public function test_the_card_form_checks_its_fields_and_keeps_what_was_typed(): void
     {
-        $this->from('/cards/mawar-senja/book')->draft(['name' => '', 'date' => '2026-12-01', 'type' => 'salah'])->assertSessionHasErrors(['name', 'date', 'type']);
+        $this->from('/cards/wisteria/book')->draft(['name' => '', 'date' => '2026-12-01', 'type' => 'salah'])->assertSessionHasErrors(['name', 'date', 'type']);
         $this->draft(['date' => '', 'time' => '', 'venue' => ''], '/en')->assertRedirect(url('/en/register'));
-        $this->get('/cards/mawar-senja/book')->assertOk()->assertSee('value="Hakim &amp; Nadia"', false);
+        $this->get('/cards/wisteria/book')->assertOk()->assertSee('value="Hakim &amp; Nadia"', false);
         $this->post('/cards/tiada/book')->assertNotFound();
-        $this->get('/zh/cards/mawar-senja/book')->assertOk()->assertSee('填写您的请柬');
+        $this->get('/zh/cards/wisteria/book')->assertOk()->assertSee('填写您的请柬');
     }
 
     public function test_plans_on_the_home_page_open_the_catalogue(): void

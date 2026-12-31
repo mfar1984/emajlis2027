@@ -1,34 +1,48 @@
 {
     "kod": "TR001",
+    "terbitan": 2,
     "nama": {
         "ms": "Songket",
         "en": "Songket",
         "zh": "宋吉锦"
     },
     "cerita": {
-        "ms": "Merah hati dan benang emas, dibuka seperti lipatan kain songket pengantin.",
-        "en": "Deep maroon and gold thread, opening like a fold of bridal songket.",
-        "zh": "深红配金线，如新人的宋吉锦缓缓展开。"
+        "ms": "Langsir songket yang beralun tersingkap ke pelamin yang diterangi lilin, dengan bunga manggar di sisi. Semuanya bergerak dalam 3D.",
+        "en": "Rippling songket curtains part to a candlelit wedding dais flanked by bunga manggar. Everything moves in 3D.",
+        "zh": "飘动的宋吉锦帷幕缓缓拉开，烛光婚礼主台与棕榈花饰呈现眼前，全程3D动态。"
     },
     "tema": "tradisional",
     "harga": 25,
     "majlis": [
         "wedding",
         "engagement",
-        "gathering"
+        "gathering",
+        "corporate"
     ],
-    "huruf": "klasik",
-    "bukaan": "pintu",
-    "bentuk_gambar": "99rem 99rem .5rem .5rem",
+    "huruf": "yeseva",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 21,
+        "bawah": 48
+    },
     "warna": {
         "dinding": "#571622",
         "teks": "#fcefdc",
-        "kertas": "#fcf4e6",
-        "tulisan": "#4a1019",
-        "garis": "#b98a3e",
-        "pintu": "#6e1b2a",
-        "hiasan": "#d9ae5f",
-        "butang": "#6e1b2a",
-        "atas_butang": "#fcefdc"
+        "kertas": "#3a060a",
+        "tulisan": "#f7e3c4",
+        "garis": "#dca746",
+        "pintu": "#3a0508",
+        "hiasan": "#ffe6b0",
+        "butang": "#e0ad4e",
+        "atas_butang": "#3a0508",
+        "muka": "#f6cf7c"
+    },
+    "contoh": {
+        "nama": "Hafiz & Nadia",
+        "singkatan": "H & N",
+        "oleh": "Ismail & Rohana"
     }
 }

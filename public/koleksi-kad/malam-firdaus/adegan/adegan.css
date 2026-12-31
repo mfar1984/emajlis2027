@@ -1,0 +1,66 @@
+.adegan[data-adegan='malam-firdaus'] .langit img { position: absolute; left: -6%; top: -6%; width: 112%; height: 125%; }
+.adegan[data-adegan='malam-firdaus'] .roset img { position: absolute; left: -12%; top: calc(-46 * var(--q)); width: 124%; animation: firdaus-pusing 160s linear infinite; opacity: .3; }
+.adegan[data-adegan='malam-firdaus'] .roset img + img { left: 14%; top: calc(58 * var(--q)); width: 72%; animation: firdaus-pusing 110s linear infinite reverse; opacity: .3; }
+@keyframes firdaus-pusing { to { transform: rotate(1turn); } }
+.adegan[data-adegan='malam-firdaus'] .bintang i { position: absolute; width: calc(var(--s) * var(--q)); left: var(--x); top: var(--y); animation: firdaus-kelip var(--t) var(--d) ease-in-out infinite alternate; }
+.adegan[data-adegan='malam-firdaus'] .bintang img { width: 100%; }
+@keyframes firdaus-kelip { from { opacity: .05; transform: scale(.5); } to { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+.adegan[data-adegan='malam-firdaus'] .tahi { position: absolute; left: 88%; top: 8%; width: calc(90 * var(--q)); height: 1.5px; border-radius: 9px; background: linear-gradient(90deg, #fff6da, transparent); opacity: 0; rotate: -32deg; animation: firdaus-tahi 9s 7s ease-in infinite; }
+.adegan[data-adegan='malam-firdaus'] .tahi + .tahi { left: 60%; top: 2%; animation: firdaus-tahi 13s 14s ease-in infinite; }
+@keyframes firdaus-tahi { 0% { transform: translateX(0) scaleX(.2); opacity: 0; } 2% { opacity: 1; } 9% { transform: translateX(calc(-330 * var(--q))) scaleX(1); opacity: 0; } 100% { opacity: 0; } }
+.adegan[data-adegan='malam-firdaus'] .bulan .isi { left: calc(172 * var(--q)); top: calc(138 * var(--q)); width: calc(56 * var(--q)); rotate: -14deg; }
+.adegan[data-adegan='malam-firdaus'] .bulan .sinar { left: calc(75 * var(--q)); top: calc(41 * var(--q)); width: calc(250 * var(--q)); animation: firdaus-nafas 5s ease-in-out infinite alternate; }
+@keyframes firdaus-nafas { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
+.adegan[data-adegan='malam-firdaus'] .kabus { overflow: hidden; }
+.adegan[data-adegan='malam-firdaus'] .kabus div { position: absolute; left: 0; width: calc(1840 * var(--q)); height: calc(230 * var(--q)); background: 0 0 / 50% 100% repeat-x; animation: firdaus-hanyut 70s linear infinite; }
+.adegan[data-adegan='malam-firdaus'] .kabus div:nth-child(1) { top: calc(300 * var(--q)); background-image: url(kabus-1.webp); opacity: .55; }
+.adegan[data-adegan='malam-firdaus'] .kabus div:nth-child(2) { top: calc(90 * var(--q)); background-image: url(kabus-2.webp); opacity: .4; animation-duration: 105s; animation-direction: reverse; }
+.adegan[data-adegan='malam-firdaus'] .kabus.depan div { top: calc(535 * var(--q)); height: calc(150 * var(--q)); opacity: .6; animation-duration: 48s; background-image: url(kabus-1.webp); }
+@keyframes firdaus-hanyut { to { transform: translateX(-50%); } }
+.adegan[data-adegan='malam-firdaus'] .masjid { transform-origin: 50% 100%; }
+.adegan[data-adegan='malam-firdaus'] .masjid .isi { left: calc(35 * var(--q)); bottom: calc(-10 * var(--q)); width: calc(330 * var(--q)); }
+.adegan[data-adegan='malam-firdaus'] .masjid .air { position: absolute; left: 0; bottom: 0; animation: firdaus-alun 2.6s ease-in-out infinite alternate; }
+@keyframes firdaus-alun { from { opacity: 0; } to { opacity: 1; } }
+.adegan[data-adegan='malam-firdaus'] .masjid .nyala { position: absolute; left: 22%; top: 36%; width: 56%; animation: firdaus-lilin 3.7s ease-in-out infinite; }
+@keyframes firdaus-lilin { 0%, 100% { opacity: .55; } 18% { opacity: .85; } 34% { opacity: .62; } 55% { opacity: 1; } 78% { opacity: .7; } }
+.adegan[data-adegan='malam-firdaus'] .gelap { background: linear-gradient(#021a1b 0, #021a1bd9 60%, #021a1b99); opacity: 0; }
+.adegan[data-adegan='malam-firdaus'] .bingkai { transform-origin: 50% 57%; }
+.adegan[data-adegan='malam-firdaus'] .bingkai img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.adegan[data-adegan='malam-firdaus'] .bingkai .s1 { animation: firdaus-silau 7s ease-in-out infinite; }
+.adegan[data-adegan='malam-firdaus'] .bingkai .s2 { animation: firdaus-silau 7s -3.5s ease-in-out infinite; }
+@keyframes firdaus-silau { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+.adegan[data-adegan='malam-firdaus'] .pintu { perspective: calc(1100 * var(--q)); transform-origin: 50% 57%; }
+.adegan[data-adegan='malam-firdaus'] .daun-pintu { position: absolute; top: calc(80 * var(--q)); left: calc(55 * var(--q)); width: calc(145.4 * var(--q)); height: calc(660 * var(--q)); transform-origin: 0 50%; transition: transform 3.4s cubic-bezier(.6, .02, .2, 1) .35s, opacity .5s 3.1s, visibility 0s 3.7s; }
+.adegan[data-adegan='malam-firdaus'] .daun-pintu img { width: 100%; height: 100%; }
+.adegan[data-adegan='malam-firdaus'] .daun-pintu::after { content: ""; position: absolute; inset: 0; background: #021513; opacity: 0; transition: opacity 3s .4s; }
+.adegan[data-adegan='malam-firdaus'] .daun-pintu.kanan { left: calc(200 * var(--q)); transform-origin: 100% 50%; }
+.adegan[data-adegan='malam-firdaus'] .daun-pintu.kanan img { transform: scaleX(-1); }
+.adegan[data-adegan='malam-firdaus'][data-buka='true'] .daun-pintu { transform: rotateY(98deg); opacity: 0; visibility: hidden; }
+.adegan[data-adegan='malam-firdaus'][data-buka='true'] .daun-pintu.kanan { transform: rotateY(-98deg); }
+.adegan[data-adegan='malam-firdaus'][data-buka='true'] .daun-pintu::after { opacity: .75; }
+.adegan[data-adegan='malam-firdaus'] .limpah { opacity: 0; background: radial-gradient(60% 45% at 50% 62%, #fff0c4, #ffcf7a88 45%, transparent 75%); }
+.adegan[data-adegan='malam-firdaus'][data-buka='true'] .limpah { animation: firdaus-limpah 4.2s ease-out; }
+@keyframes firdaus-limpah { 0% { opacity: 0; } 32% { opacity: .95; } 100% { opacity: 0; } }
+.adegan[data-adegan='malam-firdaus'] .pelita .isi { transform-origin: 50% 0; animation: firdaus-ayun var(--t) ease-in-out infinite alternate; }
+.adegan[data-adegan='malam-firdaus'] .pelita .isi .nyala { position: absolute; width: 240%; left: -70%; top: 48%; animation: firdaus-lilin var(--n) ease-in-out infinite; }
+@keyframes firdaus-ayun { from { transform: rotate(-3.4deg); } to { transform: rotate(3.4deg); } }
+.adegan[data-adegan='malam-firdaus'] .pelita .p1 { left: calc(43 * var(--q)); top: calc(-22 * var(--q)); width: calc(76 * var(--q)); --t: 4.1s; --n: 3.1s; }
+.adegan[data-adegan='malam-firdaus'] .pelita .p2 { left: calc(288 * var(--q)); top: calc(-14 * var(--q)); width: calc(60 * var(--q)); --t: 3.5s; --n: 4.3s; animation-delay: -1.4s; }
+.adegan[data-adegan='malam-firdaus'] .bunga .rumpun { position: absolute; left: 0; top: 0; animation: firdaus-angin 6.5s ease-in-out infinite alternate; }
+.adegan[data-adegan='malam-firdaus'] .bunga .rumpun.kn { left: calc(400 * var(--q)); animation: firdaus-angin 7.8s -3s ease-in-out infinite alternate-reverse; }
+@keyframes firdaus-angin { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+.adegan[data-adegan='malam-firdaus'] .b { position: absolute; left: calc(var(--x) * var(--q)); top: calc(var(--y) * var(--q)); width: calc(var(--w) * var(--q)); }
+.adegan[data-adegan='malam-firdaus'] .b img { width: 100%; transform-origin: var(--px) var(--py); animation: firdaus-buai var(--t) var(--d) ease-in-out infinite alternate; }
+@keyframes firdaus-buai { from { transform: rotate(calc(var(--a) - var(--g))); } to { transform: rotate(calc(var(--a) + var(--g))); } }
+.adegan[data-adegan='malam-firdaus'] .debu i { position: absolute; left: var(--x); top: 100%; width: calc(var(--s) * var(--q)); animation: firdaus-terbang var(--t) var(--d) linear infinite; }
+.adegan[data-adegan='malam-firdaus'] .debu img { width: 100%; animation: firdaus-sipi 3.1s var(--d) ease-in-out infinite alternate; }
+@keyframes firdaus-terbang { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 80% { opacity: .9; } 100% { transform: translateY(calc(-700 * var(--q))); opacity: 0; } }
+@keyframes firdaus-sipi { from { transform: translateX(-90%) scale(.7); } to { transform: translateX(90%) scale(1.15); } }
+@keyframes firdaus-kilat { to { background-position: -250% 0; } }
+/* Tulisan, bingkai dan butang */
+[data-design='malam-firdaus'] { --a-tajuk: #f6dda0; }
+.kad-screen[data-adegan='malam-firdaus'] { --a-lebar: 118; --a-cahaya: radial-gradient(closest-side, #021c1ecc, #021c1e00); --a-sw: 124; --a-sy: 2; --a-ay: 134; }
+.adegan[data-adegan='malam-firdaus'] .isi { left: auto; top: auto; width: auto; }
+.kad-screen[data-adegan='malam-firdaus'] .adegan-segel > img { filter: drop-shadow(0 6px 12px #000a); animation: firdaus-pusing 60s linear infinite; }
+.kad-screen[data-adegan='malam-firdaus'] .adegan-segel::before { content: ''; position: absolute; inset: -40%; background: url(sinar.webp) center / contain; animation: firdaus-nafas 2.2s ease-in-out infinite alternate; }
+[data-design='malam-firdaus']:not([style*='--font-serif']) .kad-screen[data-adegan] :is(section, .adegan-segel) { --font-serif: Marcellus, 'Noto Serif SC', serif; }

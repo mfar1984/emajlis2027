@@ -1,43 +1,49 @@
 {
     "kod": "BU003",
+    "terbitan": 2,
     "nama": {
         "ms": "Wisteria",
         "en": "Wisteria",
         "zh": "紫藤"
     },
     "cerita": {
-        "ms": "Juntaian wisteria ungu dari atas kad, kelopaknya gugur ke bawah.",
-        "en": "Violet wisteria hanging from above, petals drifting to the bottom.",
-        "zh": "紫藤花串从上方垂落，花瓣轻轻飘下。"
+        "ms": "Berjalan perlahan melalui terowong bunga wisteria menuju gazebo, ditemani rama-rama dan kelopak yang gugur. Semuanya bergerak dalam 3D.",
+        "en": "A slow walk through a wisteria tunnel towards the gazebo, among butterflies and falling petals. Everything moves in 3D.",
+        "zh": "漫步穿过紫藤花隧道走向凉亭，蝴蝶飞舞、花瓣飘落，全程3D动态。"
     },
     "tema": "bunga",
     "harga": 25,
     "majlis": [
-        "engagement",
         "wedding",
+        "engagement",
         "aqiqah",
-        "party"
+        "party",
+        "graduation"
     ],
-    "huruf": "anggun",
-    "bukaan": "tirai",
+    "huruf": "skrip",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
     "ruang_tulisan": {
-        "atas": 42,
-        "bawah": 20
+        "atas": 18,
+        "bawah": 44
     },
     "warna": {
         "dinding": "#cdb9e4",
         "teks": "#2f1f49",
-        "kertas": "#fcfaff",
-        "tulisan": "#4a3470",
-        "garis": "#9a7bc9",
-        "pintu": "#7f61ab",
-        "hiasan": "#ece2f8",
-        "butang": "#5f4490",
-        "atas_butang": "#fff"
+        "kertas": "#fffcff",
+        "tulisan": "#41305c",
+        "garis": "#a78bcb",
+        "pintu": "#4b2a80",
+        "hiasan": "#ffffff",
+        "butang": "#6a3fa6",
+        "atas_butang": "#ffffff",
+        "muka": "#5a2f91"
     },
     "contoh": {
-        "nama": "Irdina & Haziq",
-        "singkatan": "I & H",
-        "oleh": "Zulkifli & Asmah"
+        "nama": "Arif & Sarah",
+        "singkatan": "A & S",
+        "oleh": "Kamal & Suraya"
     }
 }

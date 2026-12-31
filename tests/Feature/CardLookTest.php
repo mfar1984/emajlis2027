@@ -216,7 +216,7 @@ class CardLookTest extends TestCase
 
         $this->customer->update(['locale' => 'ms']);
         // Pelanggan yang membeli kad sahaja masih memilih rupa, tetapi bukan rekaan lain.
-        $this->dress($event, ['font' => 'allura'], ['card' => 'melur', 'changed' => ['', 'card']])->assertJsonValidationErrors('card');
+        $this->dress($event, ['font' => 'allura'], ['card' => 'putih-gading', 'changed' => ['', 'card']])->assertJsonValidationErrors('card');
         $this->dress($event, ['font' => 'allura'])->assertOk()->assertJson(['fixed' => true]);
         $this->get("/events/$event->id/preview")->assertOk()->assertSee('id="isi-kad"', false);
     }

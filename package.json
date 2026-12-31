@@ -36,9 +36,11 @@
         "@alpinejs/collapse": "^3.17.6",
         "@fontsource/alex-brush": "^6.0.1",
         "@fontsource/allura": "^6.0.1",
+        "@fontsource/amiri": "^6.0.1",
         "@fontsource/cinzel": "^6.0.0",
         "@fontsource/cormorant-garamond": "^6.0.1",
         "@fontsource/dancing-script": "^6.0.1",
+        "@fontsource/el-messiri": "^6.0.0",
         "@fontsource/fredoka": "^6.0.0",
         "@fontsource/italiana": "^6.0.0",
         "@fontsource/josefin-sans": "^6.0.1",
@@ -48,10 +50,12 @@
         "@fontsource/parisienne": "^6.0.0",
         "@fontsource/pinyon-script": "^6.0.1",
         "@fontsource/poiret-one": "^6.0.1",
+        "@fontsource/yeseva-one": "^6.0.2",
         "@mediabunny/aac-encoder": "^1.66.8",
         "@mediapipe/tasks-vision": "1.5.0",
         "alpinejs": "^3.17.6",
         "leaflet": "^1.9.4",
-        "mediabunny": "^1.66.8"
+        "mediabunny": "^1.66.8",
+        "three": "0.180.0"
     }
 }

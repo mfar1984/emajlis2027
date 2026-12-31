@@ -26,8 +26,8 @@ class Invitation
     {
         return $event->draft ?? match (true) {
             ! $event->card => null,
-            $event->card_version !== null => $this->catalog->kept($event->card, $event->card_version) ?? $this->catalog->everything()->get($event->card),
-            default => $this->catalog->everything()->get($event->card),
+            $event->card_version !== null => $this->catalog->kept($event->card, $event->card_version) ?? $this->catalog->owned($event->card),
+            default => $this->catalog->owned($event->card),
         };
     }
 
