@@ -333,7 +333,7 @@ export default (setup) => {
             remember.set(`${slug}:tona`, tone);
         },
 
-        /** Pilihan tetamu diingat dalam telefonnya. Pada mulanya Semula jadi, melainkan telefon sedang berjimat data atau pernah gagal. */
+        /** Pilihan tetamu diingat dalam telefonnya. Pada mulanya ia tertutup, supaya gambar kekal asli sehingga tetamu memilih kesan. */
         wake() {
             effects = createEffects(remember, (state) => {
                 this.effect = state;
@@ -341,8 +341,7 @@ export default (setup) => {
                 if (state === 'idle' && this.live) this.$nextTick(() => effects.prepare(this.look));
             });
             const saved = remember.get('cantik');
-            const first = navigator.connection?.saveData ? 'off' : 'natural';
-            const level = effects.crashed ? 'off' : [...Object.keys(LEVELS), 'own'].includes(saved?.level) ? saved.level : first;
+            const level = effects.crashed ? 'off' : [...Object.keys(LEVELS), 'own'].includes(saved?.level) ? saved.level : 'off';
             const value = (part) => Math.min(100, Math.max(0, Number(saved?.look?.[part]) || 0));
             this.level = level;
             this.look = level === 'own' ? Object.fromEntries(PARTS.map((part) => [part, value(part)])) : { ...LEVELS[level], blur: level === 'off' ? 0 : value('blur') };

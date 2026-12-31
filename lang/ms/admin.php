@@ -839,7 +839,7 @@ return [
         'needs_price' => 'Isi harga sebelum menjualnya.',
         'no_price' => 'Belum ada harga',
         'tones' => 'Tona filem',
-        'tones_about' => 'Tona yang boleh dipilih tetamu, juga digunakan dalam demo di laman utama. Tona pertama yang hidup dipilih untuk mereka.',
+        'tones_about' => 'Tona yang boleh dipilih tetamu selain Original, yang sentiasa ada dan dipilih dahulu. Ia juga digunakan dalam demo di laman utama.',
         'tones_min' => 'Kekalkan sekurang-kurangnya satu tona.',
     ],
 

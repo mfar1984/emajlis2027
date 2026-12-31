@@ -133,6 +133,9 @@ html:has(> .km) { font-size: 16px; }
 /* Telefon menegak yang kecil: mesej di sebelah butang di kiri, bukan di atasnya. */
 @media (orientation: portrait) and (max-height: 600px) { .km-pesan { margin-left: 62px; } .km-zum { height: 176px; margin-top: 0; } }
 @media (max-width: 359px) { .km-tahap button { padding: 0 10px; } .km-panel-flash .km-tahap button { padding: 0 8px; font-size: 14px; } }
+/* Empat tona, termasuk Original, muat sebaris pada kebanyakan telefon. */
+#tona .km-tahap button { padding: 0 10px; }
+@media (max-width: 389px) { #tona .km-tahap button { padding: 0 7px; font-size: 14px; } }
 
 /* Telefon melintang: butang ambil gambar di kanan, di bawah ibu jari. */
 @media (orientation: landscape) and (max-height: 560px) {

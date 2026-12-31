@@ -988,7 +988,7 @@
     "majlis.manage": "Manage event",
     "tempah.cover": "Use what is left of your package",
     "tempah.cover.about": "The package you paid for still covers another event. Card and camera are included.",
-    "kamera.about": "Take up to :n film-style photos. No app and no sign-in.",
+    "kamera.about": "Take up to :n photos. No app and no sign-in.",
     "kamera.seen.hosts": "Your photos go to the hosts.",
     "kamera.seen.guests": "Your photos go to the hosts, and other guests may see them.",
     "kamera.open": "Open camera",
