@@ -1323,7 +1323,7 @@ return [
         'screen_review' => 'Luluskan sebelum skrin dewan',
         'screen_review_about' => 'Gambar dan ucapan menunggu kelulusan tuan rumah.',
         'screen_wishes' => 'Tunjukkan ucapan pada skrin dewan',
-        'screen_wishes_about' => 'Ucapan yang ditulis oleh tetamu pada kad.',
+        'screen_wishes_about' => 'Ucapan yang ditulis oleh tetamu pada kad, atau pada kamera jika acara tiada kad.',
         'screen_style' => 'Gaya skrin dewan',
         'screen_decor' => 'Latar, logo dan tulisan skrin dewan',
         'screen_decor_about' => 'Pilih latar dan susun logo. Skrin yang sedang dibuka berubah dalam beberapa saat.',

@@ -33,13 +33,14 @@
             <div class="km-cahaya" x-show="firing && ! back" x-cloak aria-hidden="true"></div>
 
             <header class="km-atas">
-                <div class="km-siapa-di"><b>{{ $event->name }}</b>@if ($event->camera_only)<button type="button" class="km-siapa" x-on:click="$refs.siapa.showModal()" x-text="name || @js(__('gambar.sign'))">{{ __('gambar.sign') }}</button>@else<span><span x-text="name"></span>@if ($table), {{ $table }}@endif</span>@endif</div>
+                <div class="km-siapa-di"><b>{{ $event->name }}</b>@if ($event->camera_only)<button type="button" class="km-siapa" x-on:click="$refs.siapa.showModal()" x-text="name || @js($sign = __($setup['wish'] ? 'gambar.wish.title' : 'gambar.sign'))">{{ $sign }}</button>@else<span><span x-text="name"></span>@if ($table), {{ $table }}@endif</span>@endif</div>
                 <p class="km-baki" role="status"><b x-text="left"></b>{{ __('kamera.say.left') }}</p>
             </header>
 
             <div class="km-alat" x-show="! panel && ! running">
                 <button type="button" x-show="retouch && left" x-on:click="panel = 'cantik'" aria-controls="cantik" x-bind:aria-expanded="panel === 'cantik'"><span><x-kamera.ikon name="cantik" /></span>{{ __('kamera.retouch') }}</button>
                 <button type="button" x-show="tones.length > 1" x-on:click="panel = 'tona'" aria-controls="tona" x-bind:aria-expanded="panel === 'tona'" aria-label="{{ __('album.tone') }}"><span><x-kamera.ikon name="tone" /></span>{{ __('kamera.tone') }}</button>
+                @if ($setup['wish'])<button type="button" x-on:click="$refs.siapa.showModal()"><span><x-kamera.ikon name="wish" /></span>{{ __('gambar.wish') }}</button>@endif
                 @if ($event->voice_on)<button type="button" x-show="canRecord" x-on:click="openVoice" x-bind:disabled="! voiceLeft"><span><x-kamera.ikon name="mic" /></span>{{ __('kamera.voice') }}</button>@endif
                 @if (! $preview && $event->guestsMayView())<a href="{{ route('kad.album', $event->slug) }}"><span><x-kamera.ikon name="album" /></span>{{ __('urus.tab.urus.album') }}</a>@endif
             </div>
@@ -129,13 +130,16 @@
         @if ($frame)<x-kamera.kongsi :$frame />@endif
 
         @if ($event->camera_only)<dialog class="km-sheet" x-ref="siapa" x-on:close="unsign" aria-labelledby="tajuk-siapa">
-            <h2 id="tajuk-siapa">{{ __('gambar.sign') }}</h2>
-            <p class="km-mu">{{ __('gambar.sign.about') }}</p>
+            <h2 id="tajuk-siapa" @if ($setup['wish']) tabindex="-1" autofocus @endif>{{ __($setup['wish'] ? 'gambar.wish.title' : 'gambar.sign') }}</h2>
+            <p class="km-mu">{{ __($setup['wish'] ? 'gambar.wish.about' : 'gambar.sign.about') }}</p>
             <form class="km-form" x-on:submit.prevent="sign()">
-                <input type="text" x-model="name" x-on:input="taken = ''" x-bind:readonly="checking" x-bind:aria-invalid="Boolean(taken)" aria-describedby="nama-diguna" maxlength="80" autocomplete="name" enterkeyhint="done" aria-label="{{ __('jemput.your.name') }}">
+                {{-- Ucapan di skrin dewan sentiasa berakhir dengan nama, jadi nama diperlukan apabila ucapan ditulis. --}}
+                <input type="text" x-model="name" x-on:input="taken = ''" x-bind:readonly="checking" x-bind:aria-invalid="Boolean(taken)" x-bind:required="Boolean(wish.trim())" aria-describedby="nama-diguna" maxlength="80" autocomplete="name" enterkeyhint="done" aria-label="{{ __('jemput.your.name') }}" @if ($setup['wish']) placeholder="{{ __('jemput.your.name') }}" @endif>
+                @if ($setup['wish'])<textarea x-model="wish" x-bind:readonly="checking" maxlength="{{ config('site.camera.wish') }}" rows="3" aria-label="{{ __('gambar.wish.write') }}" placeholder="{{ __('gambar.wish.write') }}"></textarea>@endif
                 <p class="km-sm km-warn" role="alert" id="nama-diguna" x-show="taken" x-cloak x-text="taken"></p>
                 <button class="km-btn" x-bind:disabled="checking" x-text="checking ? @js(__('kamera.name.checking')) : @js(__('urus.save'))">{{ __('urus.save') }}</button>
                 <button type="button" class="km-btn km-line" x-show="taken" x-cloak x-on:click="sign(true)">{{ __('kamera.name.mine') }}</button>
+                @if ($setup['wish'])<button type="button" class="km-btn km-line" x-on:click="$refs.siapa.close()" x-text="asked ? @js(__('urus.close')) : @js(__('gambar.wish.skip'))">{{ __('gambar.wish.skip') }}</button>@endif
             </form>
             <p class="km-sm km-mu"><a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>
         </dialog>@endif

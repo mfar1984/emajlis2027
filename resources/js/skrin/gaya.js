@@ -2,7 +2,7 @@
  | Gaya tayangan. Setiap gaya ada open() untuk melukis latarnya, show(list, back) untuk menunjukkan
  | item pertama dalam senarai, dan drop(ada) untuk membuang gambar yang sudah disorok.
  | show() memulangkan berapa item yang digunakan, kerana album menunjukkan beberapa sekali gus.
- | Item: { id, url, small, r (lebar dibahagi tinggi), name, table, fresh } atau { id, wish, name }.
+ | Item: { id, url, small, r (lebar dibahagi tinggi), name, table, words (ucapan tetamu pada gambar itu, jika ada), fresh } atau { id, wish, name }.
  */
 import { fireworks, stadium } from './kilau';
 
@@ -20,10 +20,16 @@ const fit = (text, most) => {
 
 /**
  * @param {HTMLElement} stage
- * @param {{ cap: () => boolean, move: () => boolean, moment: () => string|undefined, t: (key: string) => string, name: string }} view
+ * @param {{ cap: () => boolean, say: () => boolean, move: () => boolean, moment: () => string|undefined, t: (key: string) => string, name: string }} view
  */
 export default function styles(stage, view) {
     const tag = (item) => item.fresh ? `<span class="sk-tag">${esc(view.t('fresh'))}</span>` : '';
+    /** Ucapan yang ditulis bersama gambar. Ia dipaparkan dahulu, kemudian nama tetamu di hujungnya. */
+    const says = (item) => view.say() && item.words;
+    const said = (item) => `<q>${esc(item.words)}</q>${item.name ? `<b>${esc(item.name)}</b>` : ''}`;
+    const foot = (item, hand = '') => says(item) ? `<p class="sk-ujar ${hand}">${said(item)}</p>${view.cap() && item.table ? `<p>${esc(item.table)}</p>` : ''}` : view.cap() ? `<p class="${hand}">${esc(item.name)}</p><p>${esc(item.table)}</p>` : '';
+    /** `most` ialah bahagian tinggi skrin yang boleh diisi oleh ucapan itu. */
+    const trim = (el, most) => { const words = el.querySelector('.sk-ujar q'); if (words) fit(words, innerHeight * most); };
     const go = (el, frames, ms, more = {}) => el.animate(frames, { duration: view.move() ? ms : 1, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both', ...more });
     const after = (animation, run) => animation.finished.then(run, () => {});
 
@@ -86,13 +92,16 @@ export default function styles(stage, view) {
                 el.className = 'sk-utama sk-surat sk-hand';
                 el.innerHTML = `<i class="sk-klip"></i><blockquote>${esc(item.wish)}</blockquote><p>${esc(item.name)}</p>`;
             } else {
-                const h = wide(item) ? Math.min(41, 45.4 / item.r + 9) : 48;
+                // Ucapan memerlukan kaki yang lebih tinggi, jadi gambarnya dikecilkan sedikit.
+                const base = says(item) ? 15 : 9;
+                const h = wide(item) ? Math.min(base + 32, 45.4 / item.r + base) : 48;
                 el.className = 'sk-utama';
-                el.style.cssText = `--h:calc(${h} * var(--u));--w:calc(${Math.min(48, (h - 9) * item.r + 2.6)} * var(--u))`;
-                el.innerHTML = `<i class="sk-klip"></i>${tag(item)}${image(item)}<footer>${view.cap() ? `<p class="sk-hand">${esc(item.name)}</p><p>${esc(item.table)}</p>` : ''}</footer>`;
+                el.style.cssText = `--h:calc(${h} * var(--u));--w:calc(${Math.min(48, (h - base) * item.r + 2.6)} * var(--u));--kaki:calc(${base} * var(--u))`;
+                el.innerHTML = `<i class="sk-klip"></i>${tag(item)}${image(item)}<footer>${foot(item, 'sk-hand')}</footer>`;
                 this.hang(item);
             }
             stage.append(el);
+            trim(el, .15);
             if (item.wish) {
                 fit(el.querySelector('blockquote'), innerHeight * .5);
                 el.style.setProperty('--h', `${el.offsetHeight}px`);
@@ -128,13 +137,14 @@ export default function styles(stage, view) {
             } else {
                 el.className = `sk-syot ${wide(item) ? 'sk-lebar' : 'sk-tegak'} ${this.flip ? 'sk-b' : ''}`;
                 const photo = image(item, 'class="sk-dekat"');
-                el.innerHTML = `${wide(item) ? photo : `${small(item, 'class="sk-kabur"')}<div class="sk-panel">${photo}</div>`}<div class="sk-kata">${tag(item)}${view.cap() ? `<h2>${esc(item.name)}</h2><p>${esc(item.table)}</p>` : ''}</div>`;
+                el.innerHTML = `${wide(item) ? photo : `${small(item, 'class="sk-kabur"')}<div class="sk-panel">${photo}</div>`}<div class="sk-kata">${tag(item)}${says(item) ? `<h2>${esc(item.words)}</h2><p>${esc(who(item))}</p>` : view.cap() ? `<h2>${esc(item.name)}</h2><p>${esc(item.table)}</p>` : ''}</div>`;
             }
             const old = [...stage.querySelectorAll('.sk-syot')];
             const curtain = stage.querySelector('.sk-tirai');
             curtain.before(el);
             const words = el.querySelector('.sk-kata');
             if (item.wish) fit(words.firstElementChild, words.clientHeight * .78);
+            else if (says(item)) fit(words.querySelector('h2'), innerHeight * (wide(item) ? .2 : .34));
             if (! this.first) {
                 // Songket melintasi skrin, dan gambar baharu terbuka betul-betul di belakangnya.
                 const easing = 'cubic-bezier(.6,.05,.3,1)';
@@ -162,11 +172,12 @@ export default function styles(stage, view) {
         /** Satu muka surat mengambil satu ucapan, satu gambar, atau dua gambar melintang. Tanpa item, ia menunjukkan nama majlis. */
         page([a, b], odd) {
             const photo = (item, box, turn) => `<figure class="sk-foto" style="${box};rotate:${turn}deg">${tag(item)}${image(item)}</figure>`;
-            const note = (item, box) => view.cap() ? `<p class="sk-nota sk-hand" style="${box}">${esc(item.name)}<small>${esc(item.table)}</small></p>` : '';
+            const note = (item, box) => says(item) ? `<p class="sk-nota sk-hand sk-ujar" style="${box}">${said(item)}</p>` : view.cap() ? `<p class="sk-nota sk-hand" style="${box}">${esc(item.name)}<small>${esc(item.table)}</small></p>` : '';
             if (! a) return [`<figure class="sk-puisi"><blockquote class="sk-tajuk">${esc(view.name)}</blockquote></figure>`, 0];
             if (a.wish) return [`<figure class="sk-puisi sk-hand"><blockquote>${esc(a.wish)}</blockquote><figcaption>${esc(a.name)}</figcaption></figure>`, 1];
-            if (wide(a) && ! a.fresh && b && ! b.wish && ! b.fresh && wide(b)) return [photo(a, 'left:7%;top:6%;width:72%;height:39%', -2) + photo(b, 'right:7%;top:51%;width:72%;height:39%', 1.6) + note(a, 'right:2%;top:14%;width:18%;font-size:calc(1.75*var(--p))') + note(b, 'left:2%;top:64%;width:18%;font-size:calc(1.75*var(--p))'), 2];
+            if (wide(a) && ! a.fresh && ! says(a) && b && ! b.wish && ! b.fresh && ! says(b) && wide(b)) return [photo(a, 'left:7%;top:6%;width:72%;height:39%', -2) + photo(b, 'right:7%;top:51%;width:72%;height:39%', 1.6) + note(a, 'right:2%;top:14%;width:18%;font-size:calc(1.75*var(--p))') + note(b, 'left:2%;top:64%;width:18%;font-size:calc(1.75*var(--p))'), 2];
             if (wide(a)) return [photo(a, 'left:5.5%;top:12%;width:89%;height:57%', odd ? 1.4 : -1.4) + note(a, 'left:8%;right:8%;top:76%'), 1];
+            if (says(a)) return [photo(a, a.r > .9 ? 'left:14%;top:7%;width:72%;height:58%' : 'left:20%;top:6%;width:60%;height:65%', odd ? -1.2 : 1.2) + note(a, `left:8%;right:8%;top:${a.r > .9 ? 70 : 75}%`), 1];
             return [photo(a, a.r > .9 ? 'left:11%;top:9%;width:78%;height:63%' : 'left:16%;top:6%;width:68%;height:74%', odd ? -1.2 : 1.2) + note(a, `left:8%;right:8%;top:${a.r > .9 ? 78 : 84}%`), 1];
         },
         show(list, back) {
@@ -180,6 +191,8 @@ export default function styles(stage, view) {
                 page.innerHTML = html;
                 const text = page.querySelector('blockquote');
                 if (text) fit(text, page.clientHeight * .6);
+                const words = page.querySelector('.sk-ujar q');
+                if (words) fit(words, page.clientHeight * .14);
             };
             if (this.first || ! view.move()) {
                 lay(L, left);
@@ -247,10 +260,10 @@ export default function styles(stage, view) {
                 el.innerHTML = `${tape}<blockquote>${esc(item.wish)}</blockquote><p>${esc(item.name)}</p>`;
             } else {
                 // Lebar dan tinggi gambar mengikut bentuk asalnya, dalam unit --u.
-                const h = Math.min(38, 47 / item.r);
+                const h = Math.min(says(item) ? 32 : 38, 47 / item.r);
                 el.className = 'sk-besar';
                 el.style.cssText = `--h:calc(${h} * var(--u));--w:calc(${h * item.r} * var(--u))`;
-                el.innerHTML = `${tape}${tag(item)}<div>${image(item)}</div><footer>${view.cap() ? `<p class="sk-hand">${esc(item.name)}</p><p>${esc(item.table)}</p>` : ''}</footer>`;
+                el.innerHTML = `${tape}${tag(item)}<div>${image(item)}</div><footer>${foot(item, 'sk-hand')}</footer>`;
             }
             return el;
         },
@@ -260,6 +273,7 @@ export default function styles(stage, view) {
             if (! item.wish) this.hang(item);
             stage.append(el);
             if (item.wish) fit(el.querySelector('blockquote'), innerHeight * .5);
+            trim(el, .14);
             this.hero = el;
             this.tilt = this.tilt === 1.6 ? -1.6 : 1.6;
             const [turn, side] = [this.tilt, back ? -1 : 1];
@@ -334,7 +348,8 @@ export default function styles(stage, view) {
             else {
                 now.querySelector('img').src = item.url;
                 now.insertAdjacentHTML('beforeend', tag(item));
-                if (view.cap()) now.firstElementChild.insertAdjacentHTML('beforeend', `<footer><p>${esc(item.name)}</p><p>${esc(item.table)}</p></footer>`);
+                if (foot(item)) now.firstElementChild.insertAdjacentHTML('beforeend', `<footer>${foot(item)}</footer>`);
+                trim(now, .11);
             }
             this.now = now;
             this.moving?.cancel();
@@ -388,9 +403,10 @@ export default function styles(stage, view) {
             const [w, h] = item.wish ? [60, 42] : wide(item) ? [Math.min(56, 38 * item.r), Math.min(38, 56 / item.r)] : [Math.max(30, 41 * Math.min(.95, item.r)), 41];
             el.className = `sk-bunga ${item.wish ? 'sk-ayat' : ''}`;
             el.style.cssText = `--w:calc(${w} * var(--u));--h:calc(${h} * var(--u))`;
-            el.innerHTML = `<div class="sk-bujur">${item.wish ? `<blockquote>${esc(item.wish)}</blockquote><p>${esc(item.name)}</p>` : image(item)}</div>${wreath(w, h)}${tag(item)}${! item.wish && view.cap() && item.name ? `<p class="sk-reben">${esc(item.name)}${item.table ? `<small>${esc(item.table)}</small>` : ''}</p>` : ''}`;
+            el.innerHTML = `<div class="sk-bujur">${item.wish ? `<blockquote>${esc(item.wish)}</blockquote><p>${esc(item.name)}</p>` : image(item)}</div>${wreath(w, h)}${tag(item)}${says(item) ? `<p class="sk-reben sk-ujar">${said(item)}</p>` : ! item.wish && view.cap() && item.name ? `<p class="sk-reben">${esc(item.name)}${item.table ? `<small>${esc(item.table)}</small>` : ''}</p>` : ''}`;
             stage.append(el);
             if (item.wish) fit(el.querySelector('blockquote'), el.clientHeight * .52);
+            trim(el, .1);
             this.hero = el;
             // Bunga lama menguncup, kemudian bunga baharu mekar dan gambar terbuka dari tengah.
             const wait = old && view.move() ? 450 : 0;
@@ -432,13 +448,14 @@ export default function styles(stage, view) {
             el.className = `sk-tanglung sk-agung ${item.wish ? 'sk-pesan' : ''}`;
             if (item.wish) el.innerHTML = `<div><blockquote>${esc(item.wish)}</blockquote><p>${esc(item.name)}</p></div><i></i>`;
             else {
-                const h = Math.min(34, 48 / item.r);
+                const h = Math.min(says(item) ? 28 : 34, 48 / item.r);
                 el.style.cssText = `--h:calc(${h} * var(--u));--w:calc(${h * item.r} * var(--u))`;
-                el.innerHTML = `${tag(item)}<div>${image(item)}</div><footer>${view.cap() ? `<p>${esc(item.name)}</p><p>${esc(item.table)}</p>` : ''}</footer><i></i>`;
+                el.innerHTML = `${tag(item)}<div>${image(item)}</div><footer>${foot(item)}</footer><i></i>`;
                 this.hang(item);
             }
             stage.append(el);
             if (item.wish) fit(el.querySelector('blockquote'), innerHeight * .42);
+            trim(el, .13);
             this.hero = el;
             const at = 'translate(-50%, -50%)';
             const [low, high] = back ? [-1, 1] : [1, -1];
@@ -469,6 +486,7 @@ export default function styles(stage, view) {
             if (! item.wish) this.hang(item);
             stage.append(el);
             if (item.wish) fit(el.querySelector('blockquote'), innerHeight * .46);
+            trim(el, .14);
             this.hero = el;
             this.tilt = this.tilt === 1.4 ? -1.4 : 1.4;
             el.dataset.turn = this.tilt;
@@ -502,6 +520,7 @@ export default function styles(stage, view) {
             if (! item.wish) this.hang(item);
             stage.append(el);
             if (item.wish) fit(el.querySelector('blockquote'), innerHeight * .5);
+            trim(el, .14);
             this.hero = el;
             this.tilt = this.tilt === 1.8 ? -1.8 : 1.8;
             el.dataset.turn = this.tilt;

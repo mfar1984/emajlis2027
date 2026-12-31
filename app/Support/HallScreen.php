@@ -110,6 +110,8 @@ class HallScreen
             return ['style' => $event->screen_style, 'decor' => ScreenDecor::of($event), 'clock' => $event->clock(), 'photos' => [], 'wishes' => [], 'count' => [0, 0]];
         }
 
+        $words = $event->takesWishes();
+
         return [
             'style' => $event->screen_style,
             'decor' => ScreenDecor::of($event),
@@ -120,8 +122,8 @@ class HallScreen
             'draw' => Draws::live($event),
             // Jumlah gambar, dan berapa telefon yang menghantarnya.
             'count' => [self::photos($event)->count(), self::photos($event)->distinct()->count('device')],
-            'photos' => self::photos($event)->latest('id')->limit(self::PHOTOS)->get(['id', 'guest', 'table_label'])
-                ->map(fn (Media $photo) => ['id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label])->all(),
+            'photos' => self::photos($event)->latest('id')->limit(self::PHOTOS)->get(['id', 'guest', 'table_label', ...$words ? ['wish'] : []])
+                ->map(fn (Media $photo) => ['id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, ...$words && $photo->wish ? ['words' => $photo->wish] : []])->all(),
             'wishes' => self::wishes($event)->latest('answered_at')->latest('id')->limit(self::WISHES)->get(['id', 'name', 'wish'])
                 // Ucapan yang disunting ialah ucapan baharu bagi skrin.
                 ->map(fn (Rsvp $rsvp) => ['id' => $rsvp->id.'-'.self::stamp($rsvp->wish), 'name' => $rsvp->name, 'text' => $rsvp->wish])->all(),

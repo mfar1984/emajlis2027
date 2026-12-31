@@ -40,8 +40,12 @@
                     <div class="d-gaya-semua">@foreach (App\Support\HallScreen::STYLES as $style)<label class="d-opt d-gaya" title="{{ __("skrin.$style.about") }}"><input type="radio" name="screen_style" value="{{ $style }}" @checked($style === $event->screen_style) x-on:change="$el.form.submit()"><x-skrin.gaya :name="$style" /><b>{{ __("skrin.$style") }}</b></label>@endforeach</div>
                     <h2 class="d-h2 d-mt">{{ __('skrin.settings') }}</h2>
                     <x-customer.switch name="screen_review" :on="$event->screen_review" :title="__('skrin.review')" :about="__('skrin.review.about')" x-on:change="$el.form.submit()" />
+                    @if ($event->camera_only)
+                    <x-customer.switch name="screen_wishes" :on="$event->screen_wishes" :title="__('skrin.wishes')" :about="__('skrin.wishes.camera')" x-on:change="$el.form.submit()" />
+                    @else
                     <x-customer.switch name="screen_wishes" :on="$event->screen_wishes && $event->wishes_on" :title="__('skrin.wishes')" :about="$event->wishes_on ? __('skrin.wishes.about') : __('skrin.wishes.card')" :disabled="! $event->wishes_on" x-on:change="$el.form.submit()" />
                     @unless ($event->wishes_on)<input type="hidden" name="screen_wishes" value="{{ (int) $event->screen_wishes }}">@endunless
+                    @endif
                     <noscript><button class="d-btn d-pri">{{ __('urus.save') }}</button></noscript>
                 </form>
             </aside>
@@ -56,6 +60,7 @@
                         <article x-bind:aria-busy="busy === item.key">
                             <template x-if="item.kind === 'photo'"><img x-bind:src="item.src" alt="" loading="lazy"></template>
                             <template x-if="item.kind === 'wish'"><blockquote x-text="item.text"></blockquote></template>
+                            <template x-if="item.kind === 'photo' && item.text"><p x-text="item.text"></p></template>
                             <p><b x-text="item.name"></b> <span x-text="item.table"></span></p>
                             <div>
                                 <button type="button" class="d-btn" x-show="tab !== 'showing' && sure !== item.key" x-bind:class="tab === 'waiting' && 'd-pri'" x-on:click="mark(item, true)"><x-customer.icon name="tick" />{{ __('album.show') }}</button>

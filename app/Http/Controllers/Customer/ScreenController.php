@@ -87,11 +87,13 @@ class ScreenController extends Controller
     public function preview(Event $event, Screen $screen, ?string $file = null, ?Closure $song = null): Response
     {
         app()->setLocale($event->locale);
+        // Tanpa kad, ucapan datang bersama gambar.
+        $words = [-1 => __('kad.wish2'), -4 => __('kad.wish1')];
 
         return $screen->screen($event, [
-            'photos' => $photos = Screen::samples(),
+            'photos' => $photos = array_map(fn (array $photo) => [...$photo, ...$event->takesWishes() && isset($words[$photo['id']]) ? ['words' => $words[$photo['id']]] : []], Screen::samples()),
             'count' => [count($photos), count($photos)],
-            'wishes' => array_map(fn (int $n, string $guest) => ['id' => "contoh-$n", 'name' => $guest, 'text' => __("kad.wish$n")], [1, 2], ['Pak Long', 'Jia Wen']),
+            'wishes' => $event->camera_only ? [] : array_map(fn (int $n, string $guest) => ['id' => "contoh-$n", 'name' => $guest, 'text' => __("kad.wish$n")], [1, 2], ['Pak Long', 'Jia Wen']),
         ], null, $file ?? lroute('urus.skrin.fail', ['event' => $event, 'file' => ':id']), $song ?? fn (Song $song) => lroute('lagu', ['song' => $song]));
     }
 
@@ -138,7 +140,7 @@ class ScreenController extends Controller
             [$photos, $wishes] = [HallScreen::photos($event, $state), HallScreen::wishes($event, $state)];
             $counts[$state] = $photos->count() + $wishes->count();
             $items[$state] = collect()
-                ->concat($photos->latest('id')->limit($rows)->get()->map(fn (Media $photo) => ['key' => "photo-$photo->id", 'kind' => 'photo', 'id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'src' => lroute('urus.album.fail', ['event' => $event, 'media' => $photo]).'?small=1', 'at' => $photo->created_at?->timestamp ?? 0]))
+                ->concat($photos->latest('id')->limit($rows)->get()->map(fn (Media $photo) => ['key' => "photo-$photo->id", 'kind' => 'photo', 'id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'text' => $event->takesWishes() ? $photo->wish : null, 'src' => lroute('urus.album.fail', ['event' => $event, 'media' => $photo]).'?small=1', 'at' => $photo->created_at?->timestamp ?? 0]))
                 ->concat($wishes->latest('answered_at')->latest('id')->limit($rows)->get()->map(fn (Rsvp $rsvp) => ['key' => "wish-$rsvp->id", 'kind' => 'wish', 'id' => $rsvp->id, 'name' => $rsvp->name, 'text' => $rsvp->wish, 'stamp' => HallScreen::stamp($rsvp->wish), 'at' => $rsvp->answered_at?->timestamp ?? 0]))
                 ->sortByDesc('at')->take($rows)->values()->all();
         }

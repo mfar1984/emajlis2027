@@ -60,7 +60,7 @@ return [
             ],
             'keeping' => ['Berapa lama kami menyimpannya',
                 [
-                    '**Album:** tetamu tidak lagi boleh membuka album apabila tempohnya tamat. Tuan rumah masih boleh membukanya sekurang-kurangnya :grace_days hari lagi. Selepas itu, gambar dan nota suara, bersama nama tetamu yang disimpan dengannya, dipadam untuk selamanya. Kami menghantar e-mel kepada tuan rumah sebelum ini berlaku. Album mungkin disimpan lebih lama jika tempohnya dilanjutkan.',
+                    '**Album:** tetamu tidak lagi boleh membuka album apabila tempohnya tamat. Tuan rumah masih boleh membukanya sekurang-kurangnya :grace_days hari lagi. Selepas itu, gambar dan nota suara, bersama nama tetamu dan ucapan yang ditulis pada kamera, dipadam untuk selamanya. Kami menghantar e-mel kepada tuan rumah sebelum ini berlaku. Album mungkin disimpan lebih lama jika tempohnya dilanjutkan.',
                     '**Kad, senarai tetamu, RSVP dan ucapan bertulis:** disimpan bersama majlis sehingga tuan rumah atau tetamu meminta kami memadamnya. Ia tidak dipadam bersama album.',
                     '**Akaun dan tiket:** disimpan sehingga anda meminta kami memadamnya.',
                     '**Tempahan dan bayaran:** disimpan sekurang-kurangnya 7 tahun untuk cukai dan perakaunan. Notis teknikal yang diterima daripada CHIP dipadam selepas 90 hari.',

@@ -24,7 +24,7 @@
         <x-customer.album-ends :$event />
 
         @if (! $any && $event->album_deleted_at)
-            <div class="d-ban"><span>{{ __('album.deleted', ['date' => $event->album_deleted_at->setTimezone(config('admin.timezone'))->locale($locale)->isoFormat('LL')]) }}</span></div>
+            <div class="d-ban"><span>{{ __($event->camera_only ? 'album.deleted.camera' : 'album.deleted', ['date' => $event->album_deleted_at->setTimezone(config('admin.timezone'))->locale($locale)->isoFormat('LL')]) }}</span></div>
         @elseif (! $any)
             <div class="d-pair">
                 <div class="d-cam">
@@ -89,7 +89,7 @@
                 </section>@endif
                 <section class="d-box">
                     <h2 class="d-h2">{{ __('album.wishes') }}</h2>
-                    @forelse ($wishes as $wish)<div class="d-li"><span class="d-av">{{ Str::upper(Str::substr($wish->name, 0, 1)) }}</span><span><b>{{ $wish->name }}</b><small>{{ $wish->wish }}</small></span></div>@empty<p class="d-mu d-mt">{{ __('album.wishes.none') }}</p>@endforelse
+                    @forelse ($wishes as $wish)<div class="d-li"><span class="d-av">{{ Str::upper(Str::substr((string) $wish->name, 0, 1)) }}</span><span><b>{{ $wish->name }}</b><small>{{ $wish->wish }}</small></span></div>@empty<p class="d-mu d-mt">{{ __('album.wishes.none') }}</p>@endforelse
                     <x-customer.pages :rows="$wishes" />
                 </section>
             </div>

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Event;
 use App\Models\Media;
 use GdImage;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -66,7 +67,7 @@ class Album
     /**
      * Simpan satu gambar atau nota suara. False bermaksud filem telefon ini, atau album ini, sudah penuh.
      *
-     * @param  array{kind: string, guest: ?string, device: string, key: string, tone: ?string, seconds: ?int, table: ?string}  $about
+     * @param  array{kind: string, guest: ?string, wish?: ?string, device: string, key: string, tone: ?string, seconds: ?int, table: ?string}  $about
      * @param  ?UploadedFile  $original  gambar yang sama sebelum kesan "Cantik" dipakai dalam telefon
      * @param  ?UploadedFile  $stamp  cap nama, tarikh dan masa sebagai PNG lut sinar
      */
@@ -105,7 +106,7 @@ class Album
 
                 StrayFiles::forget($paths);
                 $event->media()->create([
-                    'kind' => $about['kind'], 'disk' => $disk, 'mime' => $files['mime'], 'guest' => $about['guest'], 'table_label' => $about['table'],
+                    'kind' => $about['kind'], 'disk' => $disk, 'mime' => $files['mime'], 'guest' => $about['guest'], 'wish' => $about['wish'] ?? null, 'table_label' => $about['table'],
                     'path' => $files['path'][0], 'thumb' => $files['thumb'][0] ?? null, 'untoned' => $files['original'][0] ?? null,
                     'size' => array_sum(array_map(fn (?array $each) => strlen($each[1] ?? ''), [$files['path'], $files['thumb'] ?? null, $files['original'] ?? null])),
                     'tone' => $about['tone'], 'seconds' => $about['seconds'], 'device' => self::device($about['device']), 'upload_key' => $about['key'],
@@ -194,7 +195,7 @@ class Album
         $rows = $event->media()->orderBy('id')
             ->when($what === 'original', fn ($media) => $media->where('kind', 'photo'))
             ->when($what === 'starred', fn ($media) => $media->whereNotNull('starred_at'));
-        $wishes = $what === 'all' ? $event->rsvps()->whereNotNull('wish')->orderBy('answered_at')->get(['name', 'wish']) : collect();
+        $wishes = $what === 'all' ? self::wishes($event)->reorder()->oldest('at')->get() : collect();
         $folders = ['photo' => __('album.zip.photos'), 'video' => __('album.zip.videos'), 'voice' => __('album.zip.voices')];
 
         return response()->stream(function () use ($rows, $what, $wishes, $folders) {
@@ -216,7 +217,7 @@ class Album
             }
 
             if ($wishes->isNotEmpty()) {
-                $zip->addFile(__('album.zip.wishes').'.txt', "\u{FEFF}".$wishes->map(fn ($rsvp) => "$rsvp->name\r\n$rsvp->wish")->implode("\r\n\r\n"));
+                $zip->addFile(__('album.zip.wishes').'.txt', "\u{FEFF}".$wishes->map(fn ($rsvp) => trim("$rsvp->name\r\n$rsvp->wish"))->implode("\r\n\r\n"));
             }
 
             if ($missing) {
@@ -239,6 +240,19 @@ class Album
         $extension = $media->kind === 'photo' && $original ? 'jpg' : pathinfo($media->path, PATHINFO_EXTENSION);
 
         return implode('-', array_filter([sprintf('%04d', $media->id), Str::slug((string) $media->table_label), Str::limit(Str::slug((string) $media->guest), 40, ''), $original ? 'asal' : null])).".$extension";
+    }
+
+    /**
+     * Ucapan bertulis, yang terbaharu dahulu: dari RSVP pada kad, atau dari kamera bagi acara tanpa kad.
+     * Pada kamera, ucapan yang sama dibawa oleh setiap gambar tetamu itu, jadi ia disenaraikan sekali sahaja.
+     */
+    public static function wishes(Event $event): Builder
+    {
+        $wishes = $event->camera_only
+            ? $event->media()->toBase()->whereNotNull('wish')->selectRaw('guest as name, wish, max(created_at) as at, max(id) as id')->groupBy('device', 'guest', 'wish')
+            : $event->rsvps()->toBase()->whereNotNull('wish')->select(['name', 'wish', 'answered_at as at', 'id']);
+
+        return DB::query()->fromSub($wishes, 'ucapan')->latest('at')->latest('id');
     }
 
     public static function device(string $key): string
