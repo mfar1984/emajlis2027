@@ -23,7 +23,7 @@
             <div class="km-view">
                 <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" x-bind:style="{ scale: digital }" aria-label="{{ __('kamera.viewfinder') }}"></video>
                 <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" x-bind:style="{ scale: digital }" aria-hidden="true"></canvas>
-                <div class="km-bingkai" x-show="live && booth" aria-hidden="true"></div>
+                <div class="km-bingkai" x-bind:data-baring="sideways" x-show="live && booth" aria-hidden="true"></div>
                 <div class="km-cap" x-ref="cap" x-show="live" aria-hidden="true"></div>
                 <i x-ref="flash"></i>
                 <div class="km-msg" x-show="blocked && left"><p>{{ __('kamera.say.blocked') }}</p></div>

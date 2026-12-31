@@ -312,6 +312,12 @@ class HallScreenTest extends TestCase
         $photo->update(['thumb' => 'majlis/kecil.jpg']);
         $this->assertSame('kecil', $this->get("$url/photos/$photo->id?small=1")->assertOk()->streamedContent());
         $this->assertSame('gambar', $this->get("$url/photos/$photo->id")->assertOk()->streamedContent());
+
+        // Gambar yang dipusing mendapat nama baharu di skrin, jadi yang lama diganti serta-merta.
+        $photo->update(['path' => 'majlis/01abcdefgh-p.jpg']);
+        Storage::disk('local')->put($photo->path, 'dipusing');
+        $this->assertContains("$photo->id-abcdefgh", array_column($this->get("$url/items")->assertOk()->json('items.photos'), 'id'));
+        $this->assertSame('dipusing', $this->get("$url/photos/$photo->id-abcdefgh")->assertOk()->streamedContent());
     }
 
     public function test_every_photo_of_a_big_event_is_on_the_screen(): void

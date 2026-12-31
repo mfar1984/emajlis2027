@@ -102,7 +102,7 @@ class ScreenController extends Controller
         $event = $this->withScreen($token);
         abort_if(! $event->starts_at || $event->screenOver(), 404);
 
-        return Album::response(HallScreen::photos($event)->findOrFail($media), $request->boolean('small') ? 'thumb' : 'path');
+        return Album::response(HallScreen::photos($event)->findOrFail((int) $media), $request->boolean('small') ? 'thumb' : 'path');
     }
 
     public function file(string $token, string $file): HttpResponse

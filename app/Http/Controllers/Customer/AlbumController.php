@@ -101,6 +101,14 @@ class AlbumController extends Controller
         return response()->json(['starred' => $media->starred_at !== null, 'hidden' => $media->hidden_at !== null]);
     }
 
+    public function turn(Event $event, Media $media): JsonResponse
+    {
+        abort_unless($media->kind === 'photo', 404);
+        Album::turn($media);
+
+        return response()->json(['v' => $media->turned()]);
+    }
+
     public function destroy(Event $event, Media $media): JsonResponse
     {
         $media->delete();

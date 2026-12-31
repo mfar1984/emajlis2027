@@ -77,7 +77,7 @@ class DrawController extends Controller
 
     protected function photo(Event $event, Media $media): ?string
     {
-        return lroute('urus.album.fail', ['event' => $event, 'media' => $media]).'?small=1';
+        return lroute('urus.album.fail', ['event' => $event, 'media' => $media]).'?small=1&v='.$media->turned();
     }
 
     /**

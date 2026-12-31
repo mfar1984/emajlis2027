@@ -28,7 +28,7 @@
             <div>
                 @if ($event->plan && $event->may('album'))<section class="d-box">
                     <div class="d-hd"><h2 class="d-h2">{{ trans_choice('skrin.photos', $count, ['n' => $count]) }}</h2><a class="d-lk" href="{{ $album }}">{{ __('album.see') }}</a></div>
-                    @if ($shots->isNotEmpty())<div class="d-latest">@foreach ($shots as $shot)<a href="{{ $album }}" aria-label="{{ $shot->guest ? __('album.by', ['name' => $shot->guest]) : __('kamera.see') }}"><img src="{{ lroute('urus.album.fail', ['event' => $event, 'media' => $shot]) }}?small=1" alt="" loading="lazy"></a>@endforeach</div>@else<p class="d-mu">{{ __('gambar.empty') }}</p>@endif
+                    @if ($shots->isNotEmpty())<div class="d-latest">@foreach ($shots as $shot)<a href="{{ $album }}" aria-label="{{ $shot->guest ? __('album.by', ['name' => $shot->guest]) : __('kamera.see') }}"><img src="{{ lroute('urus.album.fail', ['event' => $event, 'media' => $shot]) }}?small=1&amp;v={{ $shot->turned() }}" alt="" loading="lazy"></a>@endforeach</div>@else<p class="d-mu">{{ __('gambar.empty') }}</p>@endif
                     <p class="d-mu d-sm d-mt">{{ __($event->album_view === 'private' ? 'gambar.seen.private' : 'gambar.seen.guests') }}@if ($event->may('album', true)) <a class="d-lk" href="{{ $album }}">{{ __('urus.change') }}</a>@endif</p>
                 </section>@endif
                 @if ($event->active && $screen)<a class="d-li d-tile d-mt" href="{{ lroute('urus.skrin', ['event' => $event]) }}"><x-customer.icon name="screen" /><span><b>{{ __('menu.wall') }}</b><small>{{ __($event->type === 'countdown' ? 'gambar.screen' : 'skrin.more') }}</small></span><x-customer.icon name="go" /></a>@endif

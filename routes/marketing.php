@@ -84,7 +84,7 @@ Route::controller(CardPageController::class)->prefix('k/{slug}')->name('kad.')->
 Route::controller(ScreenController::class)->prefix('screen/{token}')->group(function () {
     Route::get('/', 'show')->name('skrin');
     Route::get('/items', 'feed')->name('skrin.data');
-    Route::get('/photos/{media}', 'photo')->whereNumber('media')->name('skrin.gambar');
+    Route::get('/photos/{media}', 'photo')->where('media', '[0-9]+(-[a-z0-9]+)?')->name('skrin.gambar');
     Route::get('/files/{file}', 'file')->whereAlphaNumeric('file')->name('skrin.fail');
     Route::get('/songs/{song}', 'song')->whereNumber('song')->name('skrin.lagu');
 });

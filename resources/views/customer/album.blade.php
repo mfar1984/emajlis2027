@@ -5,7 +5,7 @@
     $until = $event->albumUntil()?->locale($locale)->isoFormat('LL');
     $file = fn ($media, string $more = '') => lroute('urus.album.fail', ['event' => $event, 'media' => $media]).$more;
     $rows = collect(($shots ?? $voices)->items())->map(fn ($media) => [
-        'id' => $media->id, 'kind' => $media->kind, 'url' => $file($media), 'guest' => $media->guest, 'table' => $media->table_label, 'original' => $media->untoned !== null,
+        'id' => $media->id, 'kind' => $media->kind, 'url' => $file($media), 'v' => $media->turned(), 'guest' => $media->guest, 'table' => $media->table_label, 'original' => $media->untoned !== null,
         'starred' => $media->starred_at !== null, 'hidden' => $media->hidden_at !== null,
         'when' => $media->created_at->setTimezone(config('admin.timezone'))->locale($locale)->isoFormat('D MMM, LT'),
     ])->values();
@@ -60,7 +60,7 @@
             <div class="d-shots">
                 @foreach ($shots as $shot)
                     <button type="button" x-show="of({{ $shot->id }})" x-bind:data-hidden="of({{ $shot->id }})?.hidden" x-on:click="open({{ $shot->id }})" aria-label="{{ __('album.by', ['name' => $shot->guest ?? '']) }}">
-                        @if ($shot->kind === 'photo')<img src="{{ $file($shot, '?small=1') }}" alt="" loading="lazy">@else<span class="d-nopic"><x-customer.icon :name="$shot->kind === 'voice' ? 'mic' : 'play'" /></span>@endif
+                        @if ($shot->kind === 'photo')<img src="{{ $file($shot, '?small=1&v='.$shot->turned()) }}" x-bind:src="picture(of({{ $shot->id }}), true)" alt="" loading="lazy">@else<span class="d-nopic"><x-customer.icon :name="$shot->kind === 'voice' ? 'mic' : 'play'" /></span>@endif
                         @if ($shot->table_label)<i>{{ $shot->table_label }}</i>@endif
                         <x-customer.icon name="heart" x-show="of({{ $shot->id }})?.starred" :x-cloak="! $shot->starred_at" />
                     </button>
@@ -112,7 +112,7 @@
             </dialog>
             <dialog class="km-big" x-ref="papar" x-on:keydown="key" aria-label="{{ __('kamera.see') }}">
                 <button type="button" class="km-x" x-on:click="$refs.papar.close()" aria-label="{{ __('urus.close') }}"><x-customer.icon name="x" /></button>
-                <template x-if="now && now.kind === 'photo'"><img x-bind:src="now.url" x-bind:alt="now.guest"></template>
+                <template x-if="now && now.kind === 'photo'"><img x-bind:src="picture(now)" x-bind:alt="now.guest"></template>
                 <template x-if="now && now.kind === 'video'"><video x-bind:src="now.url" controls playsinline></video></template>
                 <template x-if="now && now.kind === 'voice'"><audio x-bind:src="now.url" controls></audio></template>
                 <div class="d-look">
@@ -121,6 +121,7 @@
                         <button type="button" x-on:click="go(at - 1)" aria-label="{{ __('album.previous') }}"><x-customer.icon name="back" /></button>
                         @if ($edit)<button type="button" x-bind:aria-pressed="now?.starred" x-on:click="mark('starred')"><x-customer.icon name="heart" />{{ __('album.star') }}</button>
                         <button type="button" x-on:click="mark('hidden')"><x-customer.icon name="eye" /><span x-text="now?.hidden ? @js(__('album.show')) : @js(__('album.hide'))"></span></button>@endif
+                        @if ($edit)<button type="button" x-show="now?.kind === 'photo'" x-on:click="rotate()" x-bind:disabled="turning"><x-customer.icon name="turn" />{{ __('album.turn') }}</button>@endif
                         <a x-bind:href="`${now?.url}?download=1`"><x-customer.icon name="down" />{{ __('album.save') }}</a>
                         <a x-show="now?.original" x-bind:href="`${now?.url}?download=1&plain=1`"><x-customer.icon name="down" />{{ __('tone.plain') }}</a>
                         @if ($edit)<button type="button" x-on:click="remove()" x-bind:class="sure && 'km-warn'"><x-customer.icon name="bin" /><span x-text="sure ? @js(__('album.sure')) : @js(__('album.delete'))"></span></button>@endif

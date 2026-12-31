@@ -1,3 +1,5 @@
+import { turned } from './arah';
+
 /**
  * Photo booth: empat gambar berturut-turut menjadi satu gambar 2 × 2. Bentuk itu muat dalam album dan bingkai skrin dewan.
  * Semasa dikongsi, empat gambar yang sama disusun semula menjadi satu jalur. Lihat strip() dalam kongsi.js.
@@ -34,8 +36,11 @@ export function freeze(video, mirrored, [x, y, w, h], [width, height] = [w, h]) 
     return canvas;
 }
 
-/** Satu gambar photo booth: bahagian dalam bingkai 3:4 (.km-bingkai) di tengah skrin. */
-export const grab = (video, mirrored, zoom) => freeze(video, mirrored, seen(video, zoom, CELL[0] / CELL[1]), CELL);
+/** Satu gambar photo booth: bahagian dalam bingkai 3:4 (.km-bingkai) di tengah skrin. Bingkai itu melintang jika telefon dipegang melintang (lihat arah.js). */
+export const grab = (video, mirrored, zoom, turn = 0) => {
+    const cell = turn % 2 ? [CELL[1], CELL[0]] : CELL;
+    return turned(freeze(video, mirrored, seen(video, zoom, cell[0] / cell[1]), cell), turn);
+};
 
 export function sheet() {
     const canvas = Object.assign(document.createElement('canvas'), { width: SHEET[0], height: SHEET[1] }), pen = canvas.getContext('2d');

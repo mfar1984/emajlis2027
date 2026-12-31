@@ -390,6 +390,39 @@ class GuestCameraTest extends TestCase
         $this->get("$home/try-camera")->assertOk()->assertSee('Ini cubaan');
     }
 
+    public function test_a_host_turns_a_sideways_photo_without_losing_the_original(): void
+    {
+        $this->event->update(['film_tone' => 'warm']);
+        $this->send()->assertOk();
+        $photo = Media::query()->sole();
+        $files = fn () => array_map(fn (string $path) => Storage::disk('local')->get($path), [$photo->path, $photo->thumb, $photo->untoned]);
+        [$first, $paths] = [$files(), [$photo->path, $photo->thumb, $photo->untoned]];
+        $url = '/ms/events/'.$this->event->id."/album/$photo->id/turn";
+        $this->post($url)->assertRedirect();
+        $this->assertSame($first, $files());
+
+        $this->actingAs($this->customer, 'customer');
+
+        foreach ([6, 3, 8] as $orientation) {
+            $answer = $this->postJson($url)->assertOk();
+            $photo->refresh();
+            $answer->assertExactJson(['v' => $photo->turned()]);
+
+            foreach ($files() as $n => $bytes) {
+                $this->assertSame($orientation, exif_read_data('data://image/jpeg;base64,'.base64_encode($bytes))['Orientation']);
+                $this->assertSame(array_slice(getimagesizefromstring($first[$n]), 0, 2), array_slice(getimagesizefromstring($bytes), 0, 2));
+            }
+        }
+
+        Storage::disk('local')->assertMissing($paths);
+        $this->postJson($url)->assertOk();
+        $photo->refresh();
+        // Empat pusingan memulangkan fail yang sama bait demi bait.
+        $this->assertSame($first, $files());
+        $this->assertDatabaseCount('stray_files', 0);
+        $this->assertCount(3, Storage::disk('local')->allFiles("majlis/{$this->event->id}"));
+    }
+
     public function test_unfinished_and_deleted_files_are_cleaned_up_later(): void
     {
         $this->send(1)->assertOk();

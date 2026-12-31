@@ -179,6 +179,47 @@ class Album
         return $response;
     }
 
+    /**
+     * Pusing satu gambar 90° ikut arah jam: gambar, gambar kecil dan salinan asal bersama-sama. Fail baharu mendapat nama baharu,
+     * supaya pelayar dan skrin dewan tidak memaparkan yang lama.
+     */
+    public static function turn(Media $media): void
+    {
+        $name = "majlis/$media->event_id/".Str::lower((string) Str::ulid()).'-p';
+        $old = array_filter(['path' => $media->path, 'thumb' => $media->thumb, 'untoned' => $media->untoned]);
+        $new = array_intersect_key(['path' => "$name.jpg", 'thumb' => "$name-kecil.jpg", 'untoned' => "$name-asal.jpg"], $old);
+        StrayFiles::note($media->disk, $new);
+
+        try {
+            foreach ($old as $which => $path) {
+                $bytes = Storage::disk($media->disk)->get($path) ?? throw new RuntimeException("Gagal membaca $path");
+
+                if (! Storage::disk($media->disk)->put($new[$which], JpegTurn::right($bytes))) {
+                    throw new RuntimeException("Gagal menyimpan $new[$which]");
+                }
+            }
+
+            $kept = DB::transaction(function () use ($media, $old, $new) {
+                // Dua orang boleh menekan butang ini serentak. Hanya yang pertama dikira.
+                if (! Media::query()->whereKey($media->id)->where('path', $old['path'])->update($new)) {
+                    return false;
+                }
+
+                StrayFiles::forget($new);
+                StrayFiles::note($media->disk, $old);
+
+                return true;
+            });
+        } catch (Throwable $error) {
+            StrayFiles::remove($media->disk, $new);
+
+            throw $error;
+        }
+
+        StrayFiles::remove($media->disk, array_values($kept ? $old : $new));
+        $media->refresh();
+    }
+
     /** @return resource|null */
     public static function stream(Media $media, string $path)
     {

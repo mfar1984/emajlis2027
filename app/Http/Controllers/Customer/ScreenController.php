@@ -140,7 +140,7 @@ class ScreenController extends Controller
             [$photos, $wishes] = [HallScreen::photos($event, $state), HallScreen::wishes($event, $state)];
             $counts[$state] = $photos->count() + $wishes->count();
             $items[$state] = collect()
-                ->concat($photos->latest('id')->limit($rows)->get()->map(fn (Media $photo) => ['key' => "photo-$photo->id", 'kind' => 'photo', 'id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'text' => $event->takesWishes() ? $photo->wish : null, 'src' => lroute('urus.album.fail', ['event' => $event, 'media' => $photo]).'?small=1', 'at' => $photo->created_at?->timestamp ?? 0]))
+                ->concat($photos->latest('id')->limit($rows)->get()->map(fn (Media $photo) => ['key' => "photo-$photo->id", 'kind' => 'photo', 'id' => $photo->id, 'name' => $photo->guest, 'table' => $photo->table_label, 'text' => $event->takesWishes() ? $photo->wish : null, 'src' => lroute('urus.album.fail', ['event' => $event, 'media' => $photo]).'?small=1&v='.$photo->turned(), 'at' => $photo->created_at?->timestamp ?? 0]))
                 ->concat($wishes->latest('answered_at')->latest('id')->limit($rows)->get()->map(fn (Rsvp $rsvp) => ['key' => "wish-$rsvp->id", 'kind' => 'wish', 'id' => $rsvp->id, 'name' => $rsvp->name, 'text' => $rsvp->wish, 'stamp' => HallScreen::stamp($rsvp->wish), 'at' => $rsvp->answered_at?->timestamp ?? 0]))
                 ->sortByDesc('at')->take($rows)->values()->all();
         }
