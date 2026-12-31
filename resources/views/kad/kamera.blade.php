@@ -9,15 +9,17 @@
             </div>
             <p class="km-mu">{{ __('kamera.about', ['n' => $event->shots]) }} {{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif</p>
             <form x-on:submit.prevent="enter">
-                <label>{{ __('jemput.your.name') }}<input type="text" x-model="name" maxlength="80" autocomplete="name" enterkeyhint="go" required></label>
-                <button class="km-btn">{{ __('kamera.open') }}</button>
+                <label>{{ __('jemput.your.name') }}<input type="text" x-model="name" x-on:input="taken = ''" x-bind:readonly="checking" x-bind:aria-invalid="Boolean(taken)" aria-describedby="nama-diguna" maxlength="80" autocomplete="name" enterkeyhint="go" required></label>
+                <p class="km-sm km-warn" role="alert" id="nama-diguna" x-show="taken" x-cloak x-text="taken"></p>
+                <button class="km-btn" x-bind:disabled="checking" x-text="checking ? @js(__('kamera.name.checking')) : @js(__('kamera.open'))">{{ __('kamera.open') }}</button>
+                <button type="button" class="km-btn km-line" x-show="taken" x-cloak x-on:click="enter(true)">{{ __('kamera.name.mine') }}</button>
             </form>
             <p class="km-sm km-mu"><a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>
             @if ($preview)<p class="km-sm km-mu">{{ __('kamera.say.preview') }}</p>@endif
             @if (! $preview && $event->guestsMayView())<a class="km-btn km-line" href="{{ route('kad.album', $event->slug) }}">{{ __('kamera.album') }}</a>@endif
         </section>@endunless
 
-        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel" x-bind:data-cerah="lit && ! back" x-on:touchstart="pinching" x-on:touchmove="pinching" x-on:touchend="pinching" x-on:touchcancel="pinching">
+        <section class="km-penuh" x-show="step === 'kamera'" x-cloak x-bind:data-panel="panel" x-bind:data-bersih="bare" x-on:click="touched" x-on:focusin="touched" x-on:keydown="touched" x-bind:data-cerah="lit && ! back" x-on:touchstart="pinching" x-on:touchmove="pinching" x-on:touchend="pinching" x-on:touchcancel="pinching">
             <div class="km-view">
                 <video x-ref="video" playsinline muted autoplay x-show="live" x-bind:data-tone="tone" x-bind:data-flip="! back" x-bind:style="{ scale: digital }" aria-label="{{ __('kamera.viewfinder') }}"></video>
                 <canvas x-ref="kesan" x-show="live && painted" x-bind:data-tone="tone" x-bind:data-flip="! back" x-bind:style="{ scale: digital }" aria-hidden="true"></canvas>
@@ -51,7 +53,7 @@
             <div class="km-kira" x-show="running" x-cloak><template x-if="count > 0"><b :key="count" x-text="count" role="status"></b></template></div>
 
             <div class="km-tengah">
-                @if ($event->camera_only)<p class="km-pesan km-nota" x-show="! panel && ! running && ! used">{{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif <a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>@endif
+                <p class="km-pesan" x-show="remind && ! panel && ! running">@if ($event->camera_only){{ __($event->album_view === 'private' ? 'kamera.seen.hosts' : 'kamera.seen.guests') }}@if ($event->hall_display) {{ __('kamera.seen.screen') }}@endif <a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a><br>@endif{{ __('kamera.touch') }}</p>
                 <p class="km-pesan km-warn" role="status" x-show="closing && ! panel && ! running" x-text="closing"></p>
                 <p class="km-pesan" role="status" x-show="message && ! panel && ! running" x-bind:class="note && 'km-warn'" x-text="message"></p>
                 <div class="km-mod" role="group" aria-label="{{ __('booth.mode') }}" x-show="live && left && ! panel && ! running">
@@ -126,13 +128,16 @@
 
         @if ($frame)<x-kamera.kongsi :$frame />@endif
 
-        @if ($event->camera_only)<dialog class="km-sheet" x-ref="siapa" aria-labelledby="tajuk-siapa">
+        @if ($event->camera_only)<dialog class="km-sheet" x-ref="siapa" x-on:close="unsign" aria-labelledby="tajuk-siapa">
             <h2 id="tajuk-siapa">{{ __('gambar.sign') }}</h2>
             <p class="km-mu">{{ __('gambar.sign.about') }}</p>
-            <form class="km-form" x-on:submit.prevent="sign(); $refs.siapa.close()">
-                <input type="text" x-model="name" maxlength="80" autocomplete="name" enterkeyhint="done" aria-label="{{ __('jemput.your.name') }}">
-                <button class="km-btn">{{ __('urus.save') }}</button>
+            <form class="km-form" x-on:submit.prevent="sign()">
+                <input type="text" x-model="name" x-on:input="taken = ''" x-bind:readonly="checking" x-bind:aria-invalid="Boolean(taken)" aria-describedby="nama-diguna" maxlength="80" autocomplete="name" enterkeyhint="done" aria-label="{{ __('jemput.your.name') }}">
+                <p class="km-sm km-warn" role="alert" id="nama-diguna" x-show="taken" x-cloak x-text="taken"></p>
+                <button class="km-btn" x-bind:disabled="checking" x-text="checking ? @js(__('kamera.name.checking')) : @js(__('urus.save'))">{{ __('urus.save') }}</button>
+                <button type="button" class="km-btn km-line" x-show="taken" x-cloak x-on:click="sign(true)">{{ __('kamera.name.mine') }}</button>
             </form>
+            <p class="km-sm km-mu"><a class="underline" href="{{ lroute('polisi-privasi') }}#guests" target="_blank">{{ __('agree.guest') }}</a></p>
         </dialog>@endif
 
         @if ($event->voice_on)<dialog class="km-sheet" x-ref="suara" x-on:close="recording && discard()" aria-labelledby="tajuk-suara">

@@ -8,6 +8,8 @@ import { crop, gap, lens, level, place, step } from './kamera/zum';
 const EDGE = 2560;
 /** Masa untuk kamera menyesuaikan pendedahan selepas lampu menyala, dalam milisaat. */
 const SETTLE = 700;
+/** Butang hilang selepas skrin tidak disentuh, dan peringatan pertama hilang sendiri, dalam milisaat. */
+const REST = 4000, REMIND = 8000;
 const random = (length) => {
     const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     return Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => letters[byte % letters.length]).join('');
@@ -82,16 +84,18 @@ export default (setup) => {
     const { slug, text } = setup;
     const device = remember.get('telefon') ?? random(32);
     remember.set('telefon', device);
-    let effects = null, turning = null, clock = 0, deadline = Infinity, before = 'nama';
+    let effects = null, turning = null, clock = 0, deadline = Infinity, before = 'nama', kept = '', rest = 0, reminding = 0;
     // Lampu dan zoom telefon dihantar bersama, supaya satu tidak membatalkan yang lain. `reach` kosong sehingga zoom telefon dipakai.
     let glass = null, beam = false, reach = 0, aiming = false, pinch = null;
     const count = (kind) => remember.get(`${slug}:${kind}`) ?? 0;
 
     return {
-        step: 'nama', name: '', tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
+        step: 'nama', name: '', taken: '', checking: false, tone: setup.tones[0], tones: setup.tones, live: false, blocked: false, back: true, busy: false,
         used: count('photo'), spoken: count('voice'), pending: 0, offline: ! navigator.onLine, note: '', closing: '', until: '', roll: [], view: null,
         // Kesan "Cantik". Kamera tetap berfungsi seperti biasa apabila ia tertutup, belum siap atau gagal.
         retouch: Boolean(setup.retouch), level: 'off', look: { ...LEVELS.off, blur: 0 }, part: 'smoothing', effect: 'idle', painted: false, slow: false,
+        // Paparan bersih: butang lain hanya muncul apabila skrin disentuh. Peringatan dipaparkan sekali sahaja pada setiap telefon.
+        awake: false, remind: ! remember.get(`${slug}:peringatan`),
         // Panel yang terapung di atas kamera: '', 'cantik' atau 'tona'.
         panel: '',
         // Lampu: 'off', 'on' (menyala apabila gambar diambil) atau 'hold' (kekal menyala). Kamera depan memakai cahaya skrin.
@@ -117,6 +121,8 @@ export default (setup) => {
             if (this.booth && ! this.roll.length) return text.booth;
             return setup.preview || this.pending ? this.status : '';
         },
+        /** Butang kekal kelihatan jika tiada paparan kamera untuk ditutupnya. */
+        get bare() { return ! this.blocked && this.left > 0 && ! this.awake && ! this.panel; },
         /** Photo booth menyalakan lampu sepanjang kiraan, supaya ia tidak berkelip empat kali. */
         get lit() { return this.live && this.left > 0 && (this.light === 'hold' || (this.light === 'on' && this.running)); },
         /** Pembesaran pada skrin. Gambar dipotong dengan nilai yang sama. */
@@ -134,6 +140,7 @@ export default (setup) => {
             if (! setup.open && setup.preview) return;
             const hash = new URLSearchParams(location.hash.slice(1));
             this.name = remember.get(`${slug}:nama`) ?? (hash.get('name') ?? '').slice(0, 80);
+            kept = this.name;
             const tone = remember.get(`${slug}:tona`);
             if (setup.tones.includes(tone)) this.tone = tone;
             if (this.retouch) this.wake();
@@ -199,9 +206,44 @@ export default (setup) => {
             }
         },
 
-        enter() {
+        /** Butang bulat mengambil gambar sahaja. Sentuhan lain memunculkan butang. Dipanggil selepas ketikan selesai, supaya ketikan itu tidak menekan butang yang baru muncul. */
+        touched({ type, target }) {
+            if (type !== 'focusin') this.reminded();
+            if (! target.closest('.km-shot')) this.reveal();
+        },
+        reveal() {
+            this.awake = true;
+            clearTimeout(rest);
+            rest = setTimeout(() => (this.panel || this.grip !== null ? this.reveal() : this.awake = false), REST);
+        },
+        reminded() {
+            if (! this.remind) return;
+            clearTimeout(reminding);
+            this.remind = false;
+            remember.set(`${slug}:peringatan`, true);
+        },
+        /** Nama yang sudah diterima pada telefon ini tidak ditanya lagi. Tanpa jawapan dalam 4 saat, tetamu diteruskan supaya talian dewan tidak menghalang kamera. */
+        async free() {
+            this.taken = '';
+            if (! setup.names || ! this.name || this.name === remember.get(`${slug}:nama`)) return true;
+            const stop = new AbortController(), late = setTimeout(() => stop.abort(), 4000);
+            this.checking = true;
+            try {
+                const reply = await fetch(setup.names, { method: 'POST', body: new URLSearchParams({ name: this.name, device }), credentials: 'omit', headers: { Accept: 'application/json' }, signal: stop.signal });
+                if (reply.ok && (await reply.json()).free === false) this.taken = text.taken.replace(':name', () => this.name);
+            } catch { /* Tiada talian */ }
+            clearTimeout(late);
+            this.checking = false;
+            return ! this.taken;
+        },
+        /** `mine`: tetamu mengesahkan nama itu miliknya, contohnya selepas bertukar pelayar atau telefon. */
+        async enter(mine = false) {
+            if (this.checking) return;
             this.name = this.name.trim();
             if (! this.name) return void (this.note = text.name);
+            // Kamera mungkin ditutup oleh tuan rumah sementara nama disemak.
+            if ((mine !== true && ! await this.free()) || this.step !== 'nama') return;
+            this.taken = '';
             this.note = '';
             remember.set(`${slug}:nama`, this.name);
             this.step = 'kamera';
@@ -209,9 +251,20 @@ export default (setup) => {
         },
 
         /** Nama ialah pilihan apabila kamera terbuka terus. Ia dipakai untuk gambar seterusnya. */
-        sign() {
-            this.name = this.name.trim();
-            remember.set(`${slug}:nama`, this.name);
+        async sign(mine = false) {
+            if (this.checking) return;
+            const name = this.name = this.name.trim();
+            if (mine !== true && ! await this.free()) return;
+            // Helaian ditutup sementara nama disemak: nama lama kekal.
+            if (! this.$refs.siapa.open) return;
+            kept = name;
+            remember.set(`${slug}:nama`, name);
+            this.$refs.siapa.close();
+        },
+        /** Nama yang belum disimpan tidak dipakai pada gambar. */
+        unsign() {
+            this.name = kept;
+            this.taken = '';
         },
 
         async start() {
@@ -231,6 +284,10 @@ export default (setup) => {
                 await this.$refs.video.play().catch(() => {});
                 this.live = true;
                 this.blocked = false;
+                if (this.remind) {
+                    clearTimeout(reminding);
+                    reminding = setTimeout(() => this.reminded(), REMIND);
+                }
                 this.gear();
                 // Sesetengah telefon Android melaporkan zoomnya lewat sedikit.
                 setTimeout(() => { if (mine === turn && this.live && ! this.optical && this.zoom === 1) this.gear(); }, 1200);
@@ -244,6 +301,7 @@ export default (setup) => {
         close() {
             // Permintaan kamera yang masih berjalan menjadi lapuk, dan strimnya dihentikan apabila tiba.
             turn++;
+            clearTimeout(reminding);
             this.running = false;
             stream?.getTracks().forEach((track) => track.stop());
             stream = null;
@@ -316,6 +374,8 @@ export default (setup) => {
             if (event.touches.length !== 2 || ! this.live) return void (pinch = null);
             if (event.cancelable) event.preventDefault();
             const wide = gap(event.touches);
+            this.reminded();
+            this.reveal();
             pinch ??= { wide: Math.max(wide, 1), zoom: this.zoom };
             this.zoomTo(pinch.zoom * wide / pinch.wide);
         },

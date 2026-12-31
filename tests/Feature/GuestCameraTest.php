@@ -458,4 +458,38 @@ class GuestCameraTest extends TestCase
         $this->event->update(['album_view' => 'live']);
         $this->get("$this->url/album/$photo->id")->assertRedirect();
     }
+
+    public function test_a_name_belongs_to_one_phone_per_event(): void
+    {
+        $ask = fn (string $name, string $phone, ?string $url = null) => $this->post(($url ?? $this->url).'/camera/name', ['name' => $name, 'device' => str_repeat($phone, 32)]);
+        $this->get("$this->url/camera")->assertSee(['Ini memang nama saya', 'Sentuh skrin untuk melihat butang lain']);
+
+        // Nama ditempah sebelum gambar pertama, tanpa mengira huruf besar dan jarak.
+        $ask('Siti', 'a')->assertOk()->assertExactJson(['free' => true]);
+        $ask('Siti', 'a')->assertExactJson(['free' => true]);
+        $ask('  siti ', 'b')->assertExactJson(['free' => false]);
+        $ask('Siti Aminah', 'b')->assertExactJson(['free' => true]);
+
+        // Nama yang dibetulkan dilepaskan untuk tetamu lain.
+        $ask('Siti Sarah', 'a')->assertExactJson(['free' => true]);
+        $ask('Siti', 'c')->assertExactJson(['free' => true]);
+
+        // Gambar memegang nama walaupun cache dikosongkan, dan kedua-dua telefon yang memakainya boleh kembali.
+        $this->send(1)->assertOk();
+        $this->send(1, [], 'b')->assertOk();
+        cache()->flush();
+        $ask('FAIZ', 'c')->assertExactJson(['free' => false]);
+        $ask('Faiz', 'a')->assertExactJson(['free' => true]);
+        $ask('Faiz', 'b')->assertExactJson(['free' => true]);
+
+        // Acara lain mempunyai tetamunya sendiri.
+        $other = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Lain', 'type' => 'walimatulurus', 'card' => 'mawar-senja', 'starts_at' => $this->event->starts_at, 'shots' => 3]);
+        $other->forceFill(['active' => true, 'plan' => 'basic', 'album_days' => 90])->save();
+        $ask('Faiz', 'c', "/k/$other->slug")->assertExactJson(['free' => true]);
+
+        $ask('', 'c')->assertStatus(422);
+        $this->post("$this->url/camera/name", ['name' => 'Ali', 'device' => 'pendek'])->assertStatus(422);
+        $this->event->forceFill(['camera_closed_at' => now()])->save();
+        $ask('Ali', 'c')->assertForbidden();
+    }
 }
