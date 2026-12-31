@@ -28,7 +28,9 @@ class CardStudio
      */
     public function values(string $slug): array
     {
-        return $this->form($this->catalog->raw($slug));
+        $values = $this->form($this->catalog->raw($slug));
+
+        return isset($this->catalog->everything()[$slug]['scene']) ? $values : CardLook::plain($values);
     }
 
     /**
@@ -68,7 +70,7 @@ class CardStudio
         $slug = $base;
 
         // 'create', 'themes' dan 'preview' ialah alamat dalam panel admin.
-        for ($n = 2; in_array($slug, ['create', 'themes', 'preview'], true) || $this->catalog->file($slug, 'kad.json') || is_dir("{$this->folder}/$slug"); $n++) {
+        for ($n = 2; in_array($slug, ['create', 'themes', 'preview'], true) || $this->catalog->file($slug, 'kad.json') || $this->catalog->isRetired($slug) || is_dir("{$this->folder}/$slug"); $n++) {
             $slug = "$base-$n";
         }
 
@@ -143,7 +145,7 @@ class CardStudio
         $look = Arr::only($this->data([...$this->form($raw), ...$values]), CardCatalog::LOOK);
         $card = $this->catalog->draft($slug, [...$raw, ...$look], ! $new);
 
-        return $cover ? [...$card, 'art' => $cover, 'thumb' => $cover, 'motion' => null] : $card;
+        return $cover ? [...$card, 'art' => $cover, 'thumb' => $cover, 'motion' => null, 'scene' => null] : $card;
     }
 
     /**

@@ -1,14 +1,15 @@
 {
     "kod": "IS001",
+    "terbitan": 2,
     "nama": {
         "ms": "Gerbang Nur",
         "en": "Gate of light",
         "zh": "光之门"
     },
     "cerita": {
-        "ms": "Gerbang berukir, pelita tergantung dan kubah masjid pada waktu pagi.",
-        "en": "A carved arch, hanging lanterns and mosque domes in the morning light.",
-        "zh": "雕花拱门、悬挂灯笼与晨光中的清真寺圆顶。"
+        "ms": "Pintu ukiran terbuka ke halaman masjid: air pancuran, merpati berterbangan dan pelita yang berayun. Semuanya bergerak dalam 3D.",
+        "en": "Carved doors open onto a mosque courtyard with a flowing fountain, doves in flight and swaying lanterns. Everything moves in 3D.",
+        "zh": "雕花大门开启，走进清真寺庭院：喷泉流动、白鸽飞翔、灯笼轻摇，全程3D动态。"
     },
     "tema": "islamik",
     "harga": 30,
@@ -18,26 +19,31 @@
         "aqiqah",
         "gathering"
     ],
-    "huruf": "anggun",
-    "bukaan": "pintu",
+    "huruf": "el-messiri",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
     "ruang_tulisan": {
-        "atas": 28,
-        "bawah": 37
+        "atas": 20,
+        "bawah": 49
     },
     "warna": {
         "dinding": "#e9c9a0",
         "teks": "#41270f",
-        "kertas": "#fff9ee",
-        "tulisan": "#6b431c",
-        "garis": "#c39a55",
-        "pintu": "#b98145",
-        "hiasan": "#ffeecb",
-        "butang": "#8a5526",
-        "atas_butang": "#fff"
+        "kertas": "#fff8ea",
+        "tulisan": "#4a2a10",
+        "garis": "#b98234",
+        "pintu": "#5b2c0f",
+        "hiasan": "#fff0d2",
+        "butang": "#0d6a69",
+        "atas_butang": "#ffffff",
+        "muka": "#7d3a12"
     },
     "contoh": {
         "nama": "Umar & Khadijah",
         "singkatan": "U & K",
         "oleh": "Abdullah & Mariam"
-    }
+    },
+    "salam": "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
 }

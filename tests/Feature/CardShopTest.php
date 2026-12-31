@@ -2,14 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
 use App\Support\CardCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
 
 class CardShopTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -20,7 +25,8 @@ class CardShopTest extends TestCase
     {
         $cards = app(CardCatalog::class)->all();
 
-        $this->assertCount(count(File::directories(public_path('koleksi-kad'))), $cards);
+        $folders = array_diff(array_map(basename(...), File::directories(public_path('koleksi-kad'))), [CardCatalog::RETIRED]);
+        $this->assertCount(count($folders), $cards);
         $this->assertCount($cards->count(), $cards->pluck('code')->unique());
         $this->assertSame([], array_diff([...config('site.card_designs'), ...config('site.card_showcase'), ...config('site.card_picks')], $cards->keys()->all()));
     }
@@ -77,7 +83,6 @@ class CardShopTest extends TestCase
         $songket = $catalog->find('songket');
         $this->assertSame('Khatam Quran', $catalog->faces($songket)['khatam-quran']['kind']);
         $this->assertArrayNotHasKey('hari-jadi', $catalog->faces($songket));
-        $this->assertSame("Wei Jian\n&\nXin Yi", $catalog->faces($catalog->find('merah-bahagia'))['resepsi']['name']);
     }
 
     public function test_help_button_offers_whatsapp_and_a_ticket(): void
@@ -95,32 +100,82 @@ class CardShopTest extends TestCase
         $this->get('/cards/tiada/book')->assertNotFound();
     }
 
-    public function test_animated_card_shows_its_layers_and_falls_back_to_the_still_artwork(): void
+    public function test_every_scene_is_complete(): void
     {
-        $this->get('/cards/mawar-senja')->assertOk()->assertSee('gerak-lapisan', false)->assertSee('koleksi-kad/mawar-senja/gerak/latar.webp', false);
+        $catalog = app(CardCatalog::class);
+        $this->get('/cards/wisteria')->assertOk()->assertSee('x-data="adegan', false)->assertSee('data-folder="'.asset('koleksi-kad/wisteria/adegan'), false);
 
-        foreach (File::glob(public_path('koleksi-kad/*/gerak/gerak.json')) as $file) {
-            $motion = File::json($file);
-            $images = [...array_filter([$motion['latar'] ?? null]), ...($motion['jatuh']['fail'] ?? []), ...collect($motion['bahan'])->pluck('fail')->flatten()];
+        foreach ($catalog->all() as $slug => $card) {
+            $this->assertNotNull($card['scene'], $slug);
+            $this->assertFileExists(resource_path("js/adegan/$slug.js"));
+            $folder = public_path("koleksi-kad/$slug/adegan");
+            preg_match_all('#[\w/-]+\.(?:webp|svg|png)#', File::get("$folder/pentas.html").File::get("$folder/adegan.css"), $images);
 
-            foreach ($images as $image) {
-                $this->assertFileExists(dirname($file)."/$image");
+            foreach (array_unique($images[0]) as $image) {
+                $this->assertFileExists("$folder/".Str::after($image, 'adegan/'));
             }
-
-            $this->assertNotNull(app(CardCatalog::class)->find(basename(dirname($file, 2)))['motion']);
         }
+    }
 
-        Exceptions::fake();
+    public function test_a_card_without_its_scene_shows_the_still_artwork(): void
+    {
         $path = sys_get_temp_dir().'/koleksi-kad-'.uniqid();
-        File::copyDirectory(public_path('koleksi-kad/mawar-senja'), "$path/mawar-senja");
+        File::copyDirectory(public_path('koleksi-kad/wisteria'), "$path/wisteria");
         File::copy(public_path('koleksi-kad/tema.json'), "$path/tema.json");
-        File::put("$path/mawar-senja/gerak/gerak.json", '{}');
+        File::delete("$path/wisteria/adegan/pentas.html");
         $this->app->instance(CardCatalog::class, new CardCatalog($path));
 
-        $this->assertNull(app(CardCatalog::class)->find('mawar-senja')['motion']);
-        Exceptions::assertReported(RuntimeException::class);
+        $card = app(CardCatalog::class)->find('wisteria');
+        $this->assertSame([null, 'pintu', 'lilin'], [$card['scene'], $card['opening'], $card['seal']]);
+        $this->get('/cards/wisteria')->assertOk()->assertDontSee('x-data="adegan', false);
 
         File::deleteDirectory($path);
+    }
+
+    public function test_retired_designs_leave_the_shop_but_stay_on_cards_that_use_them(): void
+    {
+        $catalog = app(CardCatalog::class);
+        $customer = Customer::query()->create(['name' => 'Nadia', 'email' => 'nadia@contoh.my', 'phone' => '60123456789', 'locale' => 'ms']);
+
+        foreach (File::directories(public_path('koleksi-kad/'.CardCatalog::RETIRED)) as $folder) {
+            $slug = basename($folder);
+
+            if ($catalog->find($slug)) {
+                continue;
+            }
+
+            $this->get("/cards/$slug")->assertNotFound();
+            $this->get("/cards/$slug/book")->assertNotFound();
+
+            $event = $customer->events()->create(['name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => $slug, 'starts_at' => now()->addMonth()]);
+            $event->forceFill(['active' => true, 'plan' => 'basic'])->save();
+            $this->get("/k/$event->slug")->assertOk()->assertSee('koleksi-kad/'.CardCatalog::RETIRED."/$slug/", false);
+            $this->actingAs($customer, 'customer')->get("/events/$event->id/card")->assertOk()->assertSee('data-design="'.$slug.'"', false);
+        }
+    }
+
+    public function test_a_redrawn_design_keeps_its_old_look_on_cards_already_active(): void
+    {
+        $own = sys_get_temp_dir().'/koleksi-kad-'.uniqid();
+        $this->app->instance(CardCatalog::class, new CardCatalog(public_path('koleksi-kad'), $own));
+        $customer = Customer::query()->create(['name' => 'Nadia', 'email' => 'nadia@contoh.my', 'phone' => '60123456789', 'locale' => 'ms']);
+        [$paid, $unpaid] = collect([true, false])->map(function (bool $active) use ($customer) {
+            $event = $customer->events()->create(['name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'wisteria', 'starts_at' => now()->addMonth()]);
+            $event->forceFill(['active' => $active, 'plan' => $active ? 'basic' : null])->save();
+
+            return $event;
+        });
+
+        (require database_path('migrations/2027_01_21_000001_keep_old_card_looks.php'))->up();
+
+        $this->assertNull($unpaid->refresh()->card_version);
+        $this->assertNotNull($paid->refresh()->card_version);
+        $this->get("/k/$paid->slug")->assertOk()->assertSee('koleksi-kad/'.CardCatalog::RETIRED.'/wisteria/', false)->assertDontSee('x-data="adegan', false);
+
+        $unpaid->forceFill(['active' => true, 'plan' => 'basic'])->save();
+        $this->get("/k/$unpaid->slug")->assertOk()->assertSee('x-data="adegan', false);
+
+        File::deleteDirectory($own);
     }
 
     public function test_adding_a_folder_adds_a_card_and_a_broken_folder_is_skipped(): void

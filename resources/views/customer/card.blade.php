@@ -13,7 +13,7 @@
         <nav class="crumbs" aria-label="{{ __('shop.crumbs') }}"><a href="{{ lroute('kad-digital') }}">{{ __('nav.card') }}</a><span aria-hidden="true">/</span><a href="{{ lroute('kad-digital.kad', ['card' => $card['slug']]) }}">{{ $name }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ __('tempah.title') }}</span></nav>
         <x-customer.steps :at="1" />
         {{-- Kad mempunyai borang ucapannya sendiri, jadi borang ini tidak boleh membungkusnya. --}}
-        <div class="try-grid" x-data="order(@js($samples), '{{ $start }}', @js($own))">
+        <div class="try-grid" x-data="order(@js($samples), '{{ $start }}', @js($own), @js($catalog->looks([$card])))">
             <form id="isi-kad" method="post" action="{{ lroute('kad-digital.tempah', ['card' => $card['slug']]) }}" class="order-box">
                 @csrf
                 <h1 class="t-2">{{ __('tempah.title') }}</h1>

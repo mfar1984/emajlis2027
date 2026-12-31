@@ -1,0 +1,43 @@
+{
+    "kod": "IS001",
+    "nama": {
+        "ms": "Gerbang Nur",
+        "en": "Gate of light",
+        "zh": "光之门"
+    },
+    "cerita": {
+        "ms": "Gerbang berukir, pelita tergantung dan kubah masjid pada waktu pagi.",
+        "en": "A carved arch, hanging lanterns and mosque domes in the morning light.",
+        "zh": "雕花拱门、悬挂灯笼与晨光中的清真寺圆顶。"
+    },
+    "tema": "islamik",
+    "harga": 30,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "aqiqah",
+        "gathering"
+    ],
+    "huruf": "anggun",
+    "bukaan": "pintu",
+    "ruang_tulisan": {
+        "atas": 28,
+        "bawah": 37
+    },
+    "warna": {
+        "dinding": "#e9c9a0",
+        "teks": "#41270f",
+        "kertas": "#fff9ee",
+        "tulisan": "#6b431c",
+        "garis": "#c39a55",
+        "pintu": "#b98145",
+        "hiasan": "#ffeecb",
+        "butang": "#8a5526",
+        "atas_butang": "#fff"
+    },
+    "contoh": {
+        "nama": "Umar & Khadijah",
+        "singkatan": "U & K",
+        "oleh": "Abdullah & Mariam"
+    }
+}

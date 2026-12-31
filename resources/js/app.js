@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
+import adegan from './adegan';
 import album from './album';
 import cabutan from './cabutan';
 import camera from './camera';
@@ -17,7 +18,7 @@ import { tetamu } from './tetamu';
 import { liveOnView, playOnView, riseOnView } from './motion';
 
 Alpine.plugin(collapse);
-Object.entries({ album, buybar, cabutan, camera, copy, counter, drape, gather, help, hiasan, jemputan, kad, kamera, keluarga, kongsi, navbar, offer, order, papan, qrkod, queue, ringkasan, rsvp, shop, stage, staf: () => ({ init: watchIdle }), studio, tempat, tetamu, thread, voice }).forEach(([name, data]) => Alpine.data(name, data));
+Object.entries({ adegan, album, buybar, cabutan, camera, copy, counter, drape, gather, help, hiasan, jemputan, kad, kamera, keluarga, kongsi, navbar, offer, order, papan, qrkod, queue, ringkasan, rsvp, shop, stage, staf: () => ({ init: watchIdle }), studio, tempat, tetamu, thread, voice }).forEach(([name, data]) => Alpine.data(name, data));
 
 riseOnView();
 playOnView();

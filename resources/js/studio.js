@@ -63,8 +63,15 @@ export default ({ now, look, blank, groups, designs, programme, gift, card, once
         },
 
         get design() { return designs[this.card]; },
-        get opening() { return this.look.opening ?? this.design?.opening; },
-        get seal() { return this.look.seal ?? this.design?.seal; },
+        /** Adegan 3D rekaan itu, kecuali tuan rumah memakai latar sendiri. */
+        get scene() { return Boolean(this.design?.scene && ! this.look.back); },
+        /** Bukaan dan butang asal rekaan. Tanpa adegan 3D, bentuk biasa mengambil tempatnya, sama seperti CardLook::PLAIN. */
+        get original() {
+            const { opening, seal } = this.design ?? {};
+            return { opening: opening === 'adegan' && ! this.scene ? 'pintu' : opening, seal: seal === 'adegan' && ! this.scene ? 'lilin' : seal };
+        },
+        get opening() { return this.look.opening ?? this.original.opening; },
+        get seal() { return this.look.seal ?? this.original.seal; },
         get mark() { return this.look.mark === 'huruf' ? null : this.look.mark ?? this.design?.mark; },
         get sealed() { return this.look.seal_colour ?? this.design?.seal_colour; },
         get pattern() { return this.look.motif === 'none' ? 'corak-tiada' : `corak-${this.look.motif ?? this.card}`; },
@@ -151,7 +158,7 @@ export default ({ now, look, blank, groups, designs, programme, gift, card, once
             if (! before || ! page?.querySelector('.jemput') || shape(before) !== shape(fresh)) return void frame.contentWindow.location.reload();
             page.body.setAttribute('style', fresh.body.getAttribute('style') ?? '');
             const [main, wanted] = [page, fresh].map((doc) => doc.querySelector('.jemput'));
-            ['data-bukaan', 'data-pisah', 'data-latar', 'data-semua'].forEach((name) => { wanted.hasAttribute(name) ? main.setAttribute(name, wanted.getAttribute(name)) : main.removeAttribute(name); });
+            ['data-bukaan', 'data-pisah', 'data-latar', 'data-semua', 'data-tanpa-jatuh'].forEach((name) => { wanted.hasAttribute(name) ? main.setAttribute(name, wanted.getAttribute(name)) : main.removeAttribute(name); });
             this.tell({ card: JSON.parse(fresh.getElementById('isi-kad').textContent) });
             const olds = parts(before);
             const news = parts(fresh);
@@ -180,7 +187,7 @@ export default ({ now, look, blank, groups, designs, programme, gift, card, once
             this.later(null, true);
         },
         opens(opening) {
-            this.set('opening', opening === this.design?.opening ? null : opening);
+            this.set('opening', opening === this.original.opening ? null : opening);
             this.show = this.opening === 'terus' ? 'front' : 'closed';
             this.replay = true;
         },

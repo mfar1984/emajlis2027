@@ -1,0 +1,49 @@
+{
+    "kod": "MO005",
+    "terbitan": 2,
+    "nama": {
+        "ms": "Mawar Metalik",
+        "en": "Metallic Rose",
+        "zh": "金属玫瑰"
+    },
+    "cerita": {
+        "ms": "Logam cair rose gold yang mengalir, sepasang cincin bertaut dan mawar logam yang berpusing. Semuanya dilukis terus dalam 3D.",
+        "en": "Flowing liquid rose gold, a pair of linked rings and turning metal roses, all rendered live in 3D.",
+        "zh": "流动的玫瑰金液态金属、相扣的对戒与旋转的金属玫瑰，全部实时3D呈现。"
+    },
+    "tema": "moden",
+    "harga": 35,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "corporate",
+        "party",
+        "graduation"
+    ],
+    "huruf": "cinzel",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 43,
+        "bawah": 29
+    },
+    "warna": {
+        "dinding": "#3a0d15",
+        "teks": "#ffeee3",
+        "kertas": "#24070d",
+        "tulisan": "#ffeee3",
+        "garis": "#e7a58c",
+        "pintu": "#2a0a10",
+        "hiasan": "#ffd9bf",
+        "butang": "#e2a08a",
+        "atas_butang": "#2a0a10",
+        "muka": "#ffd9bf"
+    },
+    "contoh": {
+        "nama": "Danial & Sofea",
+        "singkatan": "D & S",
+        "oleh": "Azman & Noraini"
+    }
+}

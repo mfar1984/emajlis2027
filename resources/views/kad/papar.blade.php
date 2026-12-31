@@ -16,6 +16,7 @@
     $look = $drawn['look'];
     // Tanpa penutup, kad terbuka sendiri dan lagunya menunggu sentuhan pertama, kerana pelayar menghalang bunyi sebelum itu.
     $bare = $drawn['opening'] === 'terus';
+    $scene = $drawn['scene'];
     $pair = fn (string $names) => preg_split('/\s+&\s+/', $names);
     $hijri = $look['hijri'] ? App\Support\CardLook::hijri($event->localStart(), $look['hijri_shift']) : null;
 @endphp
@@ -38,19 +39,21 @@
     <link rel="icon" href="{{ site_image('icon') }}">
     <style>{!! $catalog->css([$design]) !!}</style>
     <script>document.documentElement.classList.add('js')</script>
-    <noscript><style>.kad-door, .kad-seal { display: none !important; } .gerak-lapisan img, .kad-words *, .kad-cover * { opacity: 1 !important; transform: none !important; mask: none !important; }</style></noscript>
+    <noscript><style>.kad-door, .kad-seal { display: none !important; } .gerak-lapisan img, .kad-words *, .kad-cover *, .kad-paper section { opacity: 1 !important; transform: none !important; mask: none !important; }</style></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js', ...($preview || $look['font'] || $look['text'] ? ['resources/css/huruf.css'] : []), ...(app()->getLocale() === 'zh' ? ['resources/css/zh.css'] : [])])
 </head>
 <body class="jemput-laman font-sans antialiased" data-design="{{ $design['slug'] }}" @if ($drawn['touched']) style="{{ $drawn['style'] }}" @endif>
 @if ($preview)<script type="application/json" id="isi-kad">@json($content)</script>@endif
 <div class="kad-motif" aria-hidden="true"></div>
-<main class="jemput" x-data="jemputan(@js($content), @js($straight), @js($bare))" x-on:studio.window="studio($event.detail)" data-bukaan="{{ $drawn['opening'] }}" @if ($look['rule']) data-pisah="{{ $look['rule'] }}" @endif @if ($drawn['back']) data-latar="{{ $drawn['back'] }}" @endif @if ($look['whole']) data-semua @endif @if ($design['art']) data-lukisan @endif>
-    <div class="kad-screen" data-open="{{ $straight ? 'true' : 'false' }}" x-bind:data-open="open ? 'true' : 'false'">
-        @if ($look['whole'])<div class="kad-semua" data-p="latar"><x-kad.latar :$design :$drawn /></div>@endif
+<main class="jemput" x-data="jemputan(@js($content), @js($straight), @js($bare))" x-on:studio.window="studio($event.detail)" data-bukaan="{{ $drawn['opening'] }}" @if ($look['rule'] && ! $scene) data-pisah="{{ $look['rule'] }}" @endif @if ($scene && ! $look['fall']) data-tanpa-jatuh @endif @if ($drawn['back']) data-latar="{{ $drawn['back'] }}" @endif @if ($look['whole'] && ! $scene) data-semua @endif @if ($design['art']) data-lukisan @endif>
+    <div class="kad-screen" data-open="{{ $straight ? 'true' : 'false' }}" x-bind:data-open="open ? 'true' : 'false'" @if ($scene) data-adegan="{{ $design['slug'] }}" @endif>
+        @if ($scene)<x-kad.adegan :card="$design" data-p="adegan" />
+        @elseif ($look['whole'])<div class="kad-semua" data-p="latar"><x-kad.latar :$design :$drawn /></div>@endif
         <div class="kad-paper" x-ref="paper" tabindex="-1" x-bind:inert="! open">
-            <x-marketing.kad-cover :samples="$samples" :card="$design" :$drawn live moving data-p="muka" />
+            <x-marketing.kad-cover :samples="$samples" :card="$design" :$drawn :$scene live moving data-p="muka" />
             <div data-p="isi">
             <section data-edit="invite" @class(['kad-undang' => $look['formal']])>
+                @if ($scene && $design['greeting'])<p class="adegan-salam" lang="ar" dir="rtl">{{ $design['greeting'] }}</p>@endif
                 @if ($rsvp)<p class="kad-untuk">{{ __('jemput.for') }}<b>{{ $rsvp->name }}</b></p>@endif
                 @if ($look['formal'])
                     @if ($look['greeting'])<p>{{ $look['greeting'] }}</p>@endif
@@ -144,6 +147,7 @@
                     @endif
                 </section>
             @endif
+            @if ($scene)<div class="adegan-tamat kad-lukisan" data-huruf="{{ $drawn['font'] }}"><div class="adegan-tulis"><div class="kad-words"><h3><span>{{ __('jemput.end') }}</span></h3><p>{{ $event->name }}</p></div></div></div>@endif
             <p class="kad-kaki"><a href="{{ lroute('home') }}" @if ($preview) target="_top" @endif>{{ __('jemput.made', ['site' => config('site.name')]) }}</a></p>
             </div>
         </div>
@@ -151,10 +155,12 @@
             @foreach ($parts as $part => $path)<button type="button" x-on:click="jump('{{ $part }}')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>{{ __("jemput.dock.$part") }}</button>@endforeach
         </nav>
         @unless ($bare)
+            @if ($drawn['opening'] !== 'adegan')
             <div class="kad-door" data-p="pintu" aria-hidden="true" @if ($drawn['motif']) style="--k-motif:{{ $drawn['motif'] }}" @endif><i></i></div>
             <div class="kad-door kad-door-right" data-p="pintu-kanan" aria-hidden="true" @if ($drawn['motif']) style="--k-motif:{{ $drawn['motif'] }}" @endif><i></i></div>
+            @endif
             <button type="button" class="kad-seal" data-p="segel" data-edit="seal" x-on:click="unseal" x-bind:tabindex="open ? -1 : 0" @unless ($look['pulse']) data-tenang @endunless @if ($look['label'] === '') aria-label="{{ __('kad.open') }}" @endif>
-                <x-kad.segel :seal="$drawn['seal']" :mark="$drawn['mark']" :initials="$content['initials']" :photo="$drawn['seal_photo']" />
+                <x-kad.segel :seal="$drawn['seal']" :mark="$drawn['mark']" :initials="$content['initials']" :photo="$drawn['seal_photo']" :scene="$scene ? $catalog->scene($design)['seal'] : null" />
                 @if ($look['label'] !== '' || $drawn['seal'] === 'tulisan')<span>{{ $look['label'] ?: __('kad.open') }}</span>@endif
             </button>
         @endunless

@@ -163,7 +163,7 @@ class LanguageTest extends TestCase
         $this->get("$portal/login")->assertOk()->assertInertia(fn ($page) => $page->component('Login'));
         $this->actingAs(Staff::factory()->can([])->create(), 'staff');
 
-        foreach (['ms', 'cards/mawar-senja/book', 'register', 'ms/login', 'k/hakim-nadia', 'account/x'] as $path) {
+        foreach (['ms', 'cards/wisteria/book', 'register', 'ms/login', 'k/hakim-nadia', 'account/x'] as $path) {
             $this->get("$portal/$path")->assertNotFound();
         }
 

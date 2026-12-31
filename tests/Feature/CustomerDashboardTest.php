@@ -38,7 +38,7 @@ class CustomerDashboardTest extends TestCase
 
     private function event(array $rights = [], array $values = []): Event
     {
-        $event = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'mawar-senja', 'starts_at' => now()->addMonth(), 'venue' => 'Dewan', ...$values]);
+        $event = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'wisteria', 'starts_at' => now()->addMonth(), 'venue' => 'Dewan', ...$values]);
         $event->forceFill(['active' => true, 'plan' => 'basic', 'album_days' => 90, ...$rights])->save();
 
         return $event;
@@ -59,7 +59,7 @@ class CustomerDashboardTest extends TestCase
     /** @return array<string, mixed> */
     private function card(array $changes = []): array
     {
-        return ['card' => 'mawar-senja', 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'hosts' => 'Encik Rosli', 'locale' => 'ms', 'date' => '2027-02-20', 'time' => '11:00', 'ends' => '16:00', 'venue' => 'Dewan', 'address' => null,
+        return ['card' => 'wisteria', 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'hosts' => 'Encik Rosli', 'locale' => 'ms', 'date' => '2027-02-20', 'time' => '11:00', 'ends' => '16:00', 'venue' => 'Dewan', 'address' => null,
             'programme' => [['time' => '13:00', 'what' => 'Makan'], ['time' => '11:30', 'what' => 'Ketibaan'], ['time' => '', 'what' => '']], 'song_id' => null, 'rsvp_on' => 1, 'wishes_on' => 1, 'map_on' => 1, 'count_on' => 1, 'gift_on' => 0, ...$changes];
     }
 
@@ -109,10 +109,10 @@ class CustomerDashboardTest extends TestCase
     {
         $event = $this->event(['active' => false, 'plan' => null, 'album_days' => 0]);
         $order = Order::query()->create(['customer_id' => $this->customer->id, 'event_id' => $event->id, 'total' => 9900]);
-        $order->items()->create(['kind' => 'card', 'item' => 'mawar-senja', 'name' => 'Dusk roses', 'list_price' => 9900, 'price' => 9900]);
-        $this->postJson("/events/$event->id/card", $this->card(['card' => 'melur']))->assertOk()->assertJsonStructure(['fixed', 'has' => ['photo', 'gift_qr', 'back', 'seal'], 'gallery', 'palette', 'colours', 'clear']);
+        $order->items()->create(['kind' => 'card', 'item' => 'wisteria', 'name' => 'Wisteria', 'list_price' => 9900, 'price' => 9900]);
+        $this->postJson("/events/$event->id/card", $this->card(['card' => 'putih-gading']))->assertOk()->assertJsonStructure(['fixed', 'has' => ['photo', 'gift_qr', 'back', 'seal'], 'gallery', 'palette', 'colours', 'clear']);
         $event->refresh();
-        $this->assertSame(['melur', '2027-02-20 03:00', false], [$event->card, $event->starts_at->format('Y-m-d H:i'), $event->gift_on]);
+        $this->assertSame(['putih-gading', '2027-02-20 03:00', false], [$event->card, $event->starts_at->format('Y-m-d H:i'), $event->gift_on]);
         $this->assertSame([['time' => '11:30', 'what' => 'Ketibaan'], ['time' => '13:00', 'what' => 'Makan']], $event->programme);
 
         $this->postJson("/events/$event->id/card", $this->card(['card' => 'tiada', 'name' => '', 'gift_account' => 'abc', 'song_id' => 99]))->assertJsonValidationErrors(['card', 'name', 'gift_account', 'song_id']);
@@ -130,25 +130,25 @@ class CustomerDashboardTest extends TestCase
     {
         foreach ([$this->event(['plan' => null, 'album_days' => 0]), $this->event(['plan' => null, 'album_days' => 0, 'given_plan' => 'card'])] as $event) {
             $url = "/events/$event->id/card";
-            $this->get($url)->assertOk()->assertSee('data-design="mawar-senja"', false)->assertDontSee('data-design="melur"', false)->assertDontSee('name="card"', false)->assertSee(__('studio.fixed', locale: 'ms'));
+            $this->get($url)->assertOk()->assertSee('data-design="wisteria"', false)->assertDontSee('data-design="putih-gading"', false)->assertDontSee('name="card"', false)->assertSee(__('studio.fixed', locale: 'ms'));
 
-            $this->postJson($url, $this->card(['card' => 'melur']))->assertJsonValidationErrors(['card' => __('urus.error.card.fixed', locale: 'ms')]);
-            $this->postJson($url, $this->card(['card' => 'melur', 'changed' => ['card']]))->assertJsonValidationErrors('card');
-            $this->assertSame('mawar-senja', $event->refresh()->card);
+            $this->postJson($url, $this->card(['card' => 'putih-gading']))->assertJsonValidationErrors(['card' => __('urus.error.card.fixed', locale: 'ms')]);
+            $this->postJson($url, $this->card(['card' => 'putih-gading', 'changed' => ['card']]))->assertJsonValidationErrors('card');
+            $this->assertSame('wisteria', $event->refresh()->card);
 
             // Isi kad masih boleh diubah, juga dari halaman lama yang masih menghantar kad lain.
             $this->postJson($url, array_diff_key($this->card(['name' => 'Hakim & Sara']), ['card' => null]))->assertOk()->assertJson(['fixed' => true]);
-            $this->postJson($url, $this->card(['card' => 'melur', 'venue' => 'Dewan Baharu', 'changed' => ['', 'venue']]))->assertOk();
-            $this->assertSame(['mawar-senja', 'Hakim & Sara', 'Dewan Baharu'], [$event->refresh()->card, $event->name, $event->venue]);
+            $this->postJson($url, $this->card(['card' => 'putih-gading', 'venue' => 'Dewan Baharu', 'changed' => ['', 'venue']]))->assertOk();
+            $this->assertSame(['wisteria', 'Hakim & Sara', 'Dewan Baharu'], [$event->refresh()->card, $event->name, $event->venue]);
         }
     }
 
     public function test_a_camera_package_can_change_to_any_design(): void
     {
         $event = $this->event();
-        $this->get("/events/$event->id/card")->assertOk()->assertSee('data-design="melur"', false)->assertDontSee(__('urus.cards.once', locale: 'ms'));
+        $this->get("/events/$event->id/card")->assertOk()->assertSee('data-design="putih-gading"', false)->assertDontSee(__('urus.cards.once', locale: 'ms'));
 
-        foreach (['melur', 'songket'] as $card) {
+        foreach (['putih-gading', 'songket'] as $card) {
             $this->postJson("/events/$event->id/card", $this->card(['card' => $card]))->assertOk()->assertJson(['fixed' => false]);
             $this->assertSame($card, $event->refresh()->card);
         }
@@ -158,10 +158,10 @@ class CustomerDashboardTest extends TestCase
     {
         foreach ([null, 'sudah-dipadam'] as $card) {
             $event = $this->event(['plan' => null, 'album_days' => 0, 'given_plan' => 'card'], ['card' => $card]);
-            $this->get("/events/$event->id/card")->assertOk()->assertSee('data-design="melur"', false)->assertSee(__('urus.cards.once', locale: 'ms'));
-            $this->postJson("/events/$event->id/card", $this->card(['card' => 'melur']))->assertOk()->assertJson(['fixed' => true]);
+            $this->get("/events/$event->id/card")->assertOk()->assertSee('data-design="putih-gading"', false)->assertSee(__('urus.cards.once', locale: 'ms'));
+            $this->postJson("/events/$event->id/card", $this->card(['card' => 'putih-gading']))->assertOk()->assertJson(['fixed' => true]);
             $this->postJson("/events/$event->id/card", $this->card(['card' => 'songket']))->assertJsonValidationErrors('card');
-            $this->assertSame('melur', $event->refresh()->card);
+            $this->assertSame('putih-gading', $event->refresh()->card);
         }
     }
 
@@ -331,7 +331,7 @@ class CustomerDashboardTest extends TestCase
         config(['services.chip.simulate' => true, 'site.card_credit' => true]);
         $event = $this->event(['plan' => null, 'active' => true]);
         $order = Order::query()->create(['customer_id' => $this->customer->id, 'event_id' => $event->id, 'status' => Order::PAID, 'total' => 2500]);
-        $order->items()->create(['kind' => 'card', 'item' => 'mawar-senja', 'name' => 'Mawar senja', 'price' => 2500, 'list_price' => 2500]);
+        $order->items()->create(['kind' => 'card', 'item' => 'wisteria', 'name' => 'Mawar senja', 'price' => 2500, 'list_price' => 2500]);
 
         $this->get("/events/$event->id/camera")->assertOk();
         $this->post("/events/$event->id/camera", ['plan' => 'tiada'])->assertSessionHasErrors('plan');
@@ -362,13 +362,13 @@ class CustomerDashboardTest extends TestCase
      */
     public function test_every_event_route_is_closed_to_visitors_and_other_customers(): void
     {
-        $theirs = Event::query()->create(['customer_id' => Customer::query()->create(['name' => 'Lain', 'email' => 'mangsa@contoh.my', 'phone' => '60111111111', 'locale' => 'ms'])->id, 'name' => 'Majlis Rahsia', 'type' => 'resepsi', 'card' => 'melur']);
+        $theirs = Event::query()->create(['customer_id' => Customer::query()->create(['name' => 'Lain', 'email' => 'mangsa@contoh.my', 'phone' => '60111111111', 'locale' => 'ms'])->id, 'name' => 'Majlis Rahsia', 'type' => 'resepsi', 'card' => 'putih-gading']);
         $theirs->forceFill(['active' => true, 'plan' => 'basic'])->save();
         $rsvp = $theirs->rsvps()->create(['name' => 'Keluarga Rahsia', 'max' => 4]);
         $photo = $theirs->media()->create(['kind' => 'photo', 'disk' => 'local', 'path' => 'majlis/rahsia.jpg', 'mime' => 'image/jpeg', 'size' => 1]);
         $helper = $theirs->helpers()->create(['name' => 'Pasangan', 'role' => 'all']);
         $thief = Customer::query()->create(['name' => 'Pencuri', 'email' => 'pencuri@contoh.my', 'phone' => '60122222222', 'locale' => 'ms']);
-        $own = Event::query()->create(['customer_id' => $thief->id, 'name' => 'Sendiri', 'type' => 'resepsi', 'card' => 'melur']);
+        $own = Event::query()->create(['customer_id' => $thief->id, 'name' => 'Sendiri', 'type' => 'resepsi', 'card' => 'putih-gading']);
         $own->forceFill(['active' => true, 'plan' => 'basic'])->save();
         $routes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), 'events/{event}') && str_starts_with((string) $route->getName(), 'main.'));
         $this->assertGreaterThan(25, $routes->count());

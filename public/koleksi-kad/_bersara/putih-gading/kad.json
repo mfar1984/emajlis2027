@@ -1,0 +1,42 @@
+{
+    "kod": "MI004",
+    "nama": {
+        "ms": "Putih gading",
+        "en": "Ivory",
+        "zh": "象牙白"
+    },
+    "cerita": {
+        "ms": "Gerbang kertas berlapis dan daun kering dalam rona gading.",
+        "en": "Layered paper arches and dried leaves in ivory tones.",
+        "zh": "层层纸艺拱门与干燥叶饰，象牙白色调。"
+    },
+    "tema": "minimalis",
+    "harga": 15,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "corporate"
+    ],
+    "huruf": "anggun",
+    "bukaan": "pintu",
+    "ruang_tulisan": {
+        "atas": 24,
+        "bawah": 28
+    },
+    "warna": {
+        "dinding": "#dccfbe",
+        "teks": "#3a2f22",
+        "kertas": "#fffdf9",
+        "tulisan": "#5a4a35",
+        "garis": "#bfa67e",
+        "pintu": "#b9a486",
+        "hiasan": "#fffaf0",
+        "butang": "#6f5b3e",
+        "atas_butang": "#fff"
+    },
+    "contoh": {
+        "nama": "Faiz & Marissa",
+        "singkatan": "F & M",
+        "oleh": "Shahrul & Norlida"
+    }
+}

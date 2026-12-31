@@ -1,12 +1,12 @@
 @props(['qr'])
 @inject('catalog', 'App\Support\CardCatalog')
 @php
-    $designs = $catalog->only(config('site.card_designs'));
-    $samples = collect(config('site.cards'))->map(fn ($preset, $event) => $catalog->sample($event));
+    $designs = $catalog->only(config('site.card_designs'))->whereNotNull('art');
+    $samples = collect(config('site.cards'))->map(fn ($preset, $event) => $catalog->sample($event, $designs[$preset['design']] ?? $designs->first()));
     $first = $samples->first();
 @endphp
 <style>{!! $catalog->css($designs) !!}</style>
-<section id="card" class="kad" x-data="kad(@js($samples->values()))" data-design="{{ $first['design'] }}" x-bind:data-design="design">
+<section id="card" class="kad" x-data="kad(@js($samples->values()), {}, @js($catalog->looks($designs)))" data-design="{{ $first['design'] }}" x-bind:data-design="design">
     <div class="kad-motif" aria-hidden="true"></div>
     <div class="petals" data-shape="petal" data-hidup aria-hidden="true">@for ($i = 0; $i < 12; $i++)<i style="--n:{{ $i }};left:{{ ($i * 37 + 5) % 100 }}%"></i>@endfor</div>
     <div class="wrap kad-grid">
@@ -27,7 +27,7 @@
             <div role="group" aria-label="{{ __('kad.choose') }}">
                 @foreach ($designs as $name => $design)
                     <button type="button" data-design="{{ $name }}" x-on:click="dress('{{ $name }}')" x-bind:aria-pressed="design === '{{ $name }}' ? 'true' : 'false'" aria-pressed="{{ $name === $first['design'] ? 'true' : 'false' }}">
-                        <span class="kad-mini" aria-hidden="true"><i></i><b x-text="card.initials">{{ $first['initials'] }}</b></span>{{ $catalog->name($design) }}
+                        <span class="kad-mini" aria-hidden="true"><img src="{{ $design['thumb'] }}" alt="" loading="lazy" width="480" height="888"></span>{{ $catalog->name($design) }}
                     </button>
                 @endforeach
             </div>

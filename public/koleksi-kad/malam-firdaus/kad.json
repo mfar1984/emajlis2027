@@ -1,43 +1,49 @@
 {
     "kod": "IS002",
+    "terbitan": 2,
     "nama": {
         "ms": "Malam Firdaus",
         "en": "Firdaus night",
         "zh": "天园之夜"
     },
     "cerita": {
-        "ms": "Bulan sabit dalam gerbang zamrud, dengan bunga putih gading di bawahnya.",
-        "en": "A crescent within an emerald arch, ivory flowers gathered below.",
-        "zh": "祖母绿拱门中的新月，下方簇拥着象牙色花朵。"
+        "ms": "Gerbang emas berukir terbuka ke masjid di tepi kolam, di bawah bulan sabit dan bintang yang berkelip. Semuanya bergerak dalam 3D.",
+        "en": "Carved golden gates open onto a mosque by the water, beneath a crescent and twinkling stars. Everything moves in 3D.",
+        "zh": "鎏金雕花大门开启，水畔清真寺映着新月与闪烁繁星，全程3D动态。"
     },
     "tema": "islamik",
     "harga": 35,
     "majlis": [
         "wedding",
+        "engagement",
         "gathering",
-        "aqiqah",
-        "engagement"
+        "aqiqah"
     ],
     "huruf": "anggun",
-    "bukaan": "pintu",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
     "ruang_tulisan": {
-        "atas": 39,
-        "bawah": 24
+        "atas": 24,
+        "bawah": 44
     },
     "warna": {
         "dinding": "#0a2f2a",
         "teks": "#f6e8c4",
-        "kertas": "#0e3b34",
-        "tulisan": "#f4e3b8",
-        "garis": "#c79a4b",
-        "pintu": "#0b3a33",
-        "hiasan": "#d7b063",
+        "kertas": "#032624",
+        "tulisan": "#f6ead0",
+        "garis": "#e0b563",
+        "pintu": "#03201d",
+        "hiasan": "#f6ead0",
         "butang": "#dcb566",
-        "atas_butang": "#0a2f2a"
+        "atas_butang": "#13221c",
+        "muka": "#f2d694"
     },
     "contoh": {
         "nama": "Hakim & Aisyah",
         "singkatan": "H & A",
         "oleh": "Rahman & Salbiah"
-    }
+    },
+    "salam": "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
 }

@@ -1,8 +1,10 @@
-@props(['seal' => null, 'mark' => null, 'initials', 'photo' => null, 'id' => 'kilat', 'live' => false])
+@props(['seal' => null, 'mark' => null, 'initials', 'photo' => null, 'id' => 'kilat', 'live' => false, 'scene' => null])
 {{-- "live" ialah ungkapan Alpine bagi singkatan nama yang boleh berubah di pelayar. --}}
 {{-- Bentuk di tengah kad yang tertutup. Warnanya datang daripada --e-isi dan --e-tulis, jadi Studio memakai bentuk yang sama. --}}
 @php($fit = fn (int $most) => min(1, round($most / 10 / max(1, mb_strlen($initials)), 3)))
-@if ($seal === null || $seal === 'bulat')
+@if ($seal === 'adegan')
+    <i class="adegan-segel" aria-hidden="true"><img src="{{ $scene }}" alt="">@if ($mark)<svg viewBox="0 0 24 24" class="kad-ikon"><path d="{{ App\Support\CardLook::MARKS[$mark] }}"/></svg>@else<span style="--muat:{{ $fit(50) }}" @if ($live) x-text="{{ $live }}" @endif>{{ $initials }}</span>@endif</i>
+@elseif ($seal === null || $seal === 'bulat')
     <b aria-hidden="true" @if ($live || $mark || mb_strlen($initials) > 5) style="--muat:{{ $fit(58) }}" @endif>@if ($mark)<svg viewBox="0 0 24 24" class="kad-ikon"><path d="{{ App\Support\CardLook::MARKS[$mark] }}"/></svg>@elseif ($live)<span x-text="{{ $live }}">{{ $initials }}</span>@else{{ $initials }}@endif</b>
 @elseif ($seal !== 'tulisan')
     <i class="kad-emb" data-segel="{{ $seal }}" aria-hidden="true">

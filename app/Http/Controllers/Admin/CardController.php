@@ -63,7 +63,8 @@ class CardController extends Controller
         $values = $this->studio->values($from);
 
         return $this->form(null, $from, [
-            ...$values,
+            // Kad baharu tidak membawa adegan 3D kad asal.
+            ...CardLook::plain($values),
             'code' => '',
             'names' => array_fill_keys(array_keys(config('site.locales')), ''),
             'stories' => array_fill_keys(array_keys(config('site.locales')), ''),
@@ -172,7 +173,7 @@ class CardController extends Controller
             'card' => $slug ? [
                 'slug' => $slug,
                 'name' => $this->catalog->name($card),
-                'animated' => $card['motion'] !== null,
+                'animated' => $card['motion'] !== null || $card['scene'] !== null,
                 'removable' => $this->catalog->shipped($slug) === null && ! $card['active'],
                 // Pautan bertanda tangan, supaya draf boleh dilihat tanpa membukanya kepada umum.
                 'preview' => URL::temporarySignedRoute('main.kad-digital.kad', now()->addHours(2), ['card' => $slug]),
@@ -183,8 +184,8 @@ class CardController extends Controller
             'themes' => $this->catalog->themes(),
             'events' => collect(config('site.events'))->map(fn (array $event, string $key) => __("events.$key")),
             'fonts' => array_map(fn (array $font) => str_replace(' Variable', '', $font[0]), CardLook::FONTS),
-            'openings' => $this->named('studio.open', CardLook::OPENINGS),
-            'seals' => $this->named('studio.seal', CardCatalog::seals()),
+            'openings' => $this->named('studio.open', [...$slug && $card['scene'] ? [CardLook::SCENE] : [], ...CardLook::OPENINGS]),
+            'seals' => $this->named('studio.seal', [...$slug && $card['scene'] ? [CardLook::SCENE] : [], ...CardCatalog::seals()]),
             'marks' => $this->named('studio.mark', array_keys(CardLook::MARKS)),
             'motifs' => $this->catalog->everything()->where('motif', '!=', 'none')->map(fn (array $other) => $this->catalog->name($other)),
             'locales' => $this->locales(),
@@ -207,7 +208,7 @@ class CardController extends Controller
             'theme' => ['required', Rule::in(array_keys($this->catalog->themes()))],
             'events' => ['required', 'array', 'min:1'],
             'events.*' => ['distinct', Rule::in(array_keys(config('site.events')))],
-            ...$this->looks(),
+            ...$this->looks($slug),
             'active' => ['required', 'boolean'],
             'cover' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240', Rule::dimensions()->minWidth(600)->minHeight(1000)->maxWidth(4000)->maxHeight(6000)],
             ...collect(array_keys(config('site.locales')))->flatMap(fn (string $locale) => [
@@ -240,15 +241,16 @@ class CardController extends Controller
      *
      * @return array<string, array<int, mixed>>
      */
-    private function looks(): array
+    private function looks(?string $slug): array
     {
+        $scene = $this->catalog->everything()->get($slug ?? '')['scene'] ?? null ? [CardLook::SCENE] : [];
         $colours = implode(',', array_keys(CardCatalog::COLOURS));
 
         return [
             'font' => ['required', Rule::in(array_keys(CardLook::FONTS))],
-            'opening' => ['required', Rule::in(CardLook::OPENINGS)],
+            'opening' => ['required', Rule::in([...$scene, ...CardLook::OPENINGS])],
             'motif' => ['present', 'nullable', Rule::in([...$this->catalog->everything()->keys()->all(), 'none'])],
-            'seal' => ['required', Rule::in(CardCatalog::seals())],
+            'seal' => ['required', Rule::in([...$scene, ...CardCatalog::seals()])],
             'mark' => ['present', 'nullable', Rule::in(array_keys(CardLook::MARKS))],
             'seal_colour' => ['present', 'nullable', 'string', 'regex:/^#[0-9a-f]{6}$/iD'],
             'top' => ['required', 'integer', 'between:0,80'],
@@ -281,7 +283,7 @@ class CardController extends Controller
     public function preview(Request $request, CardPageController $page): HttpResponse
     {
         $data = $request->validate([
-            ...$this->looks(),
+            ...$this->looks($request->boolean('new') ? null : $request->string('card')->toString()),
             'card' => ['required', Rule::in($this->catalog->everything()->keys())],
             'new' => ['required', 'boolean'],
             'event' => ['required', Rule::in(array_keys(config('site.events')))],
@@ -370,7 +372,7 @@ class CardController extends Controller
             'theme' => $this->catalog->themes()[$card['theme']],
             'thumb' => $card['thumb'],
             'colours' => ['wall' => $card['colours']['wall'], 'paper' => $card['colours']['paper'], 'ink' => $card['colours']['ink'], 'line' => $card['colours']['line']],
-            'animated' => $card['motion'] !== null,
+            'animated' => $card['motion'] !== null || $card['scene'] !== null,
         ];
     }
 }

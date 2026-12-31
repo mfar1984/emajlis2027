@@ -1,7 +1,12 @@
 @props(['samples', 'qr', 'card' => null, 'designs' => []])
 {{-- Kad yang boleh dibuka, di dalam x-data="kad(...)". Tiada data dihantar: RSVP dan ucapan kekal dalam pelayar pelawat. --}}
+@inject('catalog', 'App\Support\CardCatalog')
 @php
     $first = $samples->first();
+    // Halaman kad menunjukkan satu rekaan; laman utama membolehkannya ditukar.
+    $set = $card ? [$card['slug'] => $card] : collect($designs)->all();
+    $now = $card ?? $set[$first['design']] ?? reset($set);
+    $looks = $catalog->looks($set);
     $icons = [
         'date' => 'M3 5h14v12H3zM3 9h14M7 3v4M13 3v4',
         'map' => 'M10 18s6-5.2 6-10A6 6 0 0 0 4 8c0 4.8 6 10 6 10zM10 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
@@ -10,11 +15,12 @@
         'camera' => 'M3 6.5h3L7.5 4h5L14 6.5h3V16H3zM10 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     ];
 @endphp
-<div {{ $attributes->merge(['class' => 'kad-phone']) }} x-ref="phone" data-bukaan="{{ $card['opening'] ?? 'pintu' }}" @if ($card['art'] ?? null) data-lukisan @endif>
+<div {{ $attributes->merge(['class' => 'kad-phone']) }} x-ref="phone" data-bukaan="{{ $looks[$now['slug']]['opening'] }}" x-bind:data-bukaan="looks[design].opening" @if ($now['art']) data-lukisan @endif>
     <div class="handset">
-        <div class="kad-screen" x-bind:data-open="open ? 'true' : 'false'" data-open="true">
+        <div class="kad-screen" x-bind:data-open="open ? 'true' : 'false'" data-open="true" @if ($now['scene']) data-adegan="{{ $now['slug'] }}" @endif x-bind:data-adegan="looks[design].scene ? design : null">
+            @foreach (array_filter($set, fn (array $each) => (bool) $each['scene']) as $slug => $each)<template x-if="near && design === '{{ $slug }}'"><x-kad.adegan :card="$each" /></template>@endforeach
             <div class="kad-paper" x-ref="paper" tabindex="0" role="region" aria-label="{{ __('kad.sample') }}" x-bind:inert="! open">
-                <x-marketing.kad-cover :samples="$samples" :card="$card" :designs="$designs" live moving />
+                <x-marketing.kad-cover :samples="$samples" :card="$now" :designs="$card ? [] : $set" :scene="(bool) $now['scene']" live moving x-bind:data-huruf="looks[design].font" />
                 <section>
                     <p x-text="card.host">{{ $first['host'] }}</p>
                     <b class="kad-name" x-text="card.by">{{ $first['by'] }}</b>
@@ -76,14 +82,15 @@
                     <p>{{ __('kad.day.body') }}</p>
                     <a href="{{ lroute('home') }}#demo" class="kad-button">{{ __('hero.try') }}</a>
                 </section>
+                <footer class="adegan-tamat kad-lukisan" data-huruf="{{ $now['font'] }}" x-bind:data-huruf="looks[design].font"><div class="adegan-tulis"><div class="kad-words"><h3><span>{{ __('jemput.end') }}</span></h3><p x-text="card.name">{{ $first['name'] }}</p></div></div></footer>
             </div>
             <nav class="kad-dock" aria-label="{{ __('kad.sections') }}" x-bind:inert="! open">
                 @foreach ($icons as $part => $path)<button type="button" x-on:click="jump('{{ $part }}')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>{{ __("kad.dock.$part") }}</button>@endforeach
             </nav>
-            @unless (($card['opening'] ?? null) === 'terus')
+            @unless ($now['opening'] === 'terus')
             <div class="kad-door" aria-hidden="true"><i></i></div>
             <div class="kad-door kad-door-right" aria-hidden="true"><i></i></div>
-            <button type="button" class="kad-seal" x-on:click="unseal" x-bind:tabindex="open ? -1 : 0">@if ($card)<x-kad.segel :seal="$card['seal']" :mark="$card['mark']" :initials="$first['initials']" live="card.initials" />@else<b x-text="card.initials" aria-hidden="true">{{ $first['initials'] }}</b>@endif<span>{{ __('kad.open') }}</span></button>
+            <button type="button" class="kad-seal" x-on:click="unseal" x-bind:tabindex="open ? -1 : 0">@foreach ($set as $slug => $each)<template x-if="design === '{{ $slug }}'"><x-kad.segel :seal="$each['seal']" :scene="$looks[$slug]['seal']" :mark="$each['mark']" :initials="$first['initials']" live="card.initials" :id="'kilat-'.$slug" /></template>@endforeach<span>{{ __('kad.open') }}</span></button>
             @endunless
         </div>
     </div>

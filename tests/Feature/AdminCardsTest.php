@@ -45,8 +45,8 @@ class AdminCardsTest extends TestCase
 
     private function newCard(array $changes = []): array
     {
-        return $this->values('mawar-senja', [
-            'from' => 'mawar-senja', 'code' => '',
+        return $this->values('wisteria', [
+            'from' => 'wisteria', 'code' => '', 'opening' => 'pintu', 'seal' => 'lilin',
             'names' => ['ms' => 'Melati putih', 'en' => 'White jasmine', 'zh' => '白茉莉'],
             'stories' => ['ms' => 'Melati di waktu pagi.', 'en' => 'Jasmine in the morning.', 'zh' => '清晨的茉莉。'],
             'active' => false, ...$changes,
@@ -55,12 +55,12 @@ class AdminCardsTest extends TestCase
 
     public function test_a_price_change_reaches_the_shop_and_only_that_field_is_stored(): void
     {
-        $this->post('http://portal.localhost/cards/mawar-senja', $this->values('mawar-senja', ['price' => 33]))->assertSessionHasNoErrors();
+        $this->post('http://portal.localhost/cards/wisteria', $this->values('wisteria', ['price' => 33]))->assertSessionHasNoErrors();
 
-        $this->get('/cards/mawar-senja')->assertSee('RM33');
-        $this->assertSame(['harga' => 33], File::json("$this->folder/mawar-senja/kad.json"));
+        $this->get('/cards/wisteria')->assertSee('RM33');
+        $this->assertSame(['harga' => 33], File::json("$this->folder/wisteria/kad.json"));
         $this->assertSame('price', AuditLog::query()->where('event', 'card_updated')->sole()->changes[0]['field']);
-        $this->assertNotNull(app(CardCatalog::class)->find('mawar-senja')['motion']);
+        $this->assertNotNull(app(CardCatalog::class)->find('wisteria')['scene']);
     }
 
     public function test_saving_any_shipped_card_unchanged_stores_nothing(): void
@@ -97,16 +97,16 @@ class AdminCardsTest extends TestCase
 
     public function test_a_new_cover_replaces_the_animation(): void
     {
-        $this->post('http://portal.localhost/cards/mawar-senja', $this->values('mawar-senja', ['cover' => UploadedFile::fake()->image('muka.jpg', 800, 1480)]))->assertSessionHasNoErrors();
+        $this->post('http://portal.localhost/cards/wisteria', $this->values('wisteria', ['cover' => UploadedFile::fake()->image('muka.jpg', 800, 1480)]))->assertSessionHasNoErrors();
 
-        $this->assertNull(app(CardCatalog::class)->find('mawar-senja')['motion']);
-        $this->assertFileDoesNotExist("$this->folder/mawar-senja/muka.jpg");
+        $this->assertNull(app(CardCatalog::class)->find('wisteria')['scene']);
+        $this->assertFileDoesNotExist("$this->folder/wisteria/muka.jpg");
     }
 
     public function test_bad_input_is_refused(): void
     {
         $this->post('http://portal.localhost/cards', $this->newCard([
-            'code' => 'bu001', 'price' => -1, 'events' => [], 'theme' => 'tiada',
+            'code' => 'bu003', 'price' => -1, 'events' => [], 'theme' => 'tiada',
             'colours' => [...app(CardStudio::class)->values('songket')['colours'], 'dinding' => 'red;}body{display:none'],
             'cover' => UploadedFile::fake()->createWithContent('muka.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>'),
         ]))->assertSessionHasErrors(['code', 'price', 'events', 'theme', 'colours.dinding', 'cover']);
@@ -117,9 +117,9 @@ class AdminCardsTest extends TestCase
     public function test_home_page_designs_stay_published_and_shipped_cards_cannot_be_deleted(): void
     {
         $this->post('http://portal.localhost/cards/songket', $this->values('songket', ['active' => false]))->assertSessionHasErrors('active');
-        $this->post('http://portal.localhost/cards/wau-bulan', $this->values('wau-bulan', ['active' => false]))->assertSessionHasNoErrors();
-        $this->get('/')->assertOk()->assertDontSee('/cards/wau-bulan', false);
-        $this->delete('http://portal.localhost/cards/wau-bulan')->assertNotFound();
+        $this->post('http://portal.localhost/cards/malam-firdaus', $this->values('malam-firdaus', ['active' => false]))->assertSessionHasNoErrors();
+        $this->get('/')->assertOk()->assertDontSee('/cards/malam-firdaus', false);
+        $this->delete('http://portal.localhost/cards/malam-firdaus')->assertNotFound();
 
         $this->post('http://portal.localhost/cards', $this->newCard());
         $this->delete('http://portal.localhost/cards/white-jasmine')->assertRedirect('http://portal.localhost/cards?tab=drafts');
@@ -142,7 +142,7 @@ class AdminCardsTest extends TestCase
     private function event(bool $active): Event
     {
         $customer = Customer::query()->firstOrCreate(['email' => 'nadia@contoh.my'], ['name' => 'Nadia', 'phone' => '60123456789', 'locale' => 'ms']);
-        $event = $customer->events()->create(['name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'mawar-senja', 'starts_at' => '2027-01-01 03:00:00']);
+        $event = $customer->events()->create(['name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'wisteria', 'starts_at' => '2027-01-01 03:00:00']);
         $event->forceFill(['active' => $active, 'plan' => $active ? 'basic' : null])->save();
 
         return $event;
@@ -155,24 +155,24 @@ class AdminCardsTest extends TestCase
         // Kunci borang rawak setiap kali, dan alamat gambar membawa domain panel selepas permintaan admin dalam ujian.
         $card = fn () => preg_replace('/(name="kunci" value=")[^"]*/', '$1', str_replace('//portal.localhost', '//localhost', $this->get("/k/$active->slug")->assertOk()->getContent()));
         $before = $card();
-        $url = 'http://portal.localhost/cards/mawar-senja';
+        $url = 'http://portal.localhost/cards/wisteria';
 
         // Harga bukan rupa, jadi tiada salinan dibuat.
-        $this->post($url, $this->values('mawar-senja', ['price' => 41]))->assertSessionHasNoErrors();
+        $this->post($url, $this->values('wisteria', ['price' => 41]))->assertSessionHasNoErrors();
         $this->assertNull($active->refresh()->card_version);
 
         $look = ['font' => 'pacifico', 'opening' => 'surat', 'seal' => 'lilin', 'mark' => 'cincin', 'seal_colour' => '#224466', 'motif' => 'songket', 'cover' => UploadedFile::fake()->image('muka.jpg', 800, 1480)];
-        $this->post($url, $this->values('mawar-senja', $look))->assertSessionHasNoErrors();
+        $this->post($url, $this->values('wisteria', $look))->assertSessionHasNoErrors();
 
-        foreach (['/cards/mawar-senja', '/cards'] as $page) {
+        foreach (['/cards/wisteria', '/cards'] as $page) {
             $this->get($page)->assertOk()->assertSee('data-bukaan="surat"', false)->assertSee('data-huruf="sendiri"', false)->assertSee("--h-nama:'Pacifico'", false);
         }
 
-        $this->get('/cards/mawar-senja')->assertSee('data-segel="lilin"', false)->assertSee('--e-isi:#224466', false);
+        $this->get('/cards/wisteria')->assertSee('data-segel="lilin"', false)->assertSee('--e-isi:#224466', false);
 
         // Kad aktif sama tepat seperti sebelumnya, walaupun rekaan diubah berkali-kali.
         $this->assertNotNull($version = $active->refresh()->card_version);
-        $this->post($url, $this->values('mawar-senja', ['opening' => 'buku']))->assertSessionHasNoErrors();
+        $this->post($url, $this->values('wisteria', ['opening' => 'buku']))->assertSessionHasNoErrors();
         $this->assertSame($version, $active->refresh()->card_version);
         $this->assertSame($before, $card());
 
@@ -188,15 +188,15 @@ class AdminCardsTest extends TestCase
         $this->get("/events/$active->id")->assertOk()->assertSee('data-huruf="skrip"', false);
 
         // Rekaan yang dipilih semula bermula dengan rupa semasa.
-        $active->update(['card' => 'melur']);
-        $active->update(['card' => 'mawar-senja']);
+        $active->update(['card' => 'putih-gading']);
+        $active->update(['card' => 'wisteria']);
         $this->assertNull($active->refresh()->card_version);
         $this->assertSame('buku', app(Invitation::class)->design($active)['opening']);
     }
 
     public function test_the_customer_can_change_what_the_design_chose(): void
     {
-        $this->post('http://portal.localhost/cards/mawar-senja', $this->values('mawar-senja', ['seal' => 'hati', 'mark' => 'bulan', 'seal_colour' => '#224466']))->assertSessionHasNoErrors();
+        $this->post('http://portal.localhost/cards/wisteria', $this->values('wisteria', ['seal' => 'hati', 'mark' => 'bulan', 'seal_colour' => '#224466']))->assertSessionHasNoErrors();
         $event = $this->event(true);
         $this->get("/k/$event->slug")->assertSee('data-segel="hati"', false);
         $event->update(['look' => ['seal' => 'bulat', 'mark' => 'huruf', 'seal_colour' => '#ffeecc']]);
@@ -206,7 +206,7 @@ class AdminCardsTest extends TestCase
     public function test_the_preview_draws_unsaved_values_and_saves_nothing(): void
     {
         $url = 'http://portal.localhost/cards/preview';
-        $values = [...$this->values('mawar-senja', ['font' => 'cinzel', 'opening' => 'gulung', 'seal' => 'bunga']), 'card' => 'mawar-senja', 'new' => false, 'event' => 'wedding'];
+        $values = [...$this->values('wisteria', ['font' => 'cinzel', 'opening' => 'gulung', 'seal' => 'bunga']), 'card' => 'wisteria', 'new' => false, 'event' => 'wedding'];
         $this->postJson($url, $values)->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertSee('data-bukaan="gulung"', false)->assertSee("--h-nama:'Cinzel'", false)->assertSee('data-segel="bunga"', false);
         $this->postJson($url, [...$values, 'new' => true])->assertOk()->assertDontSee('data-lukisan', false);
         $this->postJson($url, [...$values, 'cover' => 'blob:http://portal.localhost/ab12-cd34'])->assertOk()->assertSee('src="blob:http://portal.localhost/ab12-cd34"', false);

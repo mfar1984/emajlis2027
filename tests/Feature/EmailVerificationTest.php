@@ -62,7 +62,7 @@ class EmailVerificationTest extends TestCase
     public function test_an_unconfirmed_customer_can_still_pay_and_manage_the_event(): void
     {
         Notification::fake();
-        $this->post('/cards/mawar-senja/book', ['type' => 'akad-nikah', 'name' => 'Hakim & Nadia', 'date' => '', 'time' => '', 'venue' => '']);
+        $this->post('/cards/wisteria/book', ['type' => 'akad-nikah', 'name' => 'Hakim & Nadia', 'date' => '', 'time' => '', 'venue' => '']);
         $customer = $this->register();
         $this->post($this->post('/book/package', ['plan' => 'basic'])->headers->get('Location'), ['jawapan' => 'bayar'])->assertRedirect();
 

@@ -1,42 +1,50 @@
 {
     "kod": "MI004",
+    "terbitan": 2,
     "nama": {
         "ms": "Putih gading",
         "en": "Ivory",
         "zh": "象牙白"
     },
     "cerita": {
-        "ms": "Gerbang kertas berlapis dan daun kering dalam rona gading.",
-        "en": "Layered paper arches and dried leaves in ivory tones.",
-        "zh": "层层纸艺拱门与干燥叶饰，象牙白色调。"
+        "ms": "Gelang bunga kertas dalam rona gading, dengan cahaya matahari yang beralih perlahan di atasnya. Semuanya bergerak dalam 3D.",
+        "en": "A wreath of ivory paper flowers, with sunlight moving slowly across it. Everything moves in 3D.",
+        "zh": "象牙白纸艺花环，阳光在花瓣上缓缓移动，全程3D动态。"
     },
     "tema": "minimalis",
     "harga": 15,
     "majlis": [
         "wedding",
         "engagement",
-        "corporate"
+        "corporate",
+        "graduation",
+        "aqiqah",
+        "party"
     ],
-    "huruf": "anggun",
-    "bukaan": "pintu",
+    "huruf": "italiana",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
     "ruang_tulisan": {
-        "atas": 24,
-        "bawah": 28
+        "atas": 28,
+        "bawah": 37
     },
     "warna": {
         "dinding": "#dccfbe",
         "teks": "#3a2f22",
-        "kertas": "#fffdf9",
-        "tulisan": "#5a4a35",
-        "garis": "#bfa67e",
-        "pintu": "#b9a486",
-        "hiasan": "#fffaf0",
-        "butang": "#6f5b3e",
-        "atas_butang": "#fff"
+        "kertas": "#fdf9f1",
+        "tulisan": "#4f4335",
+        "garis": "#bf9550",
+        "pintu": "#4f4335",
+        "hiasan": "#fff8ec",
+        "butang": "#4f4335",
+        "atas_butang": "#fff8ec",
+        "muka": "#3f3428"
     },
     "contoh": {
-        "nama": "Faiz & Marissa",
-        "singkatan": "F & M",
-        "oleh": "Shahrul & Norlida"
+        "nama": "Imran & Alya",
+        "singkatan": "I & A",
+        "oleh": "Azman & Noraini"
     }
 }
