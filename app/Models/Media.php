@@ -42,6 +42,14 @@ class Media extends Model
         return "gambar-dipadam:$event:$key";
     }
 
+    /**
+     * Berubah setiap kali gambar dipusing (Album::turn), supaya alamatnya baharu dan pelayar tidak memakai gambar lama. Null jika tidak pernah dipusing.
+     */
+    public function turned(): ?string
+    {
+        return preg_match('/([a-z0-9]{8})-p\.jpg$/', (string) $this->path, $found) ? $found[1] : null;
+    }
+
     protected function casts(): array
     {
         return ['hidden_at' => 'datetime', 'starred_at' => 'datetime', 'size' => 'integer', 'seconds' => 'integer', 'on_screen' => 'boolean'];

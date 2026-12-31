@@ -25,7 +25,7 @@ class StrayFiles
      */
     public static function forget(array $paths): void
     {
-        DB::table('stray_files')->whereIn('path', $paths)->delete();
+        DB::table('stray_files')->whereIn('path', array_values($paths))->delete();
     }
 
     /**

@@ -1,5 +1,6 @@
 /** Kamera tetamu. Gambar disimpan dalam telefon dahulu, kemudian dihantar sendiri apabila ada talian. */
 
+import { quarters, sense, turned } from './kamera/arah';
 import { SECONDS, SHOTS, freeze, grab, seen, sheet } from './kamera/booth';
 import { drawStamp, loadStampFont, stampPlace, stampTime } from './kamera/cap';
 import { LEVELS, PARTS, createEffects } from './kamera/kesan';
@@ -109,7 +110,7 @@ export default (setup) => {
         // Gambar yang baru diambil dan masih boleh diberi ucapan, atau null.
         fresh: null, wish: '', nameless: false,
         // Photo booth: 'taken' ialah bilangan gambar yang sudah diambil dalam pusingan ini, 'count' ialah kiraan yang sedang dipaparkan.
-        booth: false, running: false, taken: 0, count: 0,
+        booth: false, sideways: false, running: false, taken: 0, count: 0,
         recording: false, time: 0, sound: '', heard: 0, player: null, canRecord: Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia),
 
         get left() { return Math.max(0, setup.shots - this.used); },
@@ -149,6 +150,7 @@ export default (setup) => {
             if (setup.tones.includes(tone)) this.tone = tone;
             if (this.retouch) this.wake();
             if (setup.stamp) loadStampFont();
+            setInterval(() => { this.sideways = this.live && quarters(this.$refs.video) % 2 === 1; }, 400);
             this.$watch('lit', () => this.shine());
             if (setup.open && setup.quick) {
                 this.step = 'kamera';
@@ -215,6 +217,7 @@ export default (setup) => {
 
         /** Butang bulat mengambil gambar sahaja. Sentuhan lain memunculkan butang. Dipanggil selepas ketikan selesai, supaya ketikan itu tidak menekan butang yang baru muncul. */
         touched({ type, target }) {
+            if (type === 'click') sense(true);
             if (type !== 'focusin') this.reminded();
             if (! target.closest('.km-shot')) this.reveal();
         },
@@ -246,6 +249,7 @@ export default (setup) => {
         /** `mine`: tetamu mengesahkan nama itu miliknya, contohnya selepas bertukar pelayar atau telefon. */
         async enter(mine = false) {
             if (this.checking) return;
+            sense(true);
             this.name = this.name.trim();
             if (! this.name) return void (this.note = text.name);
             // Kamera mungkin ditutup oleh tuan rumah sementara nama disemak.
@@ -322,6 +326,7 @@ export default (setup) => {
 
         async start() {
             this.close();
+            sense();
             const mine = turn;
             if (! navigator.mediaDevices?.getUserMedia) return void (this.blocked = true);
             const ask = (more) => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: this.back ? 'environment' : 'user', width: { ideal: 2560 }, height: { ideal: 1920 }, ...more } });
@@ -526,7 +531,7 @@ export default (setup) => {
             this.busy = true;
             this.flash();
             // Bingkai dibekukan sekarang, kerana memampatkannya mengambil masa sedikit.
-            const frame = freeze(video, ! this.back, seen(video, this.digital));
+            const frame = turned(freeze(video, ! this.back, seen(video, this.digital)), quarters(video));
             if (brief) this.shine();
             await this.save(frame, frame.width, frame.height);
         },
@@ -551,7 +556,7 @@ export default (setup) => {
                     if (! going()) return;
                 }
                 this.flash();
-                frames.push(grab(video, ! this.back, this.digital));
+                frames.push(grab(video, ! this.back, this.digital, quarters(video)));
                 this.taken = frames.length;
             }
             this.busy = true;

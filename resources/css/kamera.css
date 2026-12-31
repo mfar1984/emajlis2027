@@ -131,6 +131,8 @@ html:has(> .km) { font-size: 16px; }
 .km-penuh[data-cerah='true']::before { content: none; }
 .km-penuh[data-cerah='true'] .km-view { inset: calc(var(--atas) + 64px) 16px calc(var(--bawah) + 152px); border-radius: 18px; container-type: size; }
 .km-penuh[data-cerah='true'] .km-bingkai { width: min(100%, 75cqh); }
+/* Telefon dipegang melintang semasa kunci putaran hidup: gambar booth dipusing, jadi bingkainya melintang pada skrin yang tegak. */
+.km-penuh .km-bingkai[data-baring='true'] { width: min(100%, 133vh); aspect-ratio: 4 / 3; }
 .km-penuh[data-cerah='true'] :is(.km-siapa-di, .km-akhir) { color: #2a130a; text-shadow: none; }
 .km-penuh[data-cerah='true'] .km-akhir img { border-color: #2a130a; }
 .km-penuh[data-cerah='true'] .km-shot { border-color: #2a130a; }

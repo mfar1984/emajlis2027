@@ -1134,6 +1134,7 @@
     "album.hide": "隐藏",
     "album.show": "公开",
     "album.save": "保存",
+    "album.turn": "旋转",
     "album.delete": "删除",
     "album.sure": "确定永久删除？",
     "album.error": "操作失败，请重试。",

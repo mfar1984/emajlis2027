@@ -100,6 +100,7 @@ foreach (['main' => '', ...array_combine($codes = array_keys(config('site.locale
                         Route::get('/album/all.zip', 'zip')->name('urus.album.zip');
                         Route::get('/album/{media}', 'file')->whereNumber('media')->name('urus.album.fail');
                         Route::post('/album/{media}', 'mark')->whereNumber('media');
+                        Route::post('/album/{media}/turn', 'turn')->whereNumber('media')->name('urus.album.pusing');
                         Route::delete('/album/{media}', 'destroy')->whereNumber('media');
                         Route::get('/qr-cards', 'cards')->name('urus.kad-qr');
                         Route::get('/try-camera', 'preview')->name('urus.cuba-kamera');

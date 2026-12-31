@@ -1134,6 +1134,7 @@
     "album.hide": "Hide",
     "album.show": "Show",
     "album.save": "Save",
+    "album.turn": "Rotate",
     "album.delete": "Delete",
     "album.sure": "Delete for good?",
     "album.error": "That did not work. Try again.",
