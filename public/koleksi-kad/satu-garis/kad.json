@@ -1,0 +1,48 @@
+{
+    "kod": "MI002",
+    "terbitan": 2,
+    "nama": {
+        "ms": "Satu Garis",
+        "en": "One line",
+        "zh": "一笔画"
+    },
+    "cerita": {
+        "ms": "Satu dawai emas melukis dua hati, lalu membawa anda melalui lorong lengkung yang tenang dengan rumput pampas. Semuanya bergerak dalam 3D.",
+        "en": "A single golden wire draws two hearts, then leads you through calm arches and pampas grass. Everything moves in 3D.",
+        "zh": "一根金线勾勒出两颗心，引您穿过宁静的拱廊与蒲苇，全程3D动态。"
+    },
+    "tema": "minimalis",
+    "harga": 10,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "graduation",
+        "corporate"
+    ],
+    "huruf": "marcellus",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 12,
+        "bawah": 50
+    },
+    "warna": {
+        "dinding": "#e4d3c4",
+        "teks": "#57382a",
+        "kertas": "#fffdf9",
+        "tulisan": "#4d3c33",
+        "garis": "#c79a58",
+        "pintu": "#7a4f35",
+        "hiasan": "#fff1e2",
+        "butang": "#8a5a3c",
+        "atas_butang": "#ffffff",
+        "muka": "#7a4425"
+    },
+    "contoh": {
+        "nama": "Naim & Irdina",
+        "singkatan": "N & I",
+        "oleh": "Azman & Ruhaya"
+    }
+}

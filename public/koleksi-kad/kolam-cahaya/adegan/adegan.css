@@ -1,0 +1,14 @@
+.adegan[data-adegan='kolam-cahaya'] .bunga8 { background: radial-gradient(circle at 50% 45%, #7a1440, #3a0828); transition: opacity 1.4s .9s, visibility 0s 2.6s; }
+.adegan[data-adegan='kolam-cahaya'][data-buka='true'] .bunga8 { opacity: 0; visibility: hidden; }
+.adegan[data-adegan='kolam-cahaya'] .jl { position: absolute; top: calc(-30 * var(--q)); left: calc((var(--i) * 52 - 42) * var(--q)); width: calc(120 * var(--q)); transform-origin: 50% 0; transition: transform 2.6s cubic-bezier(.55, .02, .3, 1) calc(.15s + var(--t) * .13s), opacity .7s 2.5s, visibility 0s 3.4s; }
+.adegan[data-adegan='kolam-cahaya'] .jl img { width: 100%; filter: drop-shadow(0 calc(4 * var(--q)) calc(5 * var(--q)) #2a0418a0); animation: cahaya-goyang calc(3.2s + var(--i) * .27s) calc(var(--i) * -.9s) ease-in-out infinite alternate; transform-origin: 50% 0; }
+@keyframes cahaya-goyang { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
+.adegan[data-adegan='kolam-cahaya'][data-buka='true'] .jl { transform: translateX(calc(var(--a) * 290 * var(--q))) rotate(calc(var(--a) * -16deg)); opacity: 0; visibility: hidden; }
+
+/* Tulisan, bingkai dan butang */
+[data-design='kolam-cahaya'] { --a-tajuk: #b01e5c; }
+.kad-screen[data-adegan='kolam-cahaya'] { --mula: 3.4s; --a-lebar: 118; --a-sw: 132; --a-sy: 0; --a-ay: 112; --a-segel: #ffe0a0; }
+.kad-screen[data-adegan='kolam-cahaya'] .kad-words > * { text-shadow: 0 1px 8px #3a0a4a, 0 0 18px #3a0a4a; }
+.kad-screen[data-adegan='kolam-cahaya'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #fff4dc); font-weight: 600; }
+.kad-screen[data-adegan='kolam-cahaya'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='kolam-cahaya'] .adegan-segel::before { content: ''; position: absolute; inset: -34%; background: radial-gradient(closest-side, #ffd27acc, transparent); animation: ruang-nafas 2s ease-in-out infinite alternate; }

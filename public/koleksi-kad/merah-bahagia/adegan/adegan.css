@@ -1,0 +1,15 @@
+.adegan[data-adegan='merah-bahagia'] .tutup::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, #ffd98a30 48%, #ffe9b055 50%, #ffd98a30 52%, transparent 58%) 0 0 / 300% 100%; animation: bahagia-kilau 6s ease-in-out infinite; transition: opacity .4s; }
+.adegan[data-adegan='merah-bahagia'][data-buka='true'] .tutup::after { opacity: 0; }
+@keyframes bahagia-kilau { from { background-position: 120% 0; } 70%, to { background-position: -40% 0; } }
+
+/* Tulisan, bingkai dan butang */
+[data-design='merah-bahagia'] { --a-tajuk: #b3141c; }
+.kad-screen[data-adegan='merah-bahagia'] { --mula: 3.2s; --a-lebar: 118; --a-sw: 224; --a-sy: -112; --a-ay: 214; --a-segel: #b3141c; }
+.kad-screen[data-adegan='merah-bahagia'] .kad-words > * { text-shadow: 0 1px 8px #2c0418, 0 0 18px #2c0418; }
+.kad-screen[data-adegan='merah-bahagia'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #fff3da); font-weight: 600; }
+.kad-screen[data-adegan='merah-bahagia'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='merah-bahagia'] .adegan-segel::before { content: ''; position: absolute; inset: -6%; background: radial-gradient(closest-side, #ffd27acc, transparent); animation: ruang-nafas 2s ease-in-out infinite alternate; }
+[data-bukaan='adegan'] .kad-screen[data-adegan='merah-bahagia'] .adegan-segel { scale: 1; rotate: none; }
+[data-bukaan='adegan'] .kad-screen[data-adegan='merah-bahagia'] .adegan-segel > * { display: none; }
+.kad-screen[data-adegan='merah-bahagia'] .kad-paper section { padding-bottom: 4.2rem; }
+[data-bukaan='adegan'] .kad-screen[data-adegan='merah-bahagia'] .kad-seal > span { background: var(--k-foil); color: var(--k-door); }

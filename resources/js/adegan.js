@@ -59,11 +59,32 @@ export default () => ({
             keadaan: (at, gone, seconds) => (still || state.now ? Number(state.open) : Math.min(1, Math.max(0, at + (state.open ? gone / seconds : -gone / .7)))),
         });
 
+        this.fit(paper, over.signal);
         this.frame(paper, scene, over.signal);
         this.film(root, paper, scene, state, still, over.signal);
     },
     destroy() {
         this.stop?.abort();
+    },
+    /** Nama yang panjang dikecilkan sehingga setiap perkataannya muat dalam pintu adegan, tanpa terpotong di tengah. */
+    fit(paper, signal) {
+        const fit = () => paper.querySelectorAll('.kad-words').forEach((words) => {
+            const name = words.querySelector('h3');
+            let size = 1;
+            const over = () => {
+                name.style.setProperty('--padan', size);
+                const wide = [...name.children].some((line) => { line.style.width = 'min-content'; const width = line.offsetWidth; line.style.width = ''; return width > words.clientWidth; });
+                return wide || [...words.children].reduce((sum, part) => sum + part.offsetHeight, 0) > words.clientHeight * .96;
+            };
+            while (over() && size > .5) size = Math.round((size - .05) * 100) / 100;
+        });
+        const size = new ResizeObserver(fit);
+        size.observe(paper);
+        const text = new MutationObserver(fit);
+        paper.querySelectorAll('.kad-words h3').forEach((name) => text.observe(name, { childList: true, subtree: true, characterData: true }));
+        document.fonts.ready.then(() => signal.aborted || fit());
+        document.fonts.addEventListener('loadingdone', fit, { signal });
+        signal.addEventListener('abort', () => [size, text].forEach((watcher) => watcher.disconnect()));
     },
     /** Bingkai di sekeliling setiap bahagian kad, dilukis semula apabila saiznya berubah. */
     frame(paper, scene, signal) {

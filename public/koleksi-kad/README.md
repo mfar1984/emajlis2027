@@ -46,6 +46,7 @@ Pentas 3D berada di belakang seluruh kad dan terus bergerak semasa kad diskrol.
 
 - `adegan/pentas.html` menyusun lapisan, dan `adegan/adegan.css` meletakkannya. Gambar disebut dengan nama failnya sahaja, contohnya `gazebo.webp`.
 - `resources/js/adegan/{nama-folder}.js` menggerakkannya. Fail itu memulangkan `{ panel, kamera, alas, buang }`; enjin bersama ialah `resources/js/adegan.js`. Jalankan `npm run build` selepas menambahnya.
+- Adegan berlapis tidak memerlukan gerakan sendiri: letakkan lapisannya dalam `<div class="ruang">`, setiap satu `.dekat` dengan `data-d` (jaraknya dari kamera), dan pulangkan `ruang(alat, panel)` daripada `resources/js/ruang.js`. Contoh paling ringkas: `mawar-senja`.
 - Lukis `depan.webp` dan `kecil.webp` daripada adegan itu sendiri, kerana katalog dan emel memakainya.
 - Adegan dimatikan apabila tuan rumah memilih latar sendiri, atau apabila muka depan diganti dalam panel admin.
 

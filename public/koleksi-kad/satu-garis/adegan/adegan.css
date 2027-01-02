@@ -1,0 +1,11 @@
+.adegan[data-adegan='satu-garis'] .cahayajln { background: linear-gradient(112deg, transparent 30%, #fff4e04d 38%, #fff4e066 46%, transparent 52%, #fff4e040 60%, transparent 68%) 0 0 / 240% 100%; mix-blend-mode: soft-light; animation: garis-cj 16s ease-in-out infinite alternate; }
+@keyframes garis-cj { from { background-position: 0 0; } to { background-position: 100% 0; } }
+
+/* Tulisan, bingkai dan butang */
+[data-design='satu-garis'] { --a-tajuk: #7a4f35; }
+.kad-screen[data-adegan='satu-garis'] { --mula: 3s; --a-lebar: 115; --a-sw: 112; --a-sy: 150; --a-ay: 262; --a-segel: #7a4f35; --kilat: #fffdf0; --kilat2: #ffcf70; }
+.kad-screen[data-adegan='satu-garis'] .kad-words > * { text-shadow: 0 0 9px #f8ebe0, 0 0 3px #f8ebe0; }
+.kad-screen[data-adegan='satu-garis'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #57382a); font-weight: 600; }
+.kad-screen[data-adegan='satu-garis'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='satu-garis'] .adegan-segel::before { content: ''; position: absolute; inset: -34%; background: radial-gradient(closest-side, #ffffff00, transparent); animation: ruang-nafas 2s ease-in-out infinite alternate; }
+.kad-screen[data-adegan='satu-garis'] .adegan-segel > span { font-size: calc(21 * var(--q) * var(--muat, 1)); }

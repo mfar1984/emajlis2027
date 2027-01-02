@@ -1,0 +1,16 @@
+@keyframes kristal-emasgerak { from { background-position: 0 0; } to { background-position: 100% 0; } }
+.adegan[data-adegan='malam-kristal'] .tutup::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, #ffd98a30 48%, #ffe9b066 50%, #ffd98a30 52%, transparent 58%) 0 0 / 300% 100%; animation: kristal-kilau 5s ease-in-out infinite; transition: opacity .4s; mix-blend-mode: screen; }
+.adegan[data-adegan='malam-kristal'][data-buka='true'] .tutup::after { opacity: 0; }
+@keyframes kristal-kilau { from { background-position: 120% 0; } 70%, to { background-position: -40% 0; } }
+.adegan[data-adegan='malam-kristal'] .gelembung i { position: absolute; left: var(--x); top: 104%; width: calc(var(--s) * var(--q)); height: calc(var(--s) * var(--q)); border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fffdf0 0 9%, #ffe2a050 22%, #ffd98a18 60%, #ffe9b8a0 94%, transparent); animation: kristal-gel var(--m) var(--d) linear infinite; }
+@keyframes kristal-gel { 0% { opacity: 0; } 8%, 80% { opacity: .9; } 50% { transform: translate(calc(var(--h) * var(--q)), calc(-400 * var(--q))); } 100% { opacity: 0; transform: translate(0, calc(-800 * var(--q))); } }
+
+/* Tulisan, bingkai dan butang */
+[data-design='malam-kristal'] { --a-tajuk: #f6d28c; }
+.kad-screen[data-adegan='malam-kristal'] { --mula: 3.1s; --a-lebar: 131; --a-sw: 150; --a-sy: -75; --a-ay: 87; --a-segel: #ffe2a2; }
+.kad-screen[data-adegan='malam-kristal'] .kad-words > * { text-shadow: 0 1px 8px #040818, 0 0 18px #040818; }
+.kad-screen[data-adegan='malam-kristal'] .kad-words h3 { text-shadow: none; filter: drop-shadow(0 2px 5px #040818) drop-shadow(0 0 10px #040818cc); }
+.kad-screen[data-adegan='malam-kristal'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #f3ecdf); font-weight: 600; }
+.kad-screen[data-adegan='malam-kristal'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='malam-kristal'] .adegan-segel > span { font-size: calc(30 * var(--q) * var(--muat, 1)); }
+[data-bukaan='adegan'] .kad-screen[data-adegan='malam-kristal'] .kad-seal > span { background: var(--k-foil); color: var(--k-door); }

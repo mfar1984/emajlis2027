@@ -1,0 +1,48 @@
+{
+    "kod": "MI001",
+    "terbitan": 2,
+    "nama": {
+        "ms": "Taman Zaitun",
+        "en": "Olive garden",
+        "zh": "橄榄园"
+    },
+    "cerita": {
+        "ms": "Pintu kayu terbuka ke laluan putih menghadap laut, dengan langsir nipis yang ditiup angin dan pokok zaitun di sisi. Semuanya bergerak dalam 3D.",
+        "en": "Wooden doors open onto a white walk facing the sea, with sheer curtains in the breeze and olive trees on either side. Everything moves in 3D.",
+        "zh": "木门开启，白色长廊面朝大海，薄纱随风轻扬，两旁橄榄树相伴，全程3D动态。"
+    },
+    "tema": "minimalis",
+    "harga": 15,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "aqiqah",
+        "gathering"
+    ],
+    "huruf": "marcellus",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 15,
+        "bawah": 47
+    },
+    "warna": {
+        "dinding": "#d9cfbf",
+        "teks": "#4a4231",
+        "kertas": "#fffdf8",
+        "tulisan": "#4c4a3c",
+        "garis": "#b9a06a",
+        "pintu": "#55643c",
+        "hiasan": "#f3eddf",
+        "butang": "#5f7045",
+        "atas_butang": "#ffffff",
+        "muka": "#3f4c29"
+    },
+    "contoh": {
+        "nama": "Adam & Hana",
+        "singkatan": "A & H",
+        "oleh": "Ismail & Faridah"
+    }
+}

@@ -1,0 +1,52 @@
+{
+    "kod": "TR006",
+    "terbitan": 2,
+    "nama": {
+        "ms": "Merah Bahagia",
+        "en": "Double happiness",
+        "zh": "红双喜"
+    },
+    "cerita": {
+        "ms": "Pintu merah berlambang 囍 terbuka ke halaman istana dengan deretan tanglung, pasu bunga dan pintu bulat. Semuanya bergerak dalam 3D.",
+        "en": "Red doors bearing 囍 open onto a palace courtyard lined with lanterns and blossoms, seen through a moon gate. Everything moves in 3D.",
+        "zh": "囍字红门开启，穿过月洞门，走进灯笼与花卉相伴的宫廷庭院，全程3D动态。"
+    },
+    "tema": "tradisional",
+    "harga": 30,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "gathering"
+    ],
+    "huruf": "yeseva",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 15,
+        "bawah": 47
+    },
+    "warna": {
+        "dinding": "#5a070c",
+        "teks": "#fff3da",
+        "kertas": "#fff7e8",
+        "tulisan": "#5a1512",
+        "garis": "#d79a35",
+        "pintu": "#9c1118",
+        "hiasan": "#f4c566",
+        "butang": "#b3141c",
+        "atas_butang": "#fff3d8",
+        "muka": "#ffe3a4"
+    },
+    "contoh": {
+        "nama": "Wei Jian & Xin Yi",
+        "singkatan": "W & X",
+        "oleh": "Keluarga Wong",
+        "jenis": {
+            "ms": "Majlis perkahwinan",
+            "en": "Wedding reception",
+            "zh": "结婚喜宴"
+        }
+    }
+}

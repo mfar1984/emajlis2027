@@ -1,0 +1,31 @@
+.adegan[data-adegan='teratai-pagi'] .tirai { background: url(langit.webp) center / 130%; transition: opacity 2.4s 1.5s, visibility 0s 4s; }
+.adegan[data-adegan='teratai-pagi'] .tirai::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 58%, #fff8ee, #ffe3dacc 40%, #f3bfc780); }
+.adegan[data-adegan='teratai-pagi'][data-buka='true'] .tirai { opacity: 0; visibility: hidden; }
+.adegan[data-adegan='teratai-pagi'] .kab { overflow: hidden; }
+.adegan[data-adegan='teratai-pagi'] .kab .hanyut { height: calc(var(--hh) * var(--q)); top: calc(var(--tt) * var(--q)); background-image: url(kabus.webp); }
+.adegan[data-adegan='teratai-pagi'] .kabdepan { transition: opacity 3s 1.4s; }
+.adegan[data-adegan='teratai-pagi'][data-buka='true'] .kabdepan { opacity: .3; }
+.adegan[data-adegan='teratai-pagi'] .mkr { transform-origin: 50% 47%; transition: transform 2.2s cubic-bezier(.6, 0, .8, .5) 1.5s, opacity 1s 2.5s, visibility 0s 3.7s; }
+.adegan[data-adegan='teratai-pagi'][data-buka='true'] .mkr { transform: scale(3.6) rotate(24deg); opacity: 0; visibility: hidden; }
+.adegan[data-adegan='teratai-pagi'] .mkr .isi { filter: drop-shadow(0 calc(8 * var(--q)) calc(9 * var(--q)) #8a2c5060); }
+.adegan[data-adegan='teratai-pagi'] .ikan i { position: absolute; width: calc(var(--s) * var(--q)); aspect-ratio: 300/160; left: 0; top: 0; offset-path: path(var(--p)); offset-rotate: auto; animation: teratai-renang var(--m) var(--d) linear infinite; }
+.adegan[data-adegan='teratai-pagi'] .ikan b { display: block; width: 100%; height: 100%; background: var(--g) 0 0 / 800% 200%; animation: teratai-kx .8s steps(8, jump-none) infinite, teratai-ky 1.6s steps(2, jump-none) infinite; opacity: .82; }
+.adegan[data-adegan='teratai-pagi'] .ikan { transform-origin: 50% 0; transform: translateY(calc(560 * var(--q))) scale(var(--qn, 1)) ; }
+@keyframes teratai-kx { to { background-position-x: 100%; } }
+@keyframes teratai-ky { to { background-position-y: 100%; } }
+@keyframes teratai-renang { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.adegan[data-adegan='teratai-pagi'] .pp { opacity: 0; transition: opacity 1.5s 4.5s; }
+.adegan[data-adegan='teratai-pagi'][data-buka='true'] .pp { opacity: 1; }
+.adegan[data-adegan='teratai-pagi'] .pp i { position: absolute; width: calc(var(--s) * var(--q)); height: calc(var(--s) * var(--q)); animation: teratai-terbang var(--m) var(--d) ease-in-out infinite; }
+.adegan[data-adegan='teratai-pagi'] .pp b { display: block; width: 100%; height: 100%; background: url(pepatung.webp) 0 0 / 600% 100%; animation: teratai-kepak6 .22s steps(6, jump-none) infinite; }
+@keyframes teratai-kepak6 { to { background-position: 100% 0; } }
+@keyframes teratai-terbang { 0% { transform: translate(calc(-60 * var(--q)), calc(420 * var(--q))) rotate(70deg); } 22% { transform: translate(calc(95 * var(--q)), calc(395 * var(--q))) rotate(85deg); } 30% { transform: translate(calc(98 * var(--q)), calc(390 * var(--q))) rotate(50deg); } 60% { transform: translate(calc(285 * var(--q)), calc(350 * var(--q))) rotate(75deg); } 70% { transform: translate(calc(290 * var(--q)), calc(356 * var(--q))) rotate(20deg); } 100% { transform: translate(calc(460 * var(--q)), calc(150 * var(--q))) rotate(50deg); } }
+.adegan[data-adegan='teratai-pagi'] .isi[data-g='mekar'] { background: url(mekar.webp) 0 0/600% 400% no-repeat; }
+
+/* Tulisan, bingkai dan butang */
+[data-design='teratai-pagi'] { --a-tajuk: #a62f62; }
+.kad-screen[data-adegan='teratai-pagi'] { --mula: 3.4s; --a-lebar: 118; --a-sw: 112; --a-sy: 132; --a-ay: 246; --a-cahaya: radial-gradient(closest-side, #fff3eeb8 20%, #fff3ee70 60%, #fff3ee00); --a-segel: #a62f62; }
+.kad-screen[data-adegan='teratai-pagi'] .kad-words > * { text-shadow: 0 0 9px #fff6f0, 0 0 3px #fff6f0; }
+.kad-screen[data-adegan='teratai-pagi'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #3c2a44); font-weight: 600; }
+.kad-screen[data-adegan='teratai-pagi'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='teratai-pagi'] .adegan-segel::before { content: ''; position: absolute; inset: -34%; background: radial-gradient(closest-side, #fff0d8cc, transparent); animation: ruang-nafas 2s ease-in-out infinite alternate; }

@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -154,23 +155,25 @@ class CardShopTest extends TestCase
         }
     }
 
-    public function test_a_redrawn_design_keeps_its_old_look_on_cards_already_active(): void
+    #[TestWith(['wisteria', '2027_01_21_000001_keep_old_card_looks'])]
+    #[TestWith(['mawar-senja', '2027_01_22_000001_keep_more_old_card_looks'])]
+    public function test_a_redrawn_design_keeps_its_old_look_on_cards_already_active(string $slug, string $migration): void
     {
         $own = sys_get_temp_dir().'/koleksi-kad-'.uniqid();
         $this->app->instance(CardCatalog::class, new CardCatalog(public_path('koleksi-kad'), $own));
         $customer = Customer::query()->create(['name' => 'Nadia', 'email' => 'nadia@contoh.my', 'phone' => '60123456789', 'locale' => 'ms']);
-        [$paid, $unpaid] = collect([true, false])->map(function (bool $active) use ($customer) {
-            $event = $customer->events()->create(['name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'wisteria', 'starts_at' => now()->addMonth()]);
+        [$paid, $unpaid] = collect([true, false])->map(function (bool $active) use ($customer, $slug) {
+            $event = $customer->events()->create(['name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => $slug, 'starts_at' => now()->addMonth()]);
             $event->forceFill(['active' => $active, 'plan' => $active ? 'basic' : null])->save();
 
             return $event;
         });
 
-        (require database_path('migrations/2027_01_21_000001_keep_old_card_looks.php'))->up();
+        (require database_path("migrations/$migration.php"))->up();
 
         $this->assertNull($unpaid->refresh()->card_version);
         $this->assertNotNull($paid->refresh()->card_version);
-        $this->get("/k/$paid->slug")->assertOk()->assertSee('koleksi-kad/'.CardCatalog::RETIRED.'/wisteria/', false)->assertDontSee('x-data="adegan', false);
+        $this->get("/k/$paid->slug")->assertOk()->assertSee('koleksi-kad/'.CardCatalog::RETIRED."/$slug/", false)->assertDontSee('x-data="adegan', false);
 
         $unpaid->forceFill(['active' => true, 'plan' => 'basic'])->save();
         $this->get("/k/$unpaid->slug")->assertOk()->assertSee('x-data="adegan', false);

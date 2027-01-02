@@ -1,0 +1,48 @@
+{
+    "kod": "IS003",
+    "nama": {
+        "ms": "Payung Madinah",
+        "en": "Madinah canopies",
+        "zh": "麦地那华盖"
+    },
+    "cerita": {
+        "ms": "Pintu ukiran terbuka pada waktu subuh, lalu payung besar dataran masjid mekar menyambut pagi bersama merpati yang berterbangan. Semuanya bergerak dalam 3D.",
+        "en": "Carved doors open at dawn and the great courtyard canopies unfold into morning as doves take flight. Everything moves in 3D.",
+        "zh": "黎明时分雕花大门开启，清真寺广场的巨型华盖缓缓展开迎接晨光，白鸽飞翔，全程3D动态。"
+    },
+    "tema": "islamik",
+    "harga": 35,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "aqiqah",
+        "gathering"
+    ],
+    "huruf": "el-messiri",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 13,
+        "bawah": 49
+    },
+    "warna": {
+        "dinding": "#2b2f63",
+        "teks": "#3b210c",
+        "kertas": "#fffaf0",
+        "tulisan": "#4a3018",
+        "garis": "#bd8a35",
+        "pintu": "#0a4d38",
+        "hiasan": "#fdeecb",
+        "butang": "#0b6146",
+        "atas_butang": "#ffffff",
+        "muka": "#0b5a40"
+    },
+    "contoh": {
+        "nama": "Haziq & Maryam",
+        "singkatan": "H & M",
+        "oleh": "Abdullah & Rahmah"
+    },
+    "salam": "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+}

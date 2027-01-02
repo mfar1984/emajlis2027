@@ -1,0 +1,48 @@
+{
+    "kod": "BU002",
+    "terbitan": 2,
+    "nama": {
+        "ms": "Mawar Senja",
+        "en": "Roses at dusk",
+        "zh": "暮色玫瑰"
+    },
+    "cerita": {
+        "ms": "Dinding mawar terkuak ke lorong taman mawar pada waktu senja, dengan gerbang bunga dan kelopak yang gugur. Semuanya bergerak dalam 3D.",
+        "en": "A wall of roses parts onto a garden path at dusk, with flower arches and falling petals. Everything moves in 3D.",
+        "zh": "玫瑰花墙缓缓分开，暮色中的玫瑰小径、花拱门与飘落的花瓣呈现眼前，全程3D动态。"
+    },
+    "tema": "bunga",
+    "harga": 25,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "party",
+        "graduation"
+    ],
+    "huruf": "parisienne",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 22,
+        "bawah": 40
+    },
+    "warna": {
+        "dinding": "#4a2340",
+        "teks": "#fff6e6",
+        "kertas": "#fff8f1",
+        "tulisan": "#5b2434",
+        "garis": "#cf7a72",
+        "pintu": "#8a1b38",
+        "hiasan": "#ffe6d8",
+        "butang": "#b32a48",
+        "atas_butang": "#ffffff",
+        "muka": "#fff6e6"
+    },
+    "contoh": {
+        "nama": "Irfan & Aisyah",
+        "singkatan": "I & A",
+        "oleh": "Kamal & Zaiton"
+    }
+}

@@ -1,0 +1,51 @@
+{
+    "kod": "TR008",
+    "nama": {
+        "ms": "Kolam Cahaya",
+        "en": "Kolam of light",
+        "zh": "彩绘花坛之光"
+    },
+    "cerita": {
+        "ms": "Langsir bunga tersingkap ke mandap yang bercahaya, dengan kolam berwarna, pelita dan gopuram di kejauhan. Semuanya bergerak dalam 3D.",
+        "en": "Garlands of flowers part onto a glowing mandap, with a colourful kolam, oil lamps and a distant gopuram. Everything moves in 3D.",
+        "zh": "花串帷幕拉开，灯火辉煌的婚礼花亭、缤纷彩绘与远处的神庙塔楼呈现眼前，全程3D动态。"
+    },
+    "tema": "tradisional",
+    "harga": 35,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "gathering"
+    ],
+    "huruf": "yeseva",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 15,
+        "bawah": 47
+    },
+    "warna": {
+        "dinding": "#4a1040",
+        "teks": "#fff4dc",
+        "kertas": "#fff8ec",
+        "tulisan": "#5b1f3c",
+        "garis": "#e08a2a",
+        "pintu": "#8f1747",
+        "hiasan": "#ffe0a0",
+        "butang": "#c2255f",
+        "atas_butang": "#ffffff",
+        "muka": "#ffe7a8"
+    },
+    "contoh": {
+        "nama": "Arjun & Priya",
+        "singkatan": "A & P",
+        "oleh": "Ravi & Lakshmi",
+        "jenis": {
+            "ms": "Majlis perkahwinan",
+            "en": "Wedding reception",
+            "zh": "结婚喜宴"
+        }
+    }
+}

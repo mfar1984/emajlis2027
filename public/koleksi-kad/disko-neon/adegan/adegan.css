@@ -1,0 +1,30 @@
+.adegan[data-adegan='disko-neon'] .tirbesi { position: absolute; inset: calc(-10 * var(--q)); }
+.adegan[data-adegan='disko-neon'] .tirbesi img { width: 100%; height: 100%; }
+.adegan[data-adegan='disko-neon'] .tirbesi { transition: transform 2.6s cubic-bezier(.7, 0, .3, 1) .2s, visibility 0s 3s; filter: drop-shadow(0 calc(8 * var(--q)) calc(10 * var(--q)) #000a); }
+.adegan[data-adegan='disko-neon'][data-buka='true'] .tirbesi { transform: translateY(-104%); visibility: hidden; }
+.adegan[data-adegan='disko-neon'] .tutup { animation: none; }
+@keyframes disko-kelip { 0%, 91%, 94%, 97%, 100% { opacity: 1; } 92.5% { opacity: .45; } 95.5% { opacity: .6; } }
+@keyframes disko-pusing { to { rotate: 360deg; } }
+.adegan[data-adegan='disko-neon'] .sorot { mix-blend-mode: screen; opacity: 0; transition: opacity 1.4s 1.6s; }
+.adegan[data-adegan='disko-neon'][data-buka='true'] .sorot { opacity: 1; }
+.adegan[data-adegan='disko-neon'] .sorot i { position: absolute; left: 50%; top: 11%; width: calc(190 * var(--q)); height: calc(900 * var(--q)); margin-left: calc(-95 * var(--q)); transform-origin: 50% 0; background: conic-gradient(from 167deg at 50% 0, transparent, var(--c) 12deg, var(--c) 14deg, transparent 26deg); -webkit-mask: linear-gradient(transparent 4%, #000 20%, transparent 80%); mask: linear-gradient(transparent 4%, #000 20%, transparent 80%); opacity: .46; animation: disko-sapu var(--m) var(--d) ease-in-out infinite alternate; }
+@keyframes disko-sapu { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+.adegan[data-adegan='disko-neon'] .bintik i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * var(--q)); height: calc(var(--s) * .7 * var(--q)); border-radius: 30%; background: var(--c); animation: disko-bintik var(--m) var(--d) linear infinite; }
+.adegan[data-adegan='disko-neon'] .bintik { mix-blend-mode: screen; }
+@keyframes disko-bintik { 0% { opacity: 0; transform: translateX(calc(-70 * var(--q))); } 20%, 80% { opacity: .75; } 100% { opacity: 0; transform: translateX(calc(70 * var(--q))); } }
+@keyframes disko-pusing { to { rotate: 360deg; } }
+.adegan[data-adegan='disko-neon'] .isi[data-g='glantai'] { background: url(glantai.webp) 0 0/200% 300% no-repeat; }
+.adegan[data-adegan='disko-neon'] .isi[data-g='grentak'] { background: url(grentak.webp) 0 0/1200% 100% no-repeat; }
+.adegan[data-adegan='disko-neon'] .isi[data-g='gbebola'] { background: url(gbebola.webp) 0 0/2200% 200% no-repeat; }
+
+/* Tulisan, bingkai dan butang */
+[data-design='disko-neon'] { --a-tajuk: #ffc4ec; }
+.kad-screen[data-adegan='disko-neon'] { --mula: 2.9s; --a-lebar: 118; --a-sw: 150; --a-sy: -75; --a-ay: 87; --a-segel: #ffffff; }
+.kad-screen[data-adegan='disko-neon'] .kad-words > * { text-shadow: 0 1px 8px #ff5fae, 0 0 18px #ff2a8c; }
+.kad-screen[data-adegan='disko-neon'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #eafaff); font-weight: 600; }
+.kad-screen[data-adegan='disko-neon'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='disko-neon'] .kad-words h3 > span { padding-bottom: .14em; line-height: 1.3; text-shadow: 0 0 4px #ff5fae, 0 0 12px #ff2a8c, 0 0 28px #ff1a80; }
+.kad-screen[data-adegan='disko-neon'] .kad-words :is(small, p) { text-shadow: 0 0 5px #27b4ff, 0 0 14px #1a8cff; }
+.kad-screen[data-adegan='disko-neon'] .adegan-segel > span { font-size: calc(20 * var(--q) * var(--muat, 1)); text-shadow: 0 0 6px #7a0038; }
+.js .kad-screen[data-adegan='disko-neon'] .adegan-segel > img { animation: disko-pusing 4s linear infinite; }
+[data-bukaan='adegan'] .kad-screen[data-adegan='disko-neon'] .kad-seal > span { background: var(--k-foil); color: var(--k-door); }
