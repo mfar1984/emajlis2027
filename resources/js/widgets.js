@@ -240,14 +240,15 @@ const drift = (paper, scene) => {
     const { wait, pace: speed } = scene ? DRIFT_SCENE : DRIFT;
     const pace = speed * parseFloat(getComputedStyle(document.documentElement).fontSize) / 1000;
     const ready = performance.now() + wait, end = () => paper.scrollHeight - paper.clientHeight;
-    let at = 0, last = 0, begin = 0, frame = 0, timer = 0, held = false, still = false, press = null;
+    let at = 0, last = 0, begin = 0, frame = 0, timer = 0, still = false, away = false, press = null;
+    const held = new Set();
     const pause = () => { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; };
     const step = (now) => {
         begin ||= now;
         // Kedudukan yang berubah sendiri bermaksud tetamu atau pembaca skrin sudah menggerakkannya.
         if (Math.abs(paper.scrollTop - at) > 2) return void rest();
-        // Ikut masa sebenar supaya peranti perlahan turun pada kadar yang sama. Tab yang disorok tidak dikira sebagai jarak.
-        const gone = Math.min(now - last, 400);
+        // Ikut masa sebenar supaya peranti perlahan turun pada kadar yang sama.
+        const gone = Math.max(0, now - last);
         last = now;
         // Laju bertambah sedikit demi sedikit dalam dua saat pertama.
         at = Math.min(at + pace * gone * Math.min(1, (now - begin) / 2000), end());
@@ -258,27 +259,36 @@ const drift = (paper, scene) => {
     const go = () => { pause(); at = paper.scrollTop; begin = 0; last = performance.now(); frame = requestAnimationFrame(step); };
     const rest = () => {
         pause();
-        if (! signal.aborted && ! held && ! still) timer = setTimeout(go, Math.max(DRIFT_REST, ready - performance.now()));
+        if (! signal.aborted && ! held.size && ! still && ! away) timer = setTimeout(go, Math.max(DRIFT_REST, ready - performance.now()));
     };
     const on = (target, types, call) => types.forEach((type) => target.addEventListener(type, call, { passive: true, signal }));
     on(paper, ['pointerdown'], (event) => {
         if (event.target.closest('a, button, input, select, textarea, label, form, audio, video, iframe')) return void halt();
-        held = true;
-        press = { x: event.clientX, y: event.clientY };
+        held.add(event.pointerId);
+        // Dua jari ialah gerak isyarat, bukan ketikan.
+        press = held.size > 1 ? null : { x: event.clientX, y: event.clientY };
         pause();
     });
     on(window, ['pointerup', 'pointercancel'], (event) => {
-        if (! held) return;
-        held = false;
-        // Dwiklik pada meterai belum dikira sebagai ketikan pada kad.
-        const tap = event.type === 'pointerup' && performance.now() > ready && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 8;
+        if (! held.delete(event.pointerId) || held.size) return;
+        // Dwiklik pada meterai, atau ketikan semasa kad masih terbuka, belum dikira sebagai ketikan pada kad.
+        const tap = press && event.type === 'pointerup' && performance.now() > ready && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 8;
         if (tap && still) { still = false; return void go(); }
         if (tap) still = true;
         rest();
     });
     on(paper, ['wheel', 'touchmove', 'keydown'], rest);
     on(paper, ['focusin'], (event) => { if (event.target.matches('a, button, input, select, textarea')) halt(); });
-    signal.addEventListener('abort', pause);
+    // Masa semasa tab disorok tidak dikira sebagai jarak.
+    on(document, ['visibilitychange'], () => { last = performance.now(); });
+    // Kad contoh yang ditinggalkan di luar skrin menunggu sehingga pelawat kembali.
+    const view = new IntersectionObserver(([entry]) => {
+        if (away === ! entry.isIntersecting) return;
+        away = ! away;
+        rest();
+    });
+    view.observe(paper);
+    signal.addEventListener('abort', () => { pause(); view.disconnect(); });
     timer = setTimeout(go, wait);
     return halt;
 };
