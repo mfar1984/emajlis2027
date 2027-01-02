@@ -222,10 +222,71 @@ export const navbar = () => ({
     },
 });
 
+/** Kad turun sendiri: tunggu sehingga nama dan tarikh pada muka depan siap muncul (ms), kemudian bergerak pada kelajuan membaca (rem sesaat). */
+const DRIFT = { wait: 5500, pace: 2.6 };
+/** Adegan 3D dibuka lebih lama, dan isinya berjauhan supaya latar kelihatan di antaranya. */
+const DRIFT_SCENE = { wait: 6200, pace: 3.25 };
+/** Jeda selepas tetamu menggerakkan kad sendiri, sebelum kad menyambung turun (ms). */
+const DRIFT_REST = 4000;
+
+/**
+ * Kad turun perlahan-lahan sampai ke hujung; lagu diteruskan.
+ * Roda tetikus, leretan atau kekunci menjedakannya sekejap, kemudian kad menyambung dari tempat tetamu berhenti.
+ * Ketikan pada isi kad menghentikannya, dan ketikan sekali lagi menyambungnya. Butang, pautan dan borang menghentikannya terus.
+ */
+const drift = (paper, scene) => {
+    const stop = new AbortController(), { signal } = stop, halt = () => stop.abort();
+    if (calm()) return halt;
+    const { wait, pace: speed } = scene ? DRIFT_SCENE : DRIFT;
+    const pace = speed * parseFloat(getComputedStyle(document.documentElement).fontSize) / 1000;
+    const ready = performance.now() + wait, end = () => paper.scrollHeight - paper.clientHeight;
+    let at = 0, last = 0, begin = 0, frame = 0, timer = 0, held = false, still = false, press = null;
+    const pause = () => { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; };
+    const step = (now) => {
+        begin ||= now;
+        // Kedudukan yang berubah sendiri bermaksud tetamu atau pembaca skrin sudah menggerakkannya.
+        if (Math.abs(paper.scrollTop - at) > 2) return void rest();
+        // Ikut masa sebenar supaya peranti perlahan turun pada kadar yang sama. Tab yang disorok tidak dikira sebagai jarak.
+        const gone = Math.min(now - last, 400);
+        last = now;
+        // Laju bertambah sedikit demi sedikit dalam dua saat pertama.
+        at = Math.min(at + pace * gone * Math.min(1, (now - begin) / 2000), end());
+        paper.scrollTop = at;
+        if (at >= end()) return void halt();
+        frame = requestAnimationFrame(step);
+    };
+    const go = () => { pause(); at = paper.scrollTop; begin = 0; last = performance.now(); frame = requestAnimationFrame(step); };
+    const rest = () => {
+        pause();
+        if (! signal.aborted && ! held && ! still) timer = setTimeout(go, Math.max(DRIFT_REST, ready - performance.now()));
+    };
+    const on = (target, types, call) => types.forEach((type) => target.addEventListener(type, call, { passive: true, signal }));
+    on(paper, ['pointerdown'], (event) => {
+        if (event.target.closest('a, button, input, select, textarea, label, form, audio, video, iframe')) return void halt();
+        held = true;
+        press = { x: event.clientX, y: event.clientY };
+        pause();
+    });
+    on(window, ['pointerup', 'pointercancel'], (event) => {
+        if (! held) return;
+        held = false;
+        // Dwiklik pada meterai belum dikira sebagai ketikan pada kad.
+        const tap = event.type === 'pointerup' && performance.now() > ready && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 8;
+        if (tap && still) { still = false; return void go(); }
+        if (tap) still = true;
+        rest();
+    });
+    on(paper, ['wheel', 'touchmove', 'keydown'], rest);
+    on(paper, ['focusin'], (event) => { if (event.target.matches('a, button, input, select, textarea')) halt(); });
+    signal.addEventListener('abort', pause);
+    timer = setTimeout(go, wait);
+    return halt;
+};
+
 /** Kad digital contoh: pintu kad dibuka oleh pelawat, atau sendiri selepas kad berada di skrin seketika. */
 /** looks: huruf dan bukaan setiap rekaan (CardCatalog::looks). fits: majlis dalam menu => kedudukan sampel yang sesuai, supaya pilihan di katalog dibawa ke sini. */
 export const kad = (cards, fits = {}, looks = {}) => ({
-    cards, looks, at: fits[basket.event] ?? 0, design: cards[0].design, open: false, near: false, wishes: [], draft: '',
+    cards, looks, at: fits[basket.event] ?? 0, design: cards[0].design, open: false, near: false, wishes: [], draft: '', halt: null,
     left: { days: 0, hours: 0, minutes: 0, seconds: 0 },
     get card() {
         return this.cards[this.at];
@@ -256,18 +317,25 @@ export const kad = (cards, fits = {}, looks = {}) => ({
     unseal() {
         this.touched = true;
         this.open = true;
+        this.drift();
+    },
+    /** Contoh turun sendiri seperti kad sebenar. */
+    drift() {
+        this.halt?.();
+        this.halt = drift(this.$refs.paper, this.looks[this.design]?.opening === 'adegan');
     },
     /** Tutup kad, tukar isinya, kemudian buka semula. */
     change(swap) {
         this.touched = true;
         clearTimeout(this.timer);
+        this.halt?.();
         const wait = calm() || ! this.open ? 0 : 750;
         this.open = false;
         this.timer = setTimeout(() => {
             swap();
             this.count();
             this.$refs.paper.scrollTop = 0;
-            this.timer = setTimeout(() => { this.open = true; }, calm() ? 0 : 650);
+            this.timer = setTimeout(() => { this.open = true; this.drift(); }, calm() ? 0 : 650);
         }, wait);
     },
     show(at) {
@@ -277,6 +345,7 @@ export const kad = (cards, fits = {}, looks = {}) => ({
         this.change(() => { this.design = design; });
     },
     jump(part) {
+        this.halt?.();
         const { paper } = this.$refs;
         paper.scrollTo({ top: paper.querySelector(`[data-part=${part}]`).offsetTop, behavior: calm() ? 'auto' : 'smooth' });
     },
@@ -298,11 +367,6 @@ export const rsvp = () => ({
         this.sent = false;
     },
 });
-
-/** Kad turun sendiri: tunggu sehingga nama dan tarikh pada muka depan siap muncul (ms), kemudian bergerak pada kelajuan membaca (rem sesaat). */
-const DRIFT = { wait: 5500, pace: 2.6 };
-/** Adegan 3D dibuka lebih lama, dan isinya berjauhan supaya latar kelihatan di antaranya. */
-const DRIFT_SCENE = { wait: 6200, pace: 3.25 };
 
 /** Kad sebenar yang dibuka tetamu. Lagu bermula semasa mereka menekan "Buka kad", kerana pelayar menghalang bunyi sebelum itu. */
 export const jemputan = (card, straight, bare = false) => ({
@@ -374,31 +438,9 @@ export const jemputan = (card, straight, bare = false) => ({
         this.drift();
     },
     scenic() { return this.$root.dataset.bukaan === 'adegan'; },
-    /** Kad turun perlahan-lahan sampai ke hujung. Sebarang sentuhan, roda tetikus atau kekunci pada kad menghentikannya; lagu diteruskan. */
     drift() {
-        if (calm()) return;
-        const { paper } = this.$refs, stop = new AbortController(), { signal } = stop;
-        const { wait, pace: speed } = this.scenic() ? DRIFT_SCENE : DRIFT;
-        const pace = speed * parseFloat(getComputedStyle(document.documentElement).fontSize) / 1000;
-        let at = 0, last = 0, begin = 0;
-        this.halt = () => stop.abort();
-        ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((type) => paper.addEventListener(type, this.halt, { passive: true, signal }));
-        const step = (now) => {
-            if (signal.aborted) return;
-            begin ||= now;
-            // Kedudukan yang berubah sendiri bermaksud tetamu atau pembaca skrin sudah menggerakkannya.
-            if (Math.abs(paper.scrollTop - at) > 2) return void this.halt();
-            // Tab yang disorok tidak menerima bingkai, jadi jeda yang panjang tidak dikira sebagai jarak.
-            const gone = Math.min(now - last, 50);
-            last = now;
-            // Laju bertambah sedikit demi sedikit dalam dua saat pertama.
-            at = Math.min(at + pace * gone * Math.min(1, (now - begin) / 2000), paper.scrollHeight - paper.clientHeight);
-            paper.scrollTop = at;
-            if (at >= paper.scrollHeight - paper.clientHeight) return void this.halt();
-            requestAnimationFrame(step);
-        };
-        const timer = setTimeout(() => requestAnimationFrame(step), wait);
-        signal.addEventListener('abort', () => clearTimeout(timer));
+        this.halt?.();
+        this.halt = drift(this.$refs.paper, this.scenic());
     },
     toggle() {
         this.playing = ! this.playing;
