@@ -1,0 +1,56 @@
+.adegan[data-adegan='payung-madinah'] .langit img { position: absolute; left: -8%; top: -5%; width: 116%; }
+.adegan[data-adegan='payung-madinah'] .langit .pagi { opacity: 0; transition: opacity 4s 1.8s ease-in-out; }
+.adegan[data-adegan='payung-madinah'][data-buka='true'] .langit .pagi { opacity: 1; }
+.adegan[data-adegan='payung-madinah'] .awan { overflow: hidden; opacity: 0; transition: opacity 2.5s 3.4s; }
+.adegan[data-adegan='payung-madinah'][data-buka='true'] .awan { opacity: .8; }
+.adegan[data-adegan='payung-madinah'] .awan div { position: absolute; left: 0; width: calc(1500 * var(--q)); height: calc(210 * var(--q)); background: 0 0 / 50% 100% repeat-x; animation: payung-hanyut 80s linear infinite; }
+.adegan[data-adegan='payung-madinah'] .awan div:nth-child(1) { top: calc(40 * var(--q)); background-image: url(awan-1.webp); }
+.adegan[data-adegan='payung-madinah'] .awan div:nth-child(2) { top: calc(190 * var(--q)); background-image: url(awan-2.webp); animation-duration: 120s; animation-direction: reverse; }
+@keyframes payung-hanyut { to { transform: translateX(-50%); } }
+.adegan[data-adegan='payung-madinah'] .siri canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.adegan[data-adegan='payung-madinah'] .siri img { display: none; }
+.adegan[data-adegan='payung-madinah'] .dekat { transform-origin: 50% 61.54%; visibility: hidden; }
+.adegan[data-adegan='payung-madinah'] .siap .dekat, .adegan[data-adegan='payung-madinah'] .siap .sinar { visibility: visible; }
+.adegan[data-adegan='payung-madinah'] .siap .siri { opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
+.adegan[data-adegan='payung-madinah'] .sinar { visibility: hidden; mix-blend-mode: soft-light; }
+.adegan[data-adegan='payung-madinah'] .sinar .isi { transform-origin: 0 0; animation: payung-pancar 9s ease-in-out infinite alternate; }
+.adegan[data-adegan='payung-madinah'] .sinar .isi + .isi { animation: payung-pancar 7s -3s ease-in-out infinite alternate-reverse; }
+@keyframes payung-pancar { from { opacity: .2; transform: rotate(-4deg); } to { opacity: 1; transform: rotate(5deg); } }
+.adegan[data-adegan='payung-madinah'] .bingkai, .adegan[data-adegan='payung-madinah'] .pintu { transform-origin: 50% 60%; }
+.adegan[data-adegan='payung-madinah'] .bingkai img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.adegan[data-adegan='payung-madinah'] .pintu { perspective: calc(1100 * var(--q)); }
+.adegan[data-adegan='payung-madinah'] .daun-pintu { position: absolute; top: calc(42 * var(--q)); left: calc(49 * var(--q)); width: calc(151.4 * var(--q)); height: calc(700 * var(--q)); transform-origin: 0 50%; transition: transform 3s cubic-bezier(.6, .02, .2, 1) .3s, opacity .5s 2.6s, visibility 0s 3.2s; }
+.adegan[data-adegan='payung-madinah'] .daun-pintu img { width: 100%; height: 100%; }
+.adegan[data-adegan='payung-madinah'] .daun-pintu.kanan { left: calc(199.6 * var(--q)); transform-origin: 100% 50%; }
+.adegan[data-adegan='payung-madinah'] .daun-pintu.kanan img { transform: scaleX(-1); }
+.adegan[data-adegan='payung-madinah'] .kilat { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url(pintu.webp) center / 100% 100%; mask: url(pintu.webp) center / 100% 100%; }
+.adegan[data-adegan='payung-madinah'] .kilat::after { content: ""; position: absolute; inset: -40% -120%; background: linear-gradient(105deg, transparent 44%, #ffe9b055 49%, #fff6d877 50%, #ffe9b055 51%, transparent 56%); animation: payung-kilat 5.5s ease-in-out infinite; }
+@keyframes payung-kilat { from { transform: translateX(-45%); } 60%, to { transform: translateX(45%); } }
+.adegan[data-adegan='payung-madinah'][data-buka='true'] .daun-pintu { transform: rotateY(98deg); opacity: 0; visibility: hidden; }
+.adegan[data-adegan='payung-madinah'][data-buka='true'] .daun-pintu.kanan { transform: rotateY(-98deg); }
+.adegan[data-adegan='payung-madinah'] .burung { opacity: 0; transition: opacity 2s 4s; }
+.adegan[data-adegan='payung-madinah'][data-buka='true'] .burung { opacity: 1; }
+.adegan[data-adegan='payung-madinah'] .burung i { position: absolute; left: 0; top: calc(var(--y) * var(--q)); width: calc(var(--s) * var(--q)); height: calc(var(--s) * var(--q)); animation: payung-lintas var(--m) var(--d) linear infinite; }
+.adegan[data-adegan='payung-madinah'] .burung b, .adegan[data-adegan='payung-madinah'] .lepas b { display: block; width: 100%; height: 100%; background: url(merpati.webp) 0 0 / 1200% 100%; animation: payung-kepak var(--k) steps(12, jump-none) infinite; }
+@keyframes payung-kepak { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@keyframes payung-lintas { 0% { transform: translate(calc(-60 * var(--q)), 0); } 25% { transform: translate(calc(85 * var(--q)), calc(-26 * var(--q))); } 50% { transform: translate(calc(215 * var(--q)), calc(4 * var(--q))); } 75% { transform: translate(calc(335 * var(--q)), calc(-34 * var(--q))); } 100% { transform: translate(calc(470 * var(--q)), calc(-60 * var(--q))); } }
+.adegan[data-adegan='payung-madinah'] .lepas i { position: absolute; left: 50%; top: 66%; width: calc(var(--s) * var(--q)); height: calc(var(--s) * var(--q)); margin: calc(var(--s) * var(--q) / -2); opacity: 0; }
+.adegan[data-adegan='payung-madinah'][data-buka='true'] .lepas i { animation: payung-lepas 3.8s var(--d) cubic-bezier(.35, .1, .7, .8) both; }
+.adegan[data-adegan='payung-madinah'] .lepas b { transform: scaleX(var(--c)); }
+@keyframes payung-lepas { 0% { opacity: 0; transform: scale(.10); } 12% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--x) * var(--q)), calc(var(--y) * var(--q))) scale(1.5); } }
+.adegan[data-adegan='payung-madinah'] .debu i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * var(--q)); animation: payung-debu var(--m) var(--d) ease-in-out infinite alternate; }
+.adegan[data-adegan='payung-madinah'] .debu img { width: 100%; }
+@keyframes payung-debu { from { opacity: 0; transform: translate(0, 0); } 50% { opacity: .95; } to { opacity: 0; transform: translate(calc(46 * var(--q)), calc(-60 * var(--q))); } }
+@keyframes payung-pusing { to { transform: rotate(360deg); } }
+@keyframes payung-nafas { from { opacity: .35; transform: scale(.94); } to { opacity: .8; transform: scale(1.06); } }
+
+/* Tulisan, bingkai dan butang */
+[data-design='payung-madinah'] { --a-tajuk: #0b5a40; }
+.kad-screen[data-adegan='payung-madinah'] { --mula: 4.4s; --a-lebar: 112; --a-sw: 122; --a-sy: -39; --a-ay: 100; --a-cahaya: radial-gradient(closest-side, #fff8ebe8 20%, #fff8eba0 60%, #fff8eb00); --a-segel: #0b5a40; }
+.kad-screen[data-adegan='payung-madinah'] .kad-words > * { text-shadow: 0 0 9px #fff8eb, 0 0 3px #fff8eb; }
+.kad-screen[data-adegan='payung-madinah'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #3b210c); font-weight: 600; }
+.kad-screen[data-adegan='payung-madinah'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='payung-madinah'] .kad-words::before { left: -24%; right: -24%; height: calc(330 * var(--q)); }
+.kad-screen[data-adegan='payung-madinah'] .adegan-segel::before { content: ''; position: absolute; inset: -34%; background: url(suria.webp) center / contain; animation: ruang-nafas 2.2s ease-in-out infinite alternate; }
+.kad-screen[data-adegan='payung-madinah'] .adegan-alas { inset: 11px; overflow: hidden; }
+.kad-screen[data-adegan='payung-madinah'] .adegan-alas::before { content: ''; position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px; background: url(kain.webp) center / 210%; opacity: .06; border-radius: 50%; animation: payung-pusing 120s linear infinite; }

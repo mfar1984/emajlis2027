@@ -920,7 +920,7 @@
 .adegan .isi { position: absolute; left: calc(var(--l, 0) * var(--q)); top: calc(var(--t, 0) * var(--q)); width: calc(var(--w, 400) * var(--q)); }
 .adegan .isi > img { width: 100%; }
 .adegan[data-diam] *, .adegan[data-diam] *::before, .adegan[data-diam] *::after { animation-play-state: paused !important; }
-.adegan[data-buka='false'] :is(.daun-pintu, .jumbai .isi, .tirai i, .gelang .siri, .balik) { transition: transform .7s, opacity .3s !important; }
+.adegan[data-buka='false'] :is(.daun-pintu, .jumbai .isi, .tirai i, .gelang .siri, .balik, .klp, .jl, .mkr, .tirbesi) { transition: transform .7s, opacity .3s !important; }
 .jemput[data-tanpa-jatuh] .adegan .jatuh { display: none; }
 .adegan-tulis { display: contents; }
 
@@ -933,8 +933,8 @@
 .kad-screen[data-adegan] .kad-words > * { position: relative; }
 .kad-screen[data-adegan] .kad-words :is(small, p) { font-weight: 500; }
 .kad-screen[data-adegan] .kad-words h3 { margin-top: .16em; }
-.kad-screen[data-adegan] .kad-words h3 > span { display: block; padding-inline: .1em; }
-.kad-screen[data-adegan] .kad-words h3 > span:nth-child(2) { font-size: .42em; line-height: 1.35; }
+.kad-screen[data-adegan] .kad-words h3 > span { display: block; padding-inline: .1em; font-size: calc(1em * var(--padan, 1)); overflow-wrap: break-word; }
+.kad-screen[data-adegan] .kad-words h3 > span:nth-child(2) { font-size: calc(.42em * var(--padan, 1)); line-height: 1.35; }
 .kad-screen[data-adegan] .kad-words p { margin-top: calc(7 * var(--q)); }
 .kad-screen[data-adegan] .kad-words::before, .kad-screen[data-adegan] .kad-words > :is(small, p), .kad-screen[data-adegan] .kad-words h3 > span { opacity: 0; transition: opacity 0s .7s, transform 0s .7s; }
 .kad-screen[data-adegan] .kad-words > :is(small, p), .kad-screen[data-adegan] .kad-words h3 > span { transform: translateY(1rem); }
@@ -951,8 +951,47 @@
 .kad-screen[data-adegan][data-open='false'] .kad-dock { transform: translateY(105%); }
 .kad-screen[data-adegan][data-open='true'] .kad-dock { transition: transform 1s cubic-bezier(.16, 1, .3, 1) 3.4s; }
 
+/* ---- Adegan berlapis: gaya yang dikongsi oleh adegan yang memakai resources/js/ruang.js ---- */
+.ruang { display: contents; }
+@keyframes ruang-nafas { from { opacity: .35; transform: scale(.92); } to { opacity: 1; transform: scale(1.08); } }
+.ruang .langit img { position: absolute; left: -10%; top: -7%; width: 120%; }
+.ruang .dekat { transform-origin: 50% 61.54%; }
+.ruang .filem { background-repeat: no-repeat; }
+.ruang .ayun { position: absolute; inset: 0; animation: ruang-ayun var(--m) var(--d) ease-in-out infinite alternate; }
+@keyframes ruang-ayun { from { transform: rotate(calc(var(--a) * -1)); } to { transform: rotate(var(--a)); } }
+.ruang .dekat i { position: absolute; left: calc(var(--x) * var(--q)); top: calc(var(--y) * var(--q)); width: calc(var(--r) * 2 * var(--q)); height: calc(var(--r) * 2 * var(--q)); margin: calc(var(--r) * -1 * var(--q)); }
+.ruang .cahaya { background: radial-gradient(closest-side, var(--c), transparent); mix-blend-mode: screen; animation: ruang-kelip 2.7s ease-in-out infinite alternate; }
+.ruang .api::before { content: ""; position: absolute; inset: -260%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 62%, transparent), transparent); mix-blend-mode: screen; animation: ruang-kelip 1.3s ease-in-out infinite alternate; }
+.ruang .api::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 42%; height: 185%; background: radial-gradient(ellipse 42% 46% at 50% 68%, #fffef0 0 30%, #ffe28a 58%, #ff9a2c 84%, #ff7a1800); border-radius: 50% 50% 46% 46% / 78% 78% 24% 24%; clip-path: polygon(50% 0, 66% 24%, 84% 52%, 88% 76%, 72% 96%, 50% 100%, 28% 96%, 12% 76%, 16% 52%, 34% 24%); transform-origin: 50% 100%; animation: ruang-api .9s ease-in-out infinite alternate; }
+.ruang .dekat i:nth-of-type(3n)::before, .ruang .cahaya:nth-of-type(3n) { animation-duration: 1.9s; animation-delay: -1s; }
+.ruang .dekat i:nth-of-type(3n)::after { animation-duration: 1.24s; animation-delay: -.5s; }
+.ruang .dekat i:nth-of-type(3n + 1)::after { animation-duration: .73s; animation-delay: -.3s; }
+@keyframes ruang-kelip { from { opacity: .55; } 40% { opacity: .9; } 60% { opacity: .68; } to { opacity: 1; } }
+@keyframes ruang-api { from { transform: skewX(-4deg) scale(.95, .92); } 50% { transform: skewX(3deg) scale(1.03, 1.08); } to { transform: skewX(-1deg) scale(.98, .98); } }
+.ruang .tutup { perspective: calc(1100 * var(--q)); }
+.ruang .daun-pintu { position: absolute; top: calc(-10 * var(--q)); left: calc(-10 * var(--q)); width: calc(210 * var(--q)); height: calc(760 * var(--q)); transform-origin: 0 50%; backface-visibility: hidden; transition: transform 3s cubic-bezier(.6, .02, .2, 1) .3s, opacity .6s 2.5s, visibility 0s 3.2s; }
+.ruang .daun-pintu img { width: 100%; height: 100%; }
+.ruang .daun-pintu.kanan { left: calc(200 * var(--q)); transform-origin: 100% 50%; }
+[data-buka='true'] .ruang .daun-pintu { transform: rotateY(99deg); opacity: 0; visibility: hidden; }
+[data-buka='true'] .ruang .daun-pintu.kanan { transform: rotateY(-99deg); }
+.ruang .gugur i { position: absolute; left: calc(var(--x) * var(--q)); top: calc(-50 * var(--q)); width: calc(var(--s) * var(--q)); height: calc(var(--s) * var(--q)); animation: ruang-gugur var(--m) var(--d) linear infinite; }
+.ruang .gugur b { display: block; width: 100%; height: 100%; background: 0 0 / 1200% 100%; animation: ruang-layang var(--k) steps(12, jump-none) infinite; }
+@keyframes ruang-layang { to { background-position: 100% 0; } }
+@keyframes ruang-gugur { 25% { transform: translate(calc(var(--h) * var(--q)), calc(215 * var(--q))); } 50% { transform: translate(calc(var(--h) * -.3 * var(--q)), calc(430 * var(--q))); } 75% { transform: translate(calc(var(--h) * .9 * var(--q)), calc(645 * var(--q))); } to { transform: translate(calc(var(--h) * .2 * var(--q)), calc(860 * var(--q))); } }
+.ruang .gugur { opacity: 0; transition: opacity 2s 1.6s; }
+[data-buka='true'] .ruang .gugur { opacity: 1; }
+.ruang .debu i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * var(--q)); animation: ruang-debu var(--m) var(--d) ease-in-out infinite alternate; }
+.ruang .debu img { width: 100%; }
+@keyframes ruang-debu { from { opacity: 0; transform: translate(0, 0); } 50% { opacity: .95; } to { opacity: 0; transform: translate(calc(46 * var(--q)), calc(-60 * var(--q))); } }
+.ruang .kg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ruang .kg path { fill: none; stroke: var(--kilat, #fffbe6); stroke-width: var(--t); stroke-linecap: round; stroke-dasharray: 2.5 47.5; filter: drop-shadow(0 0 2.5px var(--kilat2, #ffd98a)); animation: ruang-lari var(--m) linear infinite; }
+@keyframes ruang-lari { from { stroke-dashoffset: 50; } to { stroke-dashoffset: 0; } }
+.ruang .hanyut { position: absolute; left: 0; width: 200%; background: 0 0 / 50% 100% repeat-x; animation: ruang-hanyut var(--m, 90s) linear infinite; }
+@keyframes ruang-hanyut { to { transform: translateX(-50%); } }
+/* ---- tamat adegan berlapis ---- */
+
 /* Nama yang berkilau. Kilauannya dicampur daripada warna nama, jadi ia mengikut warna pilihan tuan rumah. */
-.kad-screen:is([data-adegan='songket'], [data-adegan='malam-firdaus'], [data-adegan='mawar-metalik']) .kad-words h3 > span { background: linear-gradient(100deg, var(--k-cover) 20%, color-mix(in srgb, var(--k-cover), #fff 72%) 38%, color-mix(in srgb, var(--k-cover), #8a4a10 38%) 52%, color-mix(in srgb, var(--k-cover), #fff 30%) 70%, var(--k-cover) 90%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: adegan-kilat 7s linear infinite; }
+.kad-screen:is([data-adegan='songket'], [data-adegan='malam-firdaus'], [data-adegan='mawar-metalik'], [data-adegan='emas-hitam'], [data-adegan='malam-kristal']) .kad-words h3 > span { background: linear-gradient(100deg, var(--k-cover) 20%, color-mix(in srgb, var(--k-cover), #fff 72%) 38%, color-mix(in srgb, var(--k-cover), #8a4a10 38%) 52%, color-mix(in srgb, var(--k-cover), #fff 30%) 70%, var(--k-cover) 90%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: adegan-kilat 7s linear infinite; }
 @keyframes adegan-kilat { to { background-position: -250% 0; } }
 
 /* Isi kad terapung di atas adegan, satu bingkai bagi setiap bahagian. */

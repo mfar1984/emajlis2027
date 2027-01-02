@@ -1,0 +1,47 @@
+{
+    "kod": "BU004",
+    "nama": {
+        "ms": "Teratai Pagi",
+        "en": "Morning lotus",
+        "zh": "晨荷"
+    },
+    "cerita": {
+        "ms": "Sekuntum teratai mekar dan membawa anda ke tasik berkabus, dengan ikan koi yang berenang dan pepatung yang terbang. Semuanya bergerak dalam 3D.",
+        "en": "A lotus opens and carries you onto a misty lake with swimming koi and passing dragonflies. Everything moves in 3D.",
+        "zh": "一朵莲花绽放，带您走进薄雾湖面，锦鲤游弋、蜻蜓飞舞，全程3D动态。"
+    },
+    "tema": "bunga",
+    "harga": 25,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "aqiqah",
+        "gathering"
+    ],
+    "huruf": "el-messiri",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 16,
+        "bawah": 46
+    },
+    "warna": {
+        "dinding": "#f4d9d4",
+        "teks": "#3c2a44",
+        "kertas": "#fffaf4",
+        "tulisan": "#1f4a50",
+        "garis": "#d98aa0",
+        "pintu": "#8c2552",
+        "hiasan": "#ffeef2",
+        "butang": "#a62f62",
+        "atas_butang": "#ffffff",
+        "muka": "#a62f62"
+    },
+    "contoh": {
+        "nama": "Zikri & Humaira",
+        "singkatan": "Z & H",
+        "oleh": "Hassan & Laila"
+    }
+}

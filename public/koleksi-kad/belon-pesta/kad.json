@@ -1,0 +1,53 @@
+{
+    "kod": "PA001",
+    "terbitan": 2,
+    "nama": {
+        "ms": "Belon Pesta",
+        "en": "Balloon party",
+        "zh": "气球派对"
+    },
+    "cerita": {
+        "ms": "Kotak hadiah terbuka dengan letupan konfeti, lalu masuk ke taman belon, hadiah dan kek hari jadi. Semuanya bergerak dalam 3D.",
+        "en": "A gift box opens in a burst of confetti onto a park of balloons, presents and a birthday cake. Everything moves in 3D.",
+        "zh": "礼物盒在彩纸纷飞中打开，走进满是气球、礼物与生日蛋糕的乐园，全程3D动态。"
+    },
+    "tema": "party",
+    "harga": 15,
+    "majlis": [
+        "party",
+        "aqiqah",
+        "gathering"
+    ],
+    "huruf": "fredoka",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 19,
+        "bawah": 43
+    },
+    "warna": {
+        "dinding": "#8fd4e4",
+        "teks": "#0b4f58",
+        "kertas": "#fffdf8",
+        "tulisan": "#17454a",
+        "garis": "#e8a02f",
+        "pintu": "#0c5b63",
+        "hiasan": "#fff1c9",
+        "butang": "#c9402f",
+        "atas_butang": "#ffffff",
+        "muka": "#d2342c"
+    },
+    "contoh": {
+        "nama": "Adam Rayyan",
+        "singkatan": "7",
+        "oleh": "Mama & Papa",
+        "jenis": {
+            "ms": "Hari jadi ke-7",
+            "en": "7th birthday",
+            "zh": "7岁生日"
+        },
+        "majlis": "party"
+    }
+}

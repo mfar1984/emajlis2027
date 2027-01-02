@@ -1,0 +1,15 @@
+.adegan[data-adegan='taman-andalus'] .tutup::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, #ffe9b030 48%, #fff6d855 50%, #ffe9b030 52%, transparent 58%) 0 0 / 300% 100%; animation: andalus-kilau 6s ease-in-out infinite; transition: opacity .4s; }
+.adegan[data-adegan='taman-andalus'][data-buka='true'] .tutup::after { opacity: 0; }
+@keyframes andalus-kilau { from { background-position: 120% 0; } 70%, to { background-position: -40% 0; } }
+.adegan[data-adegan='taman-andalus'] .isi[data-g='gjet0'] { background: url(gjet0.webp) 0 0/400% 200% no-repeat; }
+.adegan[data-adegan='taman-andalus'] .isi[data-g='gjet1'] { background: url(gjet1.webp) 0 0/400% 200% no-repeat; }
+.adegan[data-adegan='taman-andalus'] .isi[data-g='gjet2'] { background: url(gjet2.webp) 0 0/400% 200% no-repeat; }
+.adegan[data-adegan='taman-andalus'] .isi[data-g='gjet3'] { background: url(gjet3.webp) 0 0/400% 200% no-repeat; }
+
+/* Tulisan, bingkai dan butang */
+[data-design='taman-andalus'] { --a-tajuk: #0f5a78; }
+.kad-screen[data-adegan='taman-andalus'] { --mula: 3.2s; --a-lebar: 113; --a-sw: 150; --a-sy: -75; --a-ay: 87; --a-segel: #0f5a78; }
+.kad-screen[data-adegan='taman-andalus'] .kad-words > * { text-shadow: 0 1px 8px #0c1440, 0 0 18px #0c1440; }
+.kad-screen[data-adegan='taman-andalus'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #fff6e4); font-weight: 600; }
+.kad-screen[data-adegan='taman-andalus'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='taman-andalus'] .adegan-segel::before { content: ''; position: absolute; inset: -34%; background: radial-gradient(closest-side, #ffe6a8cc, transparent); animation: ruang-nafas 2s ease-in-out infinite alternate; }

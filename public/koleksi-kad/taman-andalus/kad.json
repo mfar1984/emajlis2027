@@ -1,0 +1,48 @@
+{
+    "kod": "IS004",
+    "nama": {
+        "ms": "Taman Andalus",
+        "en": "Andalusian garden",
+        "zh": "安达卢西亚庭园"
+    },
+    "cerita": {
+        "ms": "Pintu berjubin terbuka ke taman istana Andalus pada waktu senja, dengan kolam panjang, air pancut dan lampu gantung yang berayun. Semuanya bergerak dalam 3D.",
+        "en": "Tiled doors open onto an Andalusian palace garden at dusk, with a long pool, fountains and swaying lanterns. Everything moves in 3D.",
+        "zh": "花砖大门开启，暮色中的安达卢西亚宫廷花园：长池、喷泉与轻摇的灯笼，全程3D动态。"
+    },
+    "tema": "islamik",
+    "harga": 30,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "aqiqah",
+        "gathering"
+    ],
+    "huruf": "el-messiri",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 16,
+        "bawah": 46
+    },
+    "warna": {
+        "dinding": "#1a2352",
+        "teks": "#fff6e4",
+        "kertas": "#fffaf0",
+        "tulisan": "#4a3324",
+        "garis": "#c4893a",
+        "pintu": "#0f5a78",
+        "hiasan": "#ffe9bd",
+        "butang": "#0f5a78",
+        "atas_butang": "#ffffff",
+        "muka": "#ffe9bd"
+    },
+    "contoh": {
+        "nama": "Luqman & Safiyya",
+        "singkatan": "L & S",
+        "oleh": "Ibrahim & Khadijah"
+    },
+    "salam": "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+}

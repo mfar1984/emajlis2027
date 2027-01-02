@@ -1,0 +1,19 @@
+.adegan[data-adegan='perak-biru'] .tutup::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, #ffffff40 48%, #ffffff90 50%, #ffffff40 52%, transparent 58%) 0 0 / 300% 100%; animation: perak-kilau 5s ease-in-out infinite; transition: opacity .4s; }
+.adegan[data-adegan='perak-biru'][data-buka='true'] .tutup::after { opacity: 0; }
+@keyframes perak-kilau { from { background-position: 120% 0; } 70%, to { background-position: -40% 0; } }
+.adegan[data-adegan='perak-biru'] .rama { opacity: 0; transition: opacity 1.5s 4s; }
+.adegan[data-adegan='perak-biru'][data-buka='true'] .rama { opacity: 1; }
+.adegan[data-adegan='perak-biru'] .rama i { position: absolute; left: 0; top: 0; width: calc(var(--s) * var(--q)); height: calc(var(--s) * var(--q)); animation: perak-rama var(--m) var(--d) ease-in-out infinite; }
+.adegan[data-adegan='perak-biru'] .rama b { display: block; width: 100%; height: 100%; background: var(--g) 0 0 / 800% 100%; animation: perak-kepak8 var(--k) steps(8, jump-none) infinite; }
+@keyframes perak-kepak8 { to { background-position: 100% 0; } }
+@keyframes perak-rama { 0% { transform: translate(calc(-60 * var(--q)), calc(var(--y) * var(--q))) rotate(20deg); } 20% { transform: translate(calc(70 * var(--q)), calc((var(--y) - 70) * var(--q))) rotate(45deg); } 40% { transform: translate(calc(150 * var(--q)), calc((var(--y) + 20) * var(--q))) rotate(80deg); } 60% { transform: translate(calc(250 * var(--q)), calc((var(--y) - 60) * var(--q))) rotate(30deg); } 80% { transform: translate(calc(330 * var(--q)), calc((var(--y) - 10) * var(--q))) rotate(70deg); } 100% { transform: translate(calc(470 * var(--q)), calc((var(--y) - 110) * var(--q))) rotate(30deg); } }
+.adegan[data-adegan='perak-biru'] .isi[data-g='gintan'] { background: url(gintan.webp) 0 0/2000% 200% no-repeat; }
+
+/* Tulisan, bingkai dan butang */
+[data-design='perak-biru'] { --a-tajuk: #1f4a82; }
+.kad-screen[data-adegan='perak-biru'] { --mula: 3.2s; --a-lebar: 113; --a-sw: 146; --a-sy: -73; --a-ay: 85; --a-cahaya: radial-gradient(closest-side, #f4f9ffd0 20%, #f4f9ff80 60%, #f4f9ff00); --a-segel: #1f4a82; }
+.kad-screen[data-adegan='perak-biru'] .kad-words > * { text-shadow: 0 0 9px #eef5ff, 0 0 3px #eef5ff; }
+.kad-screen[data-adegan='perak-biru'] .kad-words :is(small, p) { color: color-mix(in srgb, var(--k-cover) 25%, #17325c); font-weight: 600; }
+.kad-screen[data-adegan='perak-biru'] .adegan-segel > img { filter: drop-shadow(0 7px 12px #0009); }
+.kad-screen[data-adegan='perak-biru'] .adegan-segel::before { content: ''; position: absolute; inset: -34%; background: radial-gradient(closest-side, #ffffffcc, transparent); animation: ruang-nafas 2s ease-in-out infinite alternate; }
+.kad-screen[data-adegan='perak-biru'] .adegan-segel > img { filter: grayscale(.82) brightness(1.12) contrast(1.06) drop-shadow(0 7px 12px #0006); }

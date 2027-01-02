@@ -1,0 +1,48 @@
+{
+    "kod": "MO006",
+    "nama": {
+        "ms": "Emas Hitam",
+        "en": "Black and gold",
+        "zh": "黑金"
+    },
+    "cerita": {
+        "ms": "Pintu marmar hitam terbuka ke dewan gerbang emas, dengan sepasang cincin yang berpusing di antara cahaya lilin. Semuanya bergerak dalam 3D.",
+        "en": "Black marble doors open onto a hall of golden arches, where a pair of rings turns among the candles. Everything moves in 3D.",
+        "zh": "黑色大理石门开启，金色拱廊中一对戒指在烛光间旋转，全程3D动态。"
+    },
+    "tema": "moden",
+    "harga": 30,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "corporate",
+        "graduation",
+        "party"
+    ],
+    "huruf": "italiana",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 13,
+        "bawah": 49
+    },
+    "warna": {
+        "dinding": "#070605",
+        "teks": "#f6e9d2",
+        "kertas": "#0d0d11",
+        "tulisan": "#e9dfcf",
+        "garis": "#d9ab58",
+        "pintu": "#17120a",
+        "hiasan": "#f3dca8",
+        "butang": "#e2b257",
+        "atas_butang": "#17120a",
+        "muka": "#f0c67c"
+    },
+    "contoh": {
+        "nama": "Raihan & Zara",
+        "singkatan": "R & Z",
+        "oleh": "Faisal & Nurul"
+    }
+}

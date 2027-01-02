@@ -1,0 +1,47 @@
+{
+    "kod": "MO007",
+    "nama": {
+        "ms": "Perak Biru",
+        "en": "Silver and blue",
+        "zh": "银蓝"
+    },
+    "cerita": {
+        "ms": "Pintu perak terbuka ke balai kristal di tepi langit, dengan berlian yang berpusing dan rama-rama biru. Semuanya bergerak dalam 3D.",
+        "en": "Silver doors open onto a crystal hall among the clouds, with a turning diamond and blue butterflies. Everything moves in 3D.",
+        "zh": "银色大门开启，云间水晶殿堂里钻石旋转、蓝蝶飞舞，全程3D动态。"
+    },
+    "tema": "moden",
+    "harga": 30,
+    "majlis": [
+        "wedding",
+        "engagement",
+        "corporate",
+        "graduation"
+    ],
+    "huruf": "italiana",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 16,
+        "bawah": 46
+    },
+    "warna": {
+        "dinding": "#5f86bb",
+        "teks": "#17325c",
+        "kertas": "#f8fbff",
+        "tulisan": "#23395a",
+        "garis": "#5f86b6",
+        "pintu": "#1f4a82",
+        "hiasan": "#eef5ff",
+        "butang": "#1f4a82",
+        "atas_butang": "#ffffff",
+        "muka": "#163f78"
+    },
+    "contoh": {
+        "nama": "Danish & Sofia",
+        "singkatan": "D & S",
+        "oleh": "Azlan & Mazlina"
+    }
+}

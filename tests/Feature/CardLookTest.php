@@ -31,10 +31,14 @@ class CardLookTest extends TestCase
         $this->actingAs($this->customer, 'customer');
     }
 
-    /** @param  array<string, mixed>  $values */
+    /**
+     * Bunga raya dilukis tanpa adegan 3D, jadi ujian di sini melihat latar, bukaan dan butang yang biasa.
+     *
+     * @param  array<string, mixed>  $values
+     */
     private function event(array $values = []): Event
     {
-        $event = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'mawar-senja', 'starts_at' => '2027-01-01 03:00:00', 'venue' => 'Dewan', ...$values]);
+        $event = Event::query()->create(['customer_id' => $this->customer->id, 'name' => 'Hakim & Nadia', 'type' => 'walimatulurus', 'card' => 'bunga-raya', 'starts_at' => '2027-01-01 03:00:00', 'venue' => 'Dewan', ...$values]);
         $event->forceFill(['active' => true, 'plan' => 'basic', 'album_days' => 90])->save();
 
         return $event;
@@ -65,7 +69,7 @@ class CardLookTest extends TestCase
     public function test_an_untouched_card_keeps_its_design(): void
     {
         $event = $this->event();
-        $page = $this->get("/k/$event->slug")->assertOk()->assertSee('data-bukaan="sampul"', false)->assertSee('data-huruf="skrip"', false)
+        $page = $this->get("/k/$event->slug")->assertOk()->assertSee('data-bukaan="sampul"', false)->assertSee('data-huruf="klasik"', false)
             ->assertSee('<b aria-hidden="true" >H &amp; N</b>', false);
 
         foreach (['--e-isi', '--k-paper:', 'kad-latar', 'kad-emb', 'data-pisah', __('jemput.counts', locale: 'ms'), 'Rejab', __('jemput.gallery', locale: 'ms')] as $new) {
@@ -130,7 +134,7 @@ class CardLookTest extends TestCase
         $this->get("/k/$event->slug/file/latar")->assertOk();
 
         // Gambar yang diganti dan yang dibuang tidak tertinggal di pelayan.
-        $this->dress($event, [], ['back_file' => $this->photo('#fafafa')])->assertJsonPath('colours.cover', '#6d2c3a');
+        $this->dress($event, [], ['back_file' => $this->photo('#fafafa')])->assertJsonPath('colours.cover', '#7c1220');
         Storage::disk('local')->assertMissing($first);
         $this->dress($event, ['cover' => '#ffffff', 'back_fade' => 0])->assertJson(['clear' => false]);
         $this->dress($event, $this->dress($event)->json('fix'))->assertJson(['clear' => true]);

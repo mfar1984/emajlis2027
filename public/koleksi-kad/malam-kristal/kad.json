@@ -1,0 +1,53 @@
+{
+    "kod": "PA005",
+    "nama": {
+        "ms": "Malam Kristal",
+        "en": "Crystal night",
+        "zh": "水晶之夜"
+    },
+    "cerita": {
+        "ms": "Pintu besar terbuka ke dewan makan malam dengan deretan candelier kristal, meja berhias dan menara gelas. Semuanya bergerak dalam 3D.",
+        "en": "Grand doors open onto a dinner hall with rows of crystal chandeliers, dressed tables and a tower of glasses. Everything moves in 3D.",
+        "zh": "华丽大门开启，晚宴大厅里水晶吊灯成列、宴席齐备、香槟塔闪耀，全程3D动态。"
+    },
+    "tema": "party",
+    "harga": 25,
+    "majlis": [
+        "corporate",
+        "wedding",
+        "party",
+        "graduation"
+    ],
+    "huruf": "italiana",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 9,
+        "bawah": 53
+    },
+    "warna": {
+        "dinding": "#060b20",
+        "teks": "#f3ecdf",
+        "kertas": "#0a1434",
+        "tulisan": "#e9ecf8",
+        "garis": "#dcab55",
+        "pintu": "#101a3c",
+        "hiasan": "#f3cd85",
+        "butang": "#e6bd6c",
+        "atas_butang": "#101a3c",
+        "muka": "#f3cf86"
+    },
+    "contoh": {
+        "nama": "Malam Gala",
+        "singkatan": "X",
+        "oleh": "Kelab Sukan & Rekreasi",
+        "jenis": {
+            "ms": "Majlis makan malam tahunan",
+            "en": "Annual dinner",
+            "zh": "年度晚宴"
+        },
+        "majlis": "corporate"
+    }
+}

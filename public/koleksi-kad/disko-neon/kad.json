@@ -1,0 +1,52 @@
+{
+    "kod": "PA006",
+    "nama": {
+        "ms": "Disko Neon",
+        "en": "Neon disco",
+        "zh": "霓虹迪斯科"
+    },
+    "cerita": {
+        "ms": "Pintu besi bergulung naik ke lantai disko yang menyala, dengan bebola cermin, lampu sorot dan bingkai neon. Semuanya bergerak dalam 3D.",
+        "en": "A roller shutter lifts onto a glowing dance floor with a mirror ball, sweeping spotlights and neon frames. Everything moves in 3D.",
+        "zh": "卷帘门升起，发光舞池、镜面球、摇曳射灯与霓虹灯框点亮全场，全程3D动态。"
+    },
+    "tema": "party",
+    "harga": 20,
+    "majlis": [
+        "party",
+        "corporate",
+        "graduation"
+    ],
+    "huruf": "pacifico",
+    "bukaan": "adegan",
+    "segel": {
+        "bentuk": "adegan"
+    },
+    "ruang_tulisan": {
+        "atas": 18,
+        "bawah": 44
+    },
+    "warna": {
+        "dinding": "#07040f",
+        "teks": "#eafaff",
+        "kertas": "#12062e",
+        "tulisan": "#f1e8ff",
+        "garis": "#ff2fae",
+        "pintu": "#240d48",
+        "hiasan": "#ffc4ec",
+        "butang": "#ff5cc4",
+        "atas_butang": "#1c0420",
+        "muka": "#fff4fb"
+    },
+    "contoh": {
+        "nama": "Dania",
+        "singkatan": "21",
+        "oleh": "Dania & BFF",
+        "jenis": {
+            "ms": "Parti hari jadi ke-21",
+            "en": "21st birthday party",
+            "zh": "21岁生日派对"
+        },
+        "majlis": "party"
+    }
+}
